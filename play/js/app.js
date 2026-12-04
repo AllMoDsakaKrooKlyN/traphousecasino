@@ -1098,19 +1098,22 @@
     } catch (e) { toast(esc(e.message)); }
   }
   async function googleStart() {
+    // in a browser (iPhone Safari especially) a sign-in window only opens if it's opened right on the tap, so open it now and fill it in after
+    let pre = null; if (!(window.BWApp && BWApp.openUrl)) { try { pre = window.open('', '_blank'); } catch (e) {} }
     let url = '';
     try { const j = await (await fetch(RELAY + '?sso=list')).json(); const g = (j.list || []).find(x => x.id === 'google'); url = g && g.url; } catch (e) {}
-    if (!url) { dialog('<h3>Google sign-in isn’t available</h3><p>Try again in a minute.</p>'); return; }
+    if (!url) { try { pre && pre.close(); } catch (e) {} dialog('<h3>Google sign-in isn’t available</h3><p>Try again in a minute.</p>'); return; }
     const a = new Uint8Array(16); crypto.getRandomValues(a); const n = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
     const full = url + '&state=' + n + '.google.bw';
-    try { if (window.BWApp && BWApp.openUrl) BWApp.openUrl(full); else window.open(full, '_blank'); } catch (e) { window.open(full, '_blank'); }
+    let opened = true;
+    try { if (window.BWApp && BWApp.openUrl) BWApp.openUrl(full); else if (pre && !pre.closed) pre.location.href = full; else opened = false; } catch (e) { opened = false; }
     gWait = { n, until: Date.now() + 10 * 60e3 };
-    dialog('<h3>Signing in…</h3><p class="sub">Finish in the page that opened, then come back here. This finishes by itself.</p>', [['Cancel', 'btn ghost', () => { gWait = null; }]]);
+    dialog('<h3>Signing in…</h3><p class="sub">' + (opened ? 'Finish in the page that opened, then come back here. This finishes by itself.' : 'Tap the button to sign in with Google, then come back here. This finishes by itself.') + '</p>' + (opened ? '' : '<a class="btn green" href="' + esc(full) + '" target="_blank" rel="noopener" style="display:inline-block;margin:6px 0;text-decoration:none">G  Open Google sign-in</a>'), [['Cancel', 'btn ghost', () => { gWait = null; }]]);
     const tick = async () => {
       if (!gWait || gWait.n !== n) return; if (Date.now() > gWait.until) { gWait = null; closeDialog(); toast('Sign-in took too long. Try again.'); return; }
       try { const j = await netCallRaw('gtake', { n }); if (j.waiting) { setTimeout(tick, 3000); return; }
         gWait = null; closeDialog(); S.acct = { email: j.email, tok: j.tok, owner: !!j.owner }; save(); paintAcct(); paintCoins(); if (j.owner) toast('👑 Welcome, boss. Everything is unlocked and your money is unlimited.', 4000);
-        if (j.data) { await dialog('<h3>Welcome back!</h3><p>' + esc(j.email) + ' has saved progress (' + coinHtml(j.data.coins || 0, 1) + '). Use it on this phone?</p>', [['Use my saved progress', 'btn green', () => applyCloud(j.data)], ['Keep this phone’s', 'btn ghost', () => cloudSave(true)]]); }
+        if (j.data) { await dialog('<h3>Welcome back!</h3><p>' + esc(j.email) + ' has saved progress (' + coinHtml(j.data.coins || 0, 1) + '). Use it on this phone?</p>', [['Use my saved progress', 'btn green', () => { const at = j.data.at || Date.now(); applyCloud(j.data); S.cloudAt = at; save(); }], ['Keep this phone’s', 'btn ghost', () => cloudSave(true)]]); }
         else { cloudSave(true); toast('Signed in as ' + esc(j.email)); }
       } catch (e) { setTimeout(tick, 4000); }
     };
@@ -1270,20 +1273,29 @@
   function openServers() { toast('Checking your servers…', 6000); serversMenu().then(() => toast('', 1)); }
   setTimeout(srvRefresh, 3000);
   async function netCallRaw(op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})); const r = await fetch(NET_URL + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
-  const cloudData = () => { const d = JSON.parse(JSON.stringify(S)); delete d.acct; delete d.net; return d; };
+  const cloudData = () => { const d = JSON.parse(JSON.stringify(S)); delete d.acct; delete d.net; delete d.cloudAt; return d; };
   function applyCloud(d) { const acct = S.acct; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, d, { acct }); S.set = Object.assign({}, DEF_SET, S.set || {}); if (!S.look || !S.look.anime) S.look = Object.assign({}, ANIME.DEFAULT); if (!Array.isArray(S.gad)) S.gad = ['watergun', 'laser']; S.gad = S.gad.map((id, k) => GADGETS.byId(id) ? id : (k ? 'laser' : 'watergun')); save(); toast('Your saved progress is back!'); goHome(); }
   let cloudLast = '';
   async function cloudSave(loud) {
     if (!S.acct || !S.acct.tok) return;
     const snap = JSON.stringify(cloudData()); if (!loud && snap === cloudLast) return; // nothing changed: don't bother the server
-    try { cloudLast = snap; const r = await fetch(NET_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok: S.acct.tok, data: JSON.stringify(cloudData()) }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error); if (loud) toast('Saved to ' + esc(S.acct.email)); }
+    try { cloudLast = snap; const d = cloudData(), at = Date.now(); d.at = at; const r = await fetch(NET_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok: S.acct.tok, data: JSON.stringify(d) }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error); S.cloudAt = at; save(); if (loud) toast('Saved to ' + esc(S.acct.email)); }
     catch (e) { if (loud) toast('Couldn’t save right now: ' + esc(e.message)); }
   }
   async function cloudLoad(loud) { try { const j = await netCallRaw('pload', { tok: S.acct.tok }); if (j.data) applyCloud(j.data); else if (loud) toast('Nothing saved yet.'); } catch (e) { toast(esc(e.message)); } }
   function paintAcct() { const b = $('hAcct'); if (b) b.textContent = S.acct && S.acct.tok ? '✓' : 'G'; }
   setInterval(() => { if (S.acct && S.acct.tok && !document.hidden) cloudSave(false); }, 600000);
-  if (S.acct && S.acct.tok) netCallRaw('pload', { tok: S.acct.tok }).then(j => { const was = !!S.acct.owner; S.acct.owner = !!j.owner; save(); if (was !== S.acct.owner) paintCoins(); }).catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (document.hidden) cloudSave(false); });
+  // the same account in the app and in the browser (or on another phone): whichever one you open picks up the newest progress
+  let cloudChecking = false;
+  function cloudPull() {
+    if (!S.acct || !S.acct.tok || cloudChecking || mode === 'game') return; cloudChecking = true;
+    netCallRaw('pload', { tok: S.acct.tok }).then(j => { const was = !!S.acct.owner; S.acct.owner = !!j.owner;
+      const d = j.data && typeof j.data === 'object' ? j.data : null;
+      if (d && d.at && d.at > (S.cloudAt || 0) + 1000) { const at = d.at; applyCloud(d); S.cloudAt = at; cloudLast = JSON.stringify(cloudData()); save(); paintCoins(); toast('☁️ Picked up your newest progress from your account.'); }
+      else { save(); if (was !== S.acct.owner) paintCoins(); } }).catch(() => {}).finally(() => { cloudChecking = false; });
+  }
+  setTimeout(cloudPull, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cloudSave(false); else setTimeout(cloudPull, 800); });
 
   async function gameLoop(run) {
     while (true) {

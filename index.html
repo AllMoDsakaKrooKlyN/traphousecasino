@@ -41,12 +41,17 @@ var APP = 'https://script.google.com/macros/s/AKfycbwkZbTcpEqUPAWh8T-6YZGFpz6HqP
 var join = (location.search.match(/[?&]join=([A-Za-z0-9]{3,8})/) || [])[1];
 var url = APP + (join ? '&join=' + join.toUpperCase() : '');
 document.getElementById('go').href = url; document.getElementById('go2').href = url;
-if (join) document.getElementById('msg').innerHTML = 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. Tap to open it.';
-// iPhone, iPad and computers: play right in the browser (Add to Home Screen makes it an app)
-if (!/android/i.test(navigator.userAgent)) { var w = 'play/' + (join ? '?join=' + join.toUpperCase() : ''); var g = document.getElementById('go2'); g.href = w; g.textContent = '▶ Play Trap House Casino';
-  document.getElementById('msg').innerHTML = (join ? 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. ' : '') + 'Plays right here in your browser. On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b> to keep it like an app.'; }
-else { var p2 = document.createElement('a'); p2.href = 'play/' + (join ? '?join=' + join.toUpperCase() : ''); p2.textContent = 'or play in the browser'; p2.style.cssText = 'color:#cbbfe6;font-size:14px'; document.getElementById('msg').after(p2); }
-
+// Android: pick the app or the browser. iPhone, iPad and computers: play in the browser (Add to Home Screen makes it an app).
+var web = 'play/' + (join ? '?join=' + join.toUpperCase() : ''), g = document.getElementById('go2'), msg = document.getElementById('msg');
+var inv = join ? 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. ' : '';
+if (/android/i.test(navigator.userAgent)) {
+  g.textContent = '📲 Download the app';
+  var p2 = document.createElement('a'); p2.className = 'b'; p2.href = web; p2.textContent = '▶ Play in the browser'; p2.style.background = '#ffd35a'; g.after(p2);
+  msg.innerHTML = inv + 'How do you want to play? The app opens your game if you already have it. The browser plays right now, no download.';
+} else {
+  g.href = web; g.textContent = '▶ Play Trap House Casino';
+  msg.innerHTML = inv + 'Plays right here in your browser. On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b> to keep it like an app.';
+}
 </script>
 </body>
 </html>
