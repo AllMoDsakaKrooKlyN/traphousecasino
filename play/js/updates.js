@@ -1,0 +1,33 @@
+/* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
+(function (root) {
+  root.UPDATES = [
+    [109, 'Top tier, hustles, pets & the car stereo', [
+      '💼 Suspicious Bags: a new money you can only buy. The top-tier stuff in every category only takes bags.',
+      '💎 40 top-tier pieces in every category: hats, earrings, chains, grillz (gold or platinum with diamonds), watches, shades, piercings, eyes, outfits, hair dye, table felts, table items, gadgets, decks, songs, game gear, places, cars and every car part.',
+      '🧥 The bootleg man walks across the main screen now and then. Tap him: daily deals, 100 things in every category only he sells (50 for bags), and his closet of full sets.',
+      '🏚️ Full sets unlock side hustles: pimp, dope boy, supplier, loan shark, bookie, big homie, chop shop, rapper, bodega owner, barber, promoter, lawyer, enforcer, repo man, high roller and card shark (cheating).',
+      '🌡️ Heat: do dirt and the cops roll by more, wherever you are. Get busted and you lose money and your stash, unless you have the Lawyer set.',
+      '🔫 Leave dice up big and a stickup kid might rob you. The Enforcer set stops it.',
+      '🃏 Cheating: wear the Card Shark set to palm chips or load the dice. Real people at the table can catch you.',
+      '🏚️ "All the way hood" switch on the main screen: turn all the side stuff off and just play. ❓ explains everything.',
+      '🐶 Pets: pit bulls, Rottweilers, Chihuahuas, Cane Corsos, bullies, cats, parrots, pigeons, a rooster, a python and more. They sit by your seat at every game. Collars, chains, leashes, fits, hats, shades and tags.',
+      '🔊 Car stereo: put speakers and an amp on your car and play music out of it. Everybody at your table hears it, one person at a time. Play the new beats (15 kinds, 30 each) or a song off your phone.',
+      '👕 Outfit slots: save everything you have on and put it back on with one tap. 3 free.',
+      '🏙️ Top-tier spots: mansions, the penthouse, the yacht, VIP rooms (with the real casino table).',
+      '😬 Grillz sit in the mouth now (lips parted, teeth in the mouth).',
+      '📝 This: the version number and update notes on the main menu.']],
+    [108, 'Cars & the Garage', [
+      '🚗 Garage on the main screen: 36 cars, from hoopties (primer, trash-bag windows, three hubcaps) to an all-gold big body.',
+      '⚙️ 200 of every part: paint, rims, tires, mirrors, tint, spoilers, grilles, lights, underglow, exhaust, stance (hydraulics too), decals, plates and extras.',
+      '🛞 Your car pulls up outside before you sit down. New parking-lot maps show everybody’s car.']],
+    [107, 'Coins', ['💰 Only the owner can send coins (through the server). Friends can’t send each other coins.']],
+    [106, 'The lobby', ['🌍 Every game shows in the lobby.', '🔌 Tables get online more reliably.', '🔑 Sign-in reminders so the app and the browser share one account.']],
+    [105, 'One account everywhere', ['📱 On Android, the casino page asks: download the app or play in the browser.', '🔄 The same Google account syncs between the app and the browser.', '🍎 Google sign-in works in Safari.']],
+    [104, 'Links that know your phone', ['🔗 QR codes and invite links send Android to the app and iPhone to the browser game.', '🌐 The whole casino plays in a web browser (iPhone, iPad, computers).']],
+    [103, 'Hood poker, prison & friends', [
+      '🃏 Hood Triple Draw (6 cards, low or high), 2-7 Triple Draw, Dookie (hood Badugi) and Badugi.', '🁫 Domino 21 (prison style).', '🔒 Prison maps: four day rooms with steel tables, and the cell (bunks and the toilet).',
+      '🗑️ Trash lands somewhere new every time you load a map. Nobody walks through walls inside.', '👑 Flying kings in hood checkers.', '🏀 Bird’s-eye basketball; the same button shoots or steals.',
+      '👀 Watch full tables.', '👥 Friends list on the main screen, add friends, tap a name in a game to send a request.', '🖥️ Room for more game servers.']],
+    [102, 'Hoodopoly & the block', ['🎲 Hoodopoly bigger, zoom, thrown dice.', '🏀 Thumb controls for hoops.', '🚓 Cars and cops drive the curved street.', '🌿 A real leaf. Fiends with their own looks, pushing carts, selling junk.']]
+  ];
+})(window);

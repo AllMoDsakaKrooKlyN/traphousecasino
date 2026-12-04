@@ -131,13 +131,44 @@
   const EXTRAS = mix(EXTRA_ART, COLORS.slice(0, 10), (s, f) => s[2] * 900, (s, f) => s[1] + (['none', 'sale', 'tarp', 'mattress', 'bag', 'cash', 'club', 'speakers'].includes(s[0]) ? '' : ' (' + f[1].toLowerCase() + ')'));
   EXTRAS[0] = ['none_red', 'No extras', 0, { s: 'none' }];
   const CARS_G = CARS_LIST.map(([id, nm, p, spec]) => [id, nm, p, spec]);
+  // ---------- sound: speakers & amps (the car looks the same; it lets you play music out your car) ----------
+  const SPK = [['none', 'No speakers', 0], ['door', 'Door speakers', 400], ['6x9', '6×9s in the back deck', 900], ['tweet', 'Tweeters', 700], ['two10', 'Two 10" subs', 2200], ['two12', 'Two 12" subs', 3500], ['four12', 'Four 12" subs', 6500], ['two15', 'Two 15" subs', 7000],
+    ['four15', 'Four 15" subs (rattle the block)', 12000], ['two18', 'Two 18" subs', 15000], ['wall', 'Sub wall in the trunk', 30000], ['horns', 'Horns & mids (SPL build)', 18000], ['ported', 'Ported box, two 12s', 5500], ['band', 'Bandpass box', 6000], ['comp', 'Competition SPL wall', 60000]];
+  const AMPS = [['none', 'No amp', 0], ['200', '200-watt amp', 300], ['500', '500-watt amp', 800], ['1000', '1,000-watt mono', 1800], ['2000', '2,000-watt mono', 3500], ['3500', '3,500-watt mono', 6000], ['5000', '5,000-watt mono', 9000], ['8000', '8,000-watt mono', 14000],
+    ['12k', '12,000 watts (two amps)', 22000], ['20k', '20,000 watts (amp rack)', 40000], ['4ch', '4-channel amp', 1500], ['5ch', '5-channel amp', 2500], ['cap', 'Amp + big capacitor', 5000], ['alt', 'Amp + high-output alternator', 12000], ['batt', 'Amp rack + extra batteries', 30000]];
+  const SPEAKERS = SPK.map(s => [s[0], s[1], s[2], { s: s[0] }]), AMPLIST = AMPS.map(s => [s[0], s[1], s[2], { s: s[0] }]);
+  // ---------- top tier: Suspicious Bag stuff for every part (40 each) and the bootleg man's own (100 each) ----------
+  const BGx = root.BAGS, BLx = root.BOOTLEG, LXc = BGx ? BGx.LUXE : [], lxc = i => LXc[((i % LXc.length) + LXc.length) % LXc.length];
+  const LUX_CARS = [['big', 'Big Body'], ['box', 'Box Chevy'], ['bubble', 'Bubble Caprice'], ['glass', 'Glasshouse'], ['lowrider', 'Lowrider'], ['suv', 'Truck (SUV)'], ['sports', 'Sports coupe'], ['vert', 'Drop-top'], ['limo', 'Limo'], ['super', 'Supercar'],
+    ['muscle', 'Muscle car'], ['coupe', 'G-Body'], ['truck', 'Pickup'], ['van', 'Sprinter van'], ['wagon', 'Wagon'], ['sedan', 'Sedan'], ['hatch', 'Hatch'], ['big', 'Donk'], ['box', 'Box donk'], ['big', 'Slab']];
+  function luxTiers() {
+    if (!BGx) return;
+    const tier = BGx.tier;
+    // cars: real metal paint with a diamond pinstripe down both sides
+    for (let i = 0; i < 40; i++) { const L = lxc(i * 3 + 2), B = LUX_CARS[i % 20], id = 'lx' + i; CARS_G.push([id, L[0] + ' ' + B[1], 0, { body: B[0], paint: L[1], shine: 1, lux: L, donk: /Donk/.test(B[1]) ? 1 : 0, slab: B[1] === 'Slab' ? 1 : 0 }]); BGx.add('c_car', id, 2 + tier(i)); }
+    for (let i = 0; i < 100; i++) { const bag = i >= 50, B = LUX_CARS[(i * 7) % 20], id = 'bl' + i;
+      if (bag) { const L = lxc(i * 7 + 1); CARS_G.push([id, L[0] + ' ' + B[1] + ' (bootleg)', 0, { body: B[0], paint: L[1], shine: 1, lux: L }]); BGx.add('c_car', id, 2 + tier(i - 50)); BLx.add('c_car', id); }
+      else { const base = CARS_LIST[12 + (i % 24)]; CARS_G.push([id, 'Bootleg ' + base[1].replace(/\s*\(.*\)/, '') + ' #' + (i + 1), 0, Object.assign({}, base[3], { paint: '#' + [i * 37 % 200 + 30, i * 91 % 200 + 30, i * 53 % 200 + 30].map(v => v.toString(16).padStart(2, '0')).join('') })]); BLx.add('c_car', id, Math.round(base[2] * 0.7 / 500) * 500 || 8000); } }
+    // every part list: copy the nicest looks and set them in metal and stones
+    const parts = { c_paint: PAINT, c_rims: RIMS, c_tires: TIRES, c_mirror: MIRRORS, c_tint: TINT, c_spoiler: SPOILERS, c_grill: GRILLS, c_lights: LIGHTS, c_glow: GLOW, c_exhaust: EXHAUST, c_ride: RIDE, c_decal: DECALS, c_plate: PLATES, c_extra: EXTRAS, c_spk: SPEAKERS, c_amp: AMPLIST };
+    const word = { c_paint: 'paint', c_rims: '', c_tires: 'tires', c_mirror: 'mirrors', c_tint: 'tint', c_spoiler: '', c_grill: '', c_lights: '', c_glow: '', c_exhaust: '', c_ride: '', c_decal: '', c_plate: '', c_extra: '', c_spk: '', c_amp: '' };
+    for (const cat in parts) { const L0 = parts[cat], top = L0.filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]), pick = k => top[(k * 7) % Math.max(1, Math.min(top.length, 60))] || L0[L0.length - 1];
+      const mk = (src, L, id, nm) => { const o = Object.assign({}, src[3], { lux: L }); if ('c' in o || cat !== 'c_plate') o.c = L[2]; if (cat === 'c_rims' || cat === 'c_mirror' || cat === 'c_spoiler' || cat === 'c_exhaust' || cat === 'c_grill') { o.c = L[1]; o.f = 'lux'; } if (cat === 'c_paint') { o.fin = 'lux'; o.c = L[1]; } if (cat === 'c_plate') { o.bg = '#0b0b0f'; o.fg = L[1]; } if (cat === 'c_tint') { o.c = L[2]; } if (cat === 'c_decal') o.c = L[1]; return [id, nm, 0, o]; };
+      const clean = n => n.replace(/\s*\((steel|silver|black|white|gunmetal|chrome|gold|candy red|candy blue|iced out|[a-z ]+)\)$/i, '').replace(/^(Steel|Silver|Black|White|Gunmetal|Chrome|Gold|Candy red|Candy blue|Iced out|Red|Blue|Money green|Purple|Orange|Yellow|Pink|Teal|Brown|Maroon|Navy|Lime|Baby blue|Grape|Bronze|Grey) /, '');
+      for (let i = 0; i < 40; i++) { const L = lxc(i * 3 + cat.length), src = pick(i), id = 'lx' + i; L0.push(mk(src, L, id, L[0] + ' ' + clean(src[1]).replace(/^./, c => c.toLowerCase()) + (word[cat] ? '' : ''))); BGx.add(cat, id, tier(i)); }
+      for (let i = 0; i < 100; i++) { const bag = i >= 50, id = 'bl' + i, src = pick(i * 3 + 1);
+        if (bag) { const L = lxc(i * 7 + cat.length); L0.push(mk(src, L, id, L[0] + ' ' + clean(src[1]).replace(/^./, c => c.toLowerCase()) + ' (bootleg)')); BGx.add(cat, id, tier(i - 50)); BLx.add(cat, id); }
+        else { const s2 = L0[1 + (i * 13) % Math.max(1, Math.min(L0.length - 1, 199))]; L0.push([id, 'Bootleg ' + s2[1].replace(/^./, c => c.toLowerCase()), 0, Object.assign({}, s2[3])]); BLx.add(cat, id, Math.max(800, Math.round((s2[2] || 1000) * 0.8 / 50) * 50)); } } }
+  }
+  luxTiers();
+
   // a couple of the same name can show up (different colors of the same thing): make every name and id unique
   const uniq = L => { const seen = {}; L.forEach(x => { if (seen[x[0]]) x[0] += '_' + seen[x[0]]; seen[x[0]] = (seen[x[0]] || 0) + 1; }); return L; };
   const G = {
     c_car: { name: '🚗 Car', list: CARS_G }, c_paint: { name: '🎨 Paint', list: uniq(PAINT) }, c_rims: { name: '⚙️ Rims', list: uniq(RIMS) }, c_tires: { name: '🛞 Tires', list: uniq(TIRES) },
     c_mirror: { name: '🪞 Mirrors', list: uniq(MIRRORS) }, c_tint: { name: '🕶️ Tint', list: uniq(TINT) }, c_spoiler: { name: '🪽 Spoiler', list: uniq(SPOILERS) }, c_grill: { name: '😬 Grille', list: uniq(GRILLS) },
     c_lights: { name: '💡 Lights', list: uniq(LIGHTS) }, c_glow: { name: '🌈 Underglow', list: uniq(GLOW) }, c_exhaust: { name: '💨 Exhaust', list: uniq(EXHAUST) }, c_ride: { name: '⬆️ Stance', list: uniq(RIDE) },
-    c_decal: { name: '🔥 Decals', list: uniq(DECALS) }, c_plate: { name: '🔖 Plate', list: uniq(PLATES) }, c_extra: { name: '🎲 Extras', list: uniq(EXTRAS) }
+    c_decal: { name: '🔥 Decals', list: uniq(DECALS) }, c_plate: { name: '🔖 Plate', list: uniq(PLATES) }, c_extra: { name: '🎲 Extras', list: uniq(EXTRAS) }, c_spk: { name: '🔊 Speakers', list: uniq(SPEAKERS) }, c_amp: { name: '🎛️ Amps', list: uniq(AMPLIST) }
   };
   const ORDER = Object.keys(G);
   const byId = (cat, v) => { const g = G[cat]; if (!g) return null; return g.list.find(x => x[0] === v) || null; };
@@ -152,7 +183,7 @@
     let s = (seed || Math.floor(Math.random() * 1e9)) >>> 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, pick = L => L[Math.floor(rnd() * L.length)][0];
     const tier = rnd(), cars = CARS_LIST.filter(x => tier < 0.45 ? x[2] <= 5000 : tier < 0.85 ? x[2] > 5000 && x[2] <= 60000 : x[2] > 60000 && x[2] < 1000000);
     const c = { c_car: (cars[Math.floor(rnd() * cars.length)] || CARS_LIST[0])[0] }, junk = (byId('c_car', c.c_car)[3].junk || 0) > 0;
-    if (!junk || rnd() < 0.3) for (const k of ORDER.slice(1)) if (rnd() < (junk ? 0.25 : 0.55)) c[k] = pick(G[k].list.filter(x => junk ? x[2] < 3000 : true));
+    if (!junk || rnd() < 0.3) for (const k of ORDER.slice(1)) if (rnd() < (junk ? 0.25 : 0.55)) c[k] = pick(G[k].list.filter(x => !/^(lx|bl)\d/.test(x[0]) && (junk ? x[2] < 3000 : true)));
     return cfgOf(c);
   }
 
@@ -194,8 +225,9 @@
     const toon = (col, o) => W3.mat(col, Object.assign({ toon: 2, spec: 1.1, shin: 60, outline: 0.012 }, o || {}));
     const P = byId('c_paint', c.c_paint)[3], junk = cs.junk || 0;
     const fin = P.fin || 'stock', col = fin === 'stock' ? cs.paint : P.c;
-    const paint = fin === 'stock' ? toon(col, cs.shine ? { spec: 3, shin: 180 } : {}) : fin === 'flat' || fin === 'primer' || fin === 'matte' ? toon(col, { spec: 0.15, shin: 10 }) : fin === 'chrome' ? toon(col, { spec: 3.4, shin: 220 }) : toon(col, { spec: fin === 'candy' || fin === 'flake' ? 3 : fin === 'pearl' ? 2.4 : 1.8, shin: 160 });
+    const paint = fin === 'lux' || cs.lux && fin === 'stock' ? toon(col, { spec: 3.3, shin: 230 }) : fin === 'stock' ? toon(col, cs.shine ? { spec: 3, shin: 180 } : {}) : fin === 'flat' || fin === 'primer' || fin === 'matte' ? toon(col, { spec: 0.15, shin: 10 }) : fin === 'chrome' ? toon(col, { spec: 3.4, shin: 220 }) : toon(col, { spec: fin === 'candy' || fin === 'flake' ? 3 : fin === 'pearl' ? 2.4 : 1.8, shin: 160 });
     const paint2 = fin === 'two' ? toon('#f4f4f2', { spec: 1.6, shin: 120 }) : paint, dark = toon('#18191c', { spec: 0.4 }), chrome = toon('#e6ecf2', { spec: 3.2, shin: 200 });
+    const ICEM = col2 => W3.mat(col2, { toon: 2, spec: 3.9, shin: 320, outline: 0 }), stoneRow = (mat, x0, x1, y, z, step, r) => { for (let x = x0; x <= x1 + 1e-6; x += step) body.kids.push(W3.node(m('sph6', sphere(6)), mat, [x, y, z], [0, 0, 0.78], [r, r, r * 0.7])); };
     const R = byId('c_ride', c.c_ride)[3], RIM = byId('c_rims', c.c_rims)[3], rimSpec = (RIM.x && RIM.x[3]) || RIM_STYLES[0], wr = cs.donk ? Math.max(0.58, rimSpec[3]) : rimSpec[3];
     const lift = 0.05 + Math.max(0, wr - 0.4) * 1.1 + (R.dy || 0) + (cs.donk ? 0.3 : 0), y0 = wr + lift, L = B.L, Wd = B.W, Hh = B.H;
     const bx = (mat, p, s, r) => { const n = W3.node(m('box', box(1, 1, 1)), mat, p, r || [0, 0, 0], s); body.kids.push(n); return n; };
@@ -218,30 +250,33 @@
     if (junk < 3) { bx(junk ? toon('#5c6066') : chrome, [L / 2 + 0.04, y0 + 0.12, 0], [0.1, 0.18, Wd * 1.02]); bx(junk ? toon('#5c6066') : chrome, [-L / 2 - 0.04, y0 + 0.12, 0], [0.1, 0.18, Wd * 1.02]); }
     else bx(toon('#5c6066'), [-L / 2 - 0.02, y0 + 0.05, Wd * 0.3], [0.08, 0.16, Wd * 0.45], [0.25, 0, 0.15]); // the back bumper hanging off
     // grille, lights, plate
-    const GR = byId('c_grill', c.c_grill)[3], grC = GR.s === 'teeth' || GR.c === '#e1b33c' ? toon('#e1b33c', { spec: 3, shin: 180 }) : GR.s === 'iced' || GR.f === 'iced' ? toon('#dff6ff', { spec: 3.4, shin: 240 }) : GR.s === 'missing' ? dark : toon(GR.c || '#8d939b', { spec: 2.2, shin: 140 });
+    const GR = byId('c_grill', c.c_grill)[3], grC = GR.f === 'lux' ? toon(GR.c, { spec: 3.3, shin: 230 }) : GR.s === 'teeth' || GR.c === '#e1b33c' ? toon('#e1b33c', { spec: 3, shin: 180 }) : GR.s === 'iced' || GR.f === 'iced' ? toon('#dff6ff', { spec: 3.4, shin: 240 }) : GR.s === 'missing' ? dark : toon(GR.c || '#8d939b', { spec: 2.2, shin: 140 });
     bx(grC, [L / 2 + 0.01, y0 + Hh * 0.55, 0], [0.04, Hh * 0.45, Wd * 0.46]);
+    if (GR.lux) for (const yy of [0.4, 0.55, 0.7]) for (let k2 = -4; k2 <= 4; k2++) body.kids.push(W3.node(m('sph6', sphere(6)), ICEM(GR.lux[2]), [L / 2 + 0.04, y0 + Hh * yy, k2 * Wd * 0.05], [0, 0, 0.78], [0.026, 0.026, 0.02]));
     if (GR.s === 'teeth') for (let i = 0; i < 6; i++) bx(toon('#fff8dc', { spec: 2 }), [L / 2 + 0.035, y0 + Hh * 0.55, (i - 2.5) * Wd * 0.075], [0.02, Hh * 0.32, Wd * 0.05]);
     const LI = byId('c_lights', c.c_lights)[3], lc = LI.c || '#fffbe8', lOn = W3.mat(lc, { unlit: true }), lOff = toon('#2b2b2b');
-    for (const z of [-1, 1]) bx(LI.s === 'bothout' || (LI.s === 'oneout' && z < 0) ? lOff : lOn, [L / 2 + 0.015, y0 + Hh * 0.62, z * Wd * 0.36], [0.04, 0.14, 0.32]);
+    for (const z of [-1, 1]) { bx(LI.s === 'bothout' || (LI.s === 'oneout' && z < 0) ? lOff : lOn, [L / 2 + 0.015, y0 + Hh * 0.62, z * Wd * 0.36], [0.04, 0.14, 0.32]); if (LI.lux) for (let k2 = 0; k2 < 12; k2++) { const a = k2 / 12 * 6.283; body.kids.push(W3.node(m('sph6', sphere(6)), ICEM(LI.lux[2]), [L / 2 + 0.04, y0 + Hh * 0.62 + Math.sin(a) * 0.1, z * Wd * 0.36 + Math.cos(a) * 0.2], [0, 0, 0], [0.022, 0.022, 0.018])); } }
     const tail = W3.mat('#ff2a2a', { unlit: true }); for (const z of [-1, 1]) bx(tail, [-L / 2 - 0.015, y0 + Hh * 0.62, z * Wd * 0.38], [0.04, 0.12, 0.28]);
-    const PL = byId('c_plate', c.c_plate)[3]; body.kids.push(W3.node(m('plane1', G3x.plane(1, 1)), W3.mat([1, 1, 1], { tex: plateTex(W3, PL), unlit: true, twoSide: true }), [-L / 2 - 0.06, y0 + Hh * 0.4, 0], [Math.PI / 2, 0, Math.PI / 2], [0.52, 1, 0.26]));
+    const PL = byId('c_plate', c.c_plate)[3]; if (PL.lux) for (let k2 = -5; k2 <= 5; k2++) for (const yy of [0.25, 0.55]) body.kids.push(W3.node(m('sph6', sphere(6)), ICEM(PL.lux[2]), [-L / 2 - 0.07, y0 + Hh * yy, k2 * 0.05], [0, 0, 0], [0.02, 0.02, 0.016])); body.kids.push(W3.node(m('plane1', G3x.plane(1, 1)), W3.mat([1, 1, 1], { tex: plateTex(W3, PL), unlit: true, twoSide: true }), [-L / 2 - 0.06, y0 + Hh * 0.4, 0], [Math.PI / 2, 0, Math.PI / 2], [0.52, 1, 0.26]));
     // mirrors
-    const MI = byId('c_mirror', c.c_mirror)[3], miM = MI.f === 'chrome' || MI.s === 'classic' ? chrome : toon(MI.c || col, { spec: 1.6 });
+    const MI = byId('c_mirror', c.c_mirror)[3], miM = MI.f === 'lux' ? toon(MI.c, { spec: 3.3, shin: 230 }) : MI.f === 'chrome' || MI.s === 'classic' ? chrome : toon(MI.c || col, { spec: 1.6 });
     if (!B.open || true) for (const z of [-1, 1]) { if (MI.s === 'missing' && z < 0) continue; const n = bx(MI.s === 'tape' && z > 0 ? toon('#9ca3af') : miM, [cx + cl / 2 - 0.1, y0 + Hh + 0.08, z * (Wd / 2 + 0.12)], MI.s === 'tow' ? [0.12, 0.3, 0.2] : MI.s === 'round' ? [0.14, 0.14, 0.12] : [0.14, 0.12, 0.22]); }
     // spoiler
     const SP = byId('c_spoiler', c.c_spoiler)[3];
-    if (SP.s && SP.s !== 'none') { const spM = SP.s === 'wood' ? toon('#c8a36a', { spec: 0.3 }) : toon(SP.c || '#16171a', { spec: 2 }), tall = { tall: 0.55, swan: 0.5, gt: 0.4, ricer: 0.75, drag: 0.6, twin: 0.45 }[SP.s] || 0.12;
+    if (SP.s && SP.s !== 'none') { const spM = SP.f === 'lux' ? toon(SP.c, { spec: 3.3, shin: 230 }) : SP.s === 'wood' ? toon('#c8a36a', { spec: 0.3 }) : toon(SP.c || '#16171a', { spec: 2 }), tall = { tall: 0.55, swan: 0.5, gt: 0.4, ricer: 0.75, drag: 0.6, twin: 0.45 }[SP.s] || 0.12;
       if (tall > 0.15) for (const z of [-0.5, 0.5]) bx(spM, [-L / 2 + 0.35, y0 + Hh + tall / 2, z * Wd * 0.7], [0.08, tall, 0.06]);
       bx(spM, [-L / 2 + 0.3, y0 + Hh + tall + 0.03, 0], [0.4, 0.05, Wd * (SP.s === 'ricer' ? 1.25 : 0.95)]); }
     // decals on both sides
     const DE = byId('c_decal', c.c_decal)[3];
     if (DE.s && DE.s !== 'none') { const tx = decalTex(W3, DE.s, DE.c || '#c8102e'); for (const z of [-1, 1]) body.kids.push(W3.node(m('plane1', G3x.plane(1, 1)), W3.mat([1, 1, 1], { tex: tx, alpha: 0.95, blend: true, twoSide: true }), [0, y0 + Hh * 0.5, z * (Wd / 2 + 0.015)], [0, 0, 0], [L * 0.8, 1, Hh * 0.6])); }
+    // top tier: a line of stones down both sides (car or paint), stones around the plate
+    { const PL2 = P.lux || cs.lux; if (PL2) for (const z of [-1, 1]) stoneRow(ICEM(PL2[2]), -L * 0.44, L * 0.44, y0 + Hh * 0.78, z * (Wd / 2 + 0.02), 0.11, 0.028); }
     // hooptie damage: primer patches, a door that don't match, rust
     if (junk) { const pr = ['#8a8f98', '#7c3f1d', '#c8c2b0', '#5a2e14']; for (let i = 0; i < junk * 3; i++) bx(toon(pr[i % 4], { spec: 0.2 }), [(i * 0.37 % 1 - 0.5) * L * 0.8, y0 + Hh * (0.3 + (i % 3) * 0.2), (i % 2 ? 1 : -1) * (Wd / 2 + 0.012)], [0.35 + (i % 3) * 0.15, 0.18, 0.01]);
       if (junk >= 2) bx(toon(['#2d5aa0', '#c8b99a', '#8b2e1e'][junk % 3], { spec: 0.6 }), [cx + 0.1, y0 + Hh * 0.5, Wd / 2 + 0.014], [1.0, Hh * 0.85, 0.01]); }
     // wheels: tire, sidewall color, rim with spokes (spinners turn)
     const TI = byId('c_tires', c.c_tires)[3], tireM = toon('#121212', { spec: 0.3 }), wallM = TI.s === 'stock' || TI.s === 'bald' || TI.s === 'mud' || TI.s === 'slick' ? null : toon(TI.c || '#f2f2f2', { spec: 0.6 });
-    const rimM = RIM.f === 'chrome' ? chrome : RIM.f === 'iced' ? toon('#dff6ff', { spec: 3.4, shin: 240 }) : toon(RIM.c || '#8d939b', { spec: RIM.f === 'gold' ? 3 : 1.8, shin: 150 });
+    const rimM = RIM.f === 'lux' ? toon(RIM.c, { spec: 3.4, shin: 240 }) : RIM.f === 'chrome' ? chrome : RIM.f === 'iced' ? toon('#dff6ff', { spec: 3.4, shin: 240 }) : toon(RIM.c || '#8d939b', { spec: RIM.f === 'gold' ? 3 : 1.8, shin: 150 });
     const spokes = rimSpec[4] || 0, spin = rimSpec[0] === 'spinner', anim = { spin: [], bounce: 0, glow: null, hyd: R.s || 'stock', smoke: null };
     const wx = L * 0.33 * (B.L > 6 ? 1.3 : 1), wheels = [];
     for (const x of [wx, -wx]) for (const z of [-1, 1]) {
@@ -255,10 +290,11 @@
       hub.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 20)), rimM, [0, 0, o(0.03)], [Math.PI / 2, 0, 0], [rimR, 0.03, rimR]));
       for (let k = 0; k < Math.min(spokes, 12); k++) { const a = k / Math.min(spokes, 12) * Math.PI * 2; hub.kids.push(W3.node(m('box', box(1, 1, 1)), rimSpec[0] === 'elbows' ? chrome : dark, [Math.cos(a) * rimR * 0.5, Math.sin(a) * rimR * 0.5, z * (rimSpec[0] === 'elbows' ? 0.12 : 0.025)], [0, 0, a], [rimR * 0.9, 0.04, rimSpec[0] === 'elbows' ? 0.2 : 0.02])); }
       hub.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 12)), chrome, [0, 0, z * 0.03 + o(0.04)], [Math.PI / 2, 0, 0], [rimR * 0.22, 0.04, rimR * 0.22]));
+      if (RIM.lux) for (let k2 = 0; k2 < 14; k2++) { const a = k2 / 14 * 6.283; hub.kids.push(W3.node(m('sph6', sphere(6)), ICEM(RIM.lux[2]), [Math.cos(a) * rimR * 0.82, Math.sin(a) * rimR * 0.82, z * 0.035 + (z > 0 ? 0 : -0.01)], [0, 0, 0], [0.024, 0.024, 0.018])); }
       if (spin) anim.spin.push(hub);
     }
     // exhaust (smoke for the busted ones)
-    const EX = byId('c_exhaust', c.c_exhaust)[3], exM = EX.s === 'rusty' ? toon('#7c3f1d') : toon(EX.c || '#8d939b', { spec: 2.2 }), tips = { dual: 2, quad: 4, shotgun: 2, stack: 2 }[EX.s] || 1;
+    const EX = byId('c_exhaust', c.c_exhaust)[3], exM = EX.f === 'lux' ? toon(EX.c, { spec: 3.3, shin: 230 }) : EX.s === 'rusty' ? toon('#7c3f1d') : toon(EX.c || '#8d939b', { spec: 2.2 }), tips = { dual: 2, quad: 4, shotgun: 2, stack: 2 }[EX.s] || 1;
     for (let i = 0; i < tips; i++) { const z = tips === 1 ? Wd * 0.3 : (i - (tips - 1) / 2) * 0.28; if (EX.s === 'stack') bx(exM, [-L * 0.1, y0 + Hh + 0.5, (i ? 1 : -1) * (Wd / 2 + 0.08)], [0.12, 1.0, 0.12]); else body.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 10)), exM, [-L / 2 - 0.12, y0 + (EX.s === 'rusty' ? -0.05 : 0.08), z], [0, 0, Math.PI / 2], [0.07, 0.26, 0.07])); }
     if (EX.s === 'smoke' || junk === 3) { anim.smoke = []; for (let i = 0; i < 4; i++) { const n = W3.node(m('sph', sphere(10)), W3.mat('#9aa3b0', { alpha: 0.35, blend: true }), [-L / 2 - 0.4 - i * 0.35, y0 + 0.15 + i * 0.12, Wd * 0.3], [0, 0, 0], [0.18 + i * 0.08, 0.18 + i * 0.08, 0.18 + i * 0.08]); body.kids.push(n); anim.smoke.push(n); } }
     // underglow

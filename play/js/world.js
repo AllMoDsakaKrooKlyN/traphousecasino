@@ -48,7 +48,7 @@
     // ---------- the room and table ----------
     buildRoom(opts) {
       const R = this.R, m = this.m; opts = opts || {};
-      const felt = hex(opts.felt || '#0f6b3f'), room = opts.room || 'lounge';
+      const fst = String(opts.felt || '#0f6b3f').split('~'), felt = hex(fst[0]), fstyle = fst[1] || '', room = opts.room || 'lounge';
       const feltTex = this.canvasTex('felt' + opts.felt, 512, 512, (x, w, h) => {
         x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
         const img = x.getImageData(0, 0, w, h); for (let i = 0; i < img.data.length; i += 4) { const n = 225 + Math.random() * 30; img.data[i] = img.data[i + 1] = img.data[i + 2] = n; } x.putImageData(img, 0, 0);
@@ -57,6 +57,7 @@
         x.lineWidth = 2; x.beginPath(); x.ellipse(w / 2, h / 2, w * 0.33, h * 0.33, 0, 0, Math.PI * 2); x.stroke();
         x.fillStyle = 'rgba(255,255,255,.16)'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.save(); x.translate(w / 2, h / 2); x.scale(1, 1.55); x.fillText('BID  WHIST', 0, 0); x.restore();
+        if (fstyle && root.FELT_STYLE) root.FELT_STYLE(x, w, h, fstyle);
       });
       const woodTex = this.canvasTex('wood', 256, 256, (x, w, h) => { x.fillStyle = '#5a3520'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.strokeStyle = `rgba(${30 + Math.random() * 60},${15 + Math.random() * 30},10,${0.15 + Math.random() * 0.3})`; x.lineWidth = 1 + Math.random() * 3; x.beginPath(); const y = Math.random() * h; x.moveTo(0, y); x.bezierCurveTo(w * 0.3, y + Math.random() * 10 - 5, w * 0.7, y + Math.random() * 10 - 5, w, y); x.stroke(); } });
       const place = root.PLACES ? root.PLACES.byId(room) : null, painted = !!(place && place.paint);
@@ -85,7 +86,8 @@
       // table
       const table = this.group([0, 0, 0]);
       table.kids.push(this.node(m('cyl', cylinder(1, 1, 1, 64)), this.mat(felt, { tex: feltTex, spec: 0.05, shin: 8, rim: 0.1, sheen: 0.25 }), [0, 0.93, 0], [0, 0, 0], [5.0, 0.07, 3.3]));
-      table.kids.push(this.node(m('rim', torus(1, 0.045, 96, 16)), this.mat([1, 1, 1], { tex: woodTex, spec: 0.6, shin: 50 }), [0, 1.0, 0], [0, 0, 0], [5.05, 2.0, 3.35]));
+      table.kids.push(this.node(m('rim', torus(1, 0.045, 96, 16)), fstyle && root.FELT_RIM && root.FELT_RIM[fstyle] ? this.mat(root.FELT_RIM[fstyle], { spec: 3.2, shin: 220 }) : this.mat([1, 1, 1], { tex: woodTex, spec: 0.6, shin: 50 }), [0, 1.0, 0], [0, 0, 0], [5.05, 2.0, 3.35]));
+      if (fstyle && root.FELT_ICE && root.FELT_ICE[fstyle]) { const ice = this.mat(root.FELT_ICE[fstyle], { spec: 3.9, shin: 320 }); for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283; table.kids.push(this.node(m('sph6', sphere(6)), ice, [Math.cos(a) * 5.05, 1.045, Math.sin(a) * 3.35], [0, 0, 0], [0.05, 0.05, 0.05])); } }
       table.kids.push(this.node(m('cyl', cylinder(1, 1, 1, 64)), this.mat([1, 1, 1], { tex: woodTex, spec: 0.5, shin: 40 }), [0, 0.78, 0], [0, 0, 0], [5.1, 0.16, 3.4]));
       table.kids.push(this.node(m('pedestal', lathe([[1.1, 0], [1.0, 0.08], [0.35, 0.2], [0.28, 0.5], [0.35, 0.78]], 32)), this.mat('#2a1a12', { spec: 0.4 }), [0, 0, 0]));
       scene.kids.push(table);

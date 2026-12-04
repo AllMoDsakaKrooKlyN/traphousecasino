@@ -18,13 +18,21 @@
     if (!cfg.methods.length) { A.dialog('<h3>💰 Get coins</h3><p>Buying coins isn’t open yet. Win games to stack your coins.</p>'); return; }
     A.dialog('<h3>💰 Get coins</h3><p class="sub">Pick a pack.</p>', cfg.packs.map((p, i) => ['<b>' + Number(p.coins).toLocaleString() + '</b> coins · ' + money(p.usd), 'btn', () => setTimeout(() => pickMethod(cfg, i), 40)]).concat([['Cancel', 'btn ghost']]));
   }
-  function pickMethod(cfg, pack) {
-    const p = cfg.packs[pack];
-    A.dialog('<h3>Pay ' + money(p.usd) + '</h3><p class="sub">' + Number(p.coins).toLocaleString() + ' coins. How do you want to pay?</p>', cfg.methods.map(m => [esc(m.label) + (m.kind === 'auto' ? ' ⚡' : ''), 'btn', () => setTimeout(() => start(cfg, pack, m), 40)]).concat([['‹ Back', 'btn ghost', () => setTimeout(shop, 40)]]));
+  // ---------- Suspicious Bags: only for real money ----------
+  async function bagShop() {
+    let cfg; try { cfg = await call('payCfg'); } catch (e) { A.toast('Can’t reach the store right now.'); return; }
+    const bi = n => A.bagHtml ? A.bagHtml(n, 1) : n + ' bags';
+    if (!cfg.methods.length || !Array.isArray(cfg.bagPacks)) { A.dialog('<h3>' + bi('') + ' Suspicious Bags</h3><p>Suspicious Bags aren’t for sale yet. Check back soon.</p>'); return; }
+    A.dialog('<h3>' + bi('') + ' Suspicious Bags</h3><p class="sub">Nobody knows what’s in the bag. The top-tier stuff (diamonds, platinum, the rarest cars and beats) only takes bags. Bags only come from buying them.</p>',
+      cfg.bagPacks.map((p, i) => ['<b>' + p.bags + '</b> bag' + (p.bags === 1 ? '' : 's') + ' · ' + money(p.usd), 'btn', () => setTimeout(() => pickMethod(cfg, i, 'bag'), 40)]).concat([['Cancel', 'btn ghost']]));
   }
-  async function start(cfg, pack, m) {
-    let o; try { o = await call('payStart', { who: A.who(), name: A.name(), pack, method: m.id }); } catch (e) { A.dialog('<h3>Couldn’t start</h3><p>' + esc(e.message) + '</p>'); return; }
-    const S = A.state(); S.orders = (S.orders || []).filter(x => Date.now() - x.at < 864e5 * 3); S.orders.push({ id: o.order, at: Date.now(), coins: o.coins, usd: o.usd, kind: o.kind }); A.save();
+  function pickMethod(cfg, pack, cur) {
+    const bag = cur === 'bag', p = bag ? cfg.bagPacks[pack] : cfg.packs[pack], what = bag ? p.bags + ' Suspicious Bag' + (p.bags === 1 ? '' : 's') : Number(p.coins).toLocaleString() + ' coins';
+    A.dialog('<h3>Pay ' + money(p.usd) + '</h3><p class="sub">' + what + '. How do you want to pay?</p>', cfg.methods.map(m => [esc(m.label) + (m.kind === 'auto' ? ' ⚡' : ''), 'btn', () => setTimeout(() => start(cfg, pack, m, cur), 40)]).concat([['‹ Back', 'btn ghost', () => setTimeout(bag ? bagShop : shop, 40)]]));
+  }
+  async function start(cfg, pack, m, cur) {
+    let o; try { o = await call('payStart', { who: A.who(), name: A.name(), pack, method: m.id, cur: cur || 'coins' }); } catch (e) { A.dialog('<h3>Couldn’t start</h3><p>' + esc(e.message) + '</p>'); return; }
+    const S = A.state(); S.orders = (S.orders || []).filter(x => Date.now() - x.at < 864e5 * 3); S.orders.push({ id: o.order, at: Date.now(), coins: o.coins, bags: o.bags || 0, usd: o.usd, kind: o.kind }); A.save();
     if (o.url) { A.openUrl(o.url); A.dialog('<h3>Finish paying</h3><p>Your coins show up here as soon as ' + esc(m.label.split(' (')[0]) + ' says the payment went through.</p><p class="sub">Order ' + esc(o.order) + '</p>', [['Check now', 'btn green', () => checkAll(true)], ['Close', 'btn ghost']]); return; }
     const v = String(o.value || ''), link = /^https?:\/\//.test(v) ? v : m.id === 'cashapp' ? 'https://cash.app/' + v.replace(/^\$?/, '$') : m.id === 'venmo' ? 'https://venmo.com/' + v.replace(/^@/, '') : m.id === 'paypalme' && !/^https?:/.test(v) ? 'https://paypal.me/' + v.replace(/^@/, '') : '';
     A.dialog('<h3>Pay ' + money(o.usd) + ' with ' + esc(m.label) + '</h3><p>Send <b>' + money(o.usd) + '</b> to:</p><p style="font-size:18px;font-weight:800;user-select:all;word-break:break-all">' + esc(v) + '</p><p>Put this in the note: <b style="user-select:all">' + esc(o.order) + '</b></p>' + (['cashapp', 'venmo', 'paypalme'].includes(m.id) ?
@@ -38,7 +46,8 @@
   async function checkAll(loud) {
     const S = A.state(); if (checking || !(S.orders || []).length) { if (loud) A.toast('Nothing waiting.'); return; } checking = true;
     try { for (const o of S.orders.slice()) { try { const j = await call('payCheck', { order: o.id, who: A.who() });
-      if (j.status === 'delivered' && j.coins) { A.addCoins(+j.coins); S.orders = S.orders.filter(x => x.id !== o.id); A.save(); A.sfx('win'); A.dialog('<h3>💰 Payment went through!</h3><p>+' + Number(j.coins).toLocaleString() + ' coins</p>'); }
+      if (j.status === 'delivered' && (j.coins || j.bags)) { if (+j.coins > 0) A.addCoins(+j.coins); if (+j.bags > 0 && A.addBags) A.addBags(+j.bags); S.orders = S.orders.filter(x => x.id !== o.id); A.save(); A.sfx('win'); A.dialog(+j.bags > 0 ? '<h3>' + A.bagHtml('', 1) + ' Payment went through!</h3><p>+' + j.bags + ' Suspicious Bag' + (+j.bags === 1 ? '' : 's') + '</p>' : '<h3>💰 Payment went through!</h3><p>+' + Number(j.coins).toLocaleString() + ' coins</p>'); }
+      else if (j.status === 'delivered') { S.orders = S.orders.filter(x => x.id !== o.id); A.save(); }
       else if (j.status === 'denied') { S.orders = S.orders.filter(x => x.id !== o.id); A.save(); A.dialog('<h3>Payment not found</h3><p>The owner couldn’t find your payment for order ' + esc(o.id) + '. Ask them about it.</p>'); }
       else if (loud) A.toast('Still waiting on order ' + esc(o.id)); } catch (e) {} } }
     finally { checking = false; }
@@ -70,19 +79,22 @@
       '<h4 style="margin:14px 0 2px">🤝 You confirm these yourself</h4><p class="sub" style="margin:0">The game can’t see these payments. You get a notice when someone says they paid, check your app, then tap Approve.</p>' +
       '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;padding:8px;border-radius:10px;background:rgba(255,80,80,.12)"><input type="checkbox" id="pyManualOff"' + (m.manualOff ? ' checked' : '') + '> <b>Turn off ALL of these</b> (players only see the ones checked automatically)</label>' + manual +
       '<h4 style="margin:14px 0 2px">📦 Coin packs</h4>' + c.packs.map((p, i) => '<div style="display:flex;gap:6px;margin:4px 0"><input data-pu="' + i + '" value="' + p.usd + '" style="' + input + ';width:90px" inputmode="decimal"><input data-pc="' + i + '" value="' + p.coins + '" style="' + input + '" inputmode="numeric"></div>').join('') +
-      '<p class="sub" style="margin:4px 0">Left: price in dollars. Right: coins they get.</p></div>',
+      '<p class="sub" style="margin:4px 0">Left: price in dollars. Right: coins they get.</p>' +
+      '<h4 style="margin:14px 0 2px">💼 Suspicious Bag packs</h4>' + (c.bagPacks || []).map((p, i) => '<div style="display:flex;gap:6px;margin:4px 0"><input data-bu="' + i + '" value="' + p.usd + '" style="' + input + ';width:90px" inputmode="decimal"><input data-bc="' + i + '" value="' + p.bags + '" style="' + input + '" inputmode="numeric"></div>').join('') +
+      '<p class="sub" style="margin:4px 0">Left: price in dollars. Right: bags they get. Bags only come from buying them.</p></div>',
       [['💾 Save', 'btn green', save], ['🔔 Payments', 'btn', () => setTimeout(inbox, 40)], ['Close', 'btn ghost']]);
     async function save() {
       const methods = {}; document.querySelectorAll('[data-pm]').forEach(e => { if (e.type === 'password') { if (e.value.trim()) methods[e.dataset.pm] = e.value.trim(); } else methods[e.dataset.pm] = e.value.trim(); });
       methods.paypalLive = !!(document.getElementById('pyLive') || {}).checked; methods.manualOff = !!(document.getElementById('pyManualOff') || {}).checked;
       const packs = c.packs.map((p, i) => ({ usd: +(document.querySelector('[data-pu="' + i + '"]') || {}).value || p.usd, coins: +(document.querySelector('[data-pc="' + i + '"]') || {}).value || p.coins }));
-      try { await call('paySave', { tok: A.tok(), methods: JSON.stringify(methods), packs: JSON.stringify(packs) }, true); A.toast('Saved. Players see your payment options now.'); } catch (e) { A.toast(esc(e.message)); }
+      const bagPacks = (c.bagPacks || []).map((p, i) => ({ usd: +(document.querySelector('[data-bu="' + i + '"]') || {}).value || p.usd, bags: +(document.querySelector('[data-bc="' + i + '"]') || {}).value || p.bags }));
+      try { await call('paySave', { tok: A.tok(), methods: JSON.stringify(methods), packs: JSON.stringify(packs), bagPacks: JSON.stringify(bagPacks) }, true); A.toast('Saved. Players see your payment options now.'); } catch (e) { A.toast(esc(e.message)); }
     }
   }
   async function inbox() {
     let j; try { j = await call('payInbox', { tok: A.tok() }); } catch (e) { A.toast(esc(e.message)); return; }
     const L = j.orders;
-    A.dialog('<h3>🔔 Payments</h3><div style="max-height:56vh;overflow:auto;text-align:left">' + (L.length ? L.map(o => '<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.06);margin:6px 0"><b>' + money(o.usd) + '</b> · ' + Number(o.coins).toLocaleString() + ' coins · ' + esc(o.method) + '<br><span class="sub">' + esc(o.name || 'Player') + ' · order ' + esc(o.id) + (o.note ? ' · “' + esc(o.note) + '”' : '') + ' · ' + new Date(o.at).toLocaleString() + '</span><br>' +
+    A.dialog('<h3>🔔 Payments</h3><div style="max-height:56vh;overflow:auto;text-align:left">' + (L.length ? L.map(o => '<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.06);margin:6px 0"><b>' + money(o.usd) + '</b> · ' + (o.bags ? o.bags + ' Suspicious Bag' + (o.bags === 1 ? '' : 's') : Number(o.coins).toLocaleString() + ' coins') + ' · ' + esc(o.method) + '<br><span class="sub">' + esc(o.name || 'Player') + ' · order ' + esc(o.id) + (o.note ? ' · “' + esc(o.note) + '”' : '') + ' · ' + new Date(o.at).toLocaleString() + '</span><br>' +
       (o.status === 'waiting' ? '<button class="btn green" data-ok="' + esc(o.id) + '" style="padding:6px 12px;margin-top:6px">✅ I got it</button> <button class="btn ghost" data-no="' + esc(o.id) + '" style="padding:6px 12px;margin-top:6px">❌ Not received</button>' : '<b>' + ({ paid: '✅ Paid (coins going out)', delivered: '✅ Paid & delivered', denied: '❌ Denied' }[o.status] || esc(o.status)) + '</b>') + '</div>').join('') : '<p class="sub">No payments yet.</p>') + '</div>', [['‹ Back', 'btn ghost', () => setTimeout(devSettings, 40)]]);
     for (const b of document.querySelectorAll('[data-ok],[data-no]')) b.onclick = async () => { try { await call('payDecide', { tok: A.tok(), order: b.dataset.ok || b.dataset.no, ok: !!b.dataset.ok }); A.toast(b.dataset.ok ? 'Approved. Their coins go out now.' : 'Marked as not received.'); setTimeout(inbox, 300); } catch (e) { A.toast(esc(e.message)); } };
   }
@@ -96,5 +108,5 @@
       seen = new Set(ids); } catch (e) {}
   }
   setInterval(watch, 30000); setTimeout(watch, 5000);
-  root.PAY = { attach(a) { A = a; }, shop, devSettings, inbox, checkAll };
+  root.PAY = { attach(a) { A = a; }, shop, bagShop, devSettings, inbox, checkAll };
 })(window);

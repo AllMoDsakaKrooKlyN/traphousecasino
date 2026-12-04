@@ -23,7 +23,7 @@
   W.prototype.buildRoom = function (opts) {
     const scene = oldBuild.call(this, opts), kind = hoodOf(opts && opts.room); curb = kind === 'curb';
     document.body.classList.toggle('curb', curb);
-    if (!kind) { LIGHTS.length = 0; const tr = this.group([0, 0, 0]); trash(this, tr, 1); scene.kids.splice(2, 0, tr); return scene; }
+    if (!kind) { LIGHTS.length = 0; if ((PL.byId(opts && opts.room) || {}).lux) return scene; /* top-tier spots are clean */ const tr = this.group([0, 0, 0]); trash(this, tr, 1); scene.kids.splice(2, 0, tr); return scene; }
     const m = this.m, toon = (c, o) => this.mat(c, Object.assign({ toon: 2, spec: 0.3, shin: 30, outline: 0.01 }, o || {}));
     // take out the felt table, the hanging lamp and the poster
     scene.kids = scene.kids.filter(k => k !== this.table);
@@ -436,7 +436,7 @@
   function copsFrame(dt, ctx) {
     const street = hoodOf(cur) === 'curb' || hoodOf(cur) === 'street' || hoodOf(cur) === 'lot';
     if (COPS.car && COPS.scene !== ctx.scene) COPS.car = null;
-    if (!COPS.car) { if (!street || (ctx.mode !== 'game' && ctx.mode !== 'table')) return; COPS.next -= dt; if (COPS.next > 0) return; COPS.next = 40 + Math.random() * 60; const g = copCar(ctx.W3), dir = Math.random() < 0.5 ? 1 : -1; g.r = 12.6; g.th = -ARC_MAX * dir; g.dir = dir; arcPlace(g, g.r, g.th, dir, true); ctx.scene.kids.push(g); COPS.car = g; COPS.scene = ctx.scene; COPS.t = 0; try { siren(); } catch (e) {} return; }
+    if (!COPS.car) { if (!street || (ctx.mode !== 'game' && ctx.mode !== 'table')) return; COPS.next -= dt; if (COPS.next > 0) return; COPS.next = (40 + Math.random() * 60) / (1 + (root.HUSTLE && HUSTLE.heat ? HUSTLE.heat() / 20 : 0)); /* the hotter you are, the more the cops roll by */ const g = copCar(ctx.W3), dir = Math.random() < 0.5 ? 1 : -1; g.r = 12.6; g.th = -ARC_MAX * dir; g.dir = dir; arcPlace(g, g.r, g.th, dir, true); ctx.scene.kids.push(g); COPS.car = g; COPS.scene = ctx.scene; COPS.t = 0; try { siren(); } catch (e) {} return; }
     const g = COPS.car; COPS.t += dt; g.th += g.dir * (Math.abs(g.th) < 0.5 ? 2.5 : 9) / g.r * dt; arcPlace(g, g.r, g.th, g.dir, true); // slows down to look as it passes, then keeps going
     const on = Math.floor(COPS.t * 6) % 2; g.l1.mat = on ? g.red : g.off; g.l2.mat = on ? g.off : g.blue;
     if (g.th * g.dir > ARC_MAX) { const k = ctx.scene.kids.indexOf(g); if (k >= 0) ctx.scene.kids.splice(k, 1); COPS.car = null; }

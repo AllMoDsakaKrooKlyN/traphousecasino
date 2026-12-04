@@ -188,9 +188,11 @@
     carpet: (x, w, h) => { x.fillStyle = '#6b5a45'; x.fillRect(0, 0, w, h); const r = R(7); for (let i = 0; i < 9000; i++) { x.fillStyle = 'rgba(' + (r() < 0.5 ? '0,0,0' : '255,255,255') + ',' + r() * 0.06 + ')'; x.fillRect(r() * w, r() * h, 1, 2); } for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(40,25,10,.3)'; x.beginPath(); x.ellipse(r() * w, r() * h, 14 + r() * 30, 10 + r() * 16, 0, 0, 7); x.fill(); } },
     lot: (x, w, h) => { x.fillStyle = '#2e2f33'; x.fillRect(0, 0, w, h); const r = R(17); for (let i = 0; i < 7000; i++) { x.fillStyle = 'rgba(255,255,255,' + r() * 0.05 + ')'; x.fillRect(r() * w, r() * h, 2, 2); } for (let i = 0; i < 18; i++) { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(r() * w, r() * h, 12 + r() * 36, 8 + r() * 18, r() * 3, 0, 7); x.fill(); }
       x.fillStyle = 'rgba(240,240,235,.75)'; for (let i = 0; i < w; i += 64) { x.fillRect(i, 0, 5, h * 0.22); x.fillRect(i, h * 0.78, 5, h * 0.22); } x.fillStyle = 'rgba(255,214,0,.6)'; for (let i = 0; i < 6; i++) x.fillRect(r() * w, h * 0.3 + r() * h * 0.4, 30, 8); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 2; for (let i = 0; i < 10; i++) { x.beginPath(); let px = r() * w, py = r() * h; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 50; py += (r() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); } },
+    marble: (x, w, h) => { x.fillStyle = '#efece6'; x.fillRect(0, 0, w, h); const r = R(31); for (let i = 0; i < 60; i++) { x.strokeStyle = i % 6 ? 'rgba(120,120,130,.25)' : 'rgba(201,162,39,.7)'; x.lineWidth = 1 + r() * 2; x.beginPath(); let px = r() * w, py = r() * h; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (r() - 0.5) * 120; py += (r() - 0.5) * 120; x.lineTo(px, py); } x.stroke(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < w; i += 128) { x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); } },
+    goldtile: (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#0b0b0f' : '#c9a227'; x.fillRect(i * 64, j * 64, 64, 64); } x.strokeStyle = 'rgba(255,240,180,.6)'; x.lineWidth = 2; for (let i = 0; i <= 512; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); } },
     yard: (x, w, h) => { x.fillStyle = '#5a4a32'; x.fillRect(0, 0, w, h); const r = R(13); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,110,40,' + (0.3 + r() * 0.4) + ')'; x.beginPath(); x.ellipse(r() * w, r() * h, 20 + r() * 50, 12 + r() * 30, 0, 0, 7); x.fill(); } }
   };
-  const oldFloor = PL.floorPaint; PL.floorPaint = id => { const p = PL.byId(id); return p.hood && FL[p.floor] ? (x, w, h) => FL[p.floor](x, w, h) : oldFloor(id); };
+  const oldFloor = PL.floorPaint; PL.floorPaint = id => { const p = PL.byId(id); return (p.hood || p.lux) && FL[p.floor] ? (x, w, h) => FL[p.floor](x, w, h) : oldFloor(id); };
 
   // kind: house (inside, folding card table), street (outside, folding table), curb (dice on the curb, no table)
   const H = [
@@ -264,9 +266,47 @@
     ['c_phl', 'Curb on the block (North Philly)', 900, 'curb', 'asphalt', street({ style: 'rowhouse', store: 'STEAKS' })],
     ['c_mia', 'Curb in Overtown (Miami)', 1000, 'curb', 'asphalt', street({ style: 'bungalow', store: 'CUBAN SANDWICH', sky2: '#c04a7a' })]
   ];
+  // ---------- top tier spots (Suspicious Bags) and the bootleg man's spots: mansions, penthouses, the yacht, VIP rooms ----------
+  // Inside these you play on the real casino table (so your top-tier felt shows), not the folding table.
+  function mansion(o) {
+    return (x, w, h, r) => {
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, o.wall2 || '#1a1208'); g.addColorStop(1, o.wall || '#3a2a10'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      if (o.marble) for (let i = 0; i < 70; i++) { x.strokeStyle = i % 5 ? 'rgba(255,255,255,.12)' : 'rgba(255,204,51,.45)'; x.lineWidth = 1 + r() * 2; x.beginPath(); let px = r() * w, py = r() * h; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 140; py += (r() - 0.5) * 90; x.lineTo(px, py); } x.stroke(); }
+      for (let i = 0; i < w; i += 128) { x.fillStyle = o.trim || '#ffcc33'; x.fillRect(i, 0, 6, h); } x.fillRect(0, h * 0.62, w, 8); x.fillRect(0, h * 0.06, w, 5);
+      // tall windows with the city lit up at night
+      for (let k = 0; k < 4; k++) { const wx = 40 + k * 250 + r() * 30, wy = h * 0.12; x.fillStyle = '#0a0f24'; x.fillRect(wx, wy, 150, h * 0.46); for (let b = 0; b < 26; b++) { const bx = wx + r() * 140, bh = 20 + r() * 110; x.fillStyle = '#121a36'; x.fillRect(bx, wy + h * 0.46 - bh, 10 + r() * 18, bh); for (let q = 0; q < 6; q++) { x.fillStyle = r() < 0.5 ? '#ffd98a' : '#9fd3ff'; x.fillRect(bx + 2 + r() * 10, wy + h * 0.46 - bh + r() * bh, 2, 3); } }
+        x.strokeStyle = o.trim || '#ffcc33'; x.lineWidth = 6; x.strokeRect(wx, wy, 150, h * 0.46); x.lineWidth = 2; x.beginPath(); x.moveTo(wx + 75, wy); x.lineTo(wx + 75, wy + h * 0.46); x.stroke(); }
+      // gold-framed pictures, a chandelier glow, a sign
+      for (let k = 0; k < 3; k++) { const px = 200 + k * 260, py = h * 0.66; x.fillStyle = o.trim || '#ffcc33'; x.fillRect(px, py, 70, 54); x.fillStyle = ['#7a0012', '#0f1d3d', '#123524'][k]; x.fillRect(px + 6, py + 6, 58, 42); x.fillStyle = '#ffcc33'; x.font = 'bold 22px Georgia'; x.textAlign = 'center'; x.fillText(['$', '♛', '♠'][k], px + 35, py + 35); }
+      glow(x, w * 0.5, 0, 260, 'rgba(255,230,160,.35)');
+      if (o.sign) { x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.5)'; x.fillText(o.sign, w * 0.5 + 3, h * 0.92 + 3); x.fillStyle = o.trim || '#ffcc33'; x.fillText(o.sign, w * 0.5, h * 0.92); }
+      if (o.ice) for (let i = 0; i < 160; i++) { x.fillStyle = 'rgba(234,248,255,' + (0.4 + r() * 0.6) + ')'; x.fillRect(r() * w, h * 0.06 + r() * 8 - 4, 2, 2); x.fillRect(r() * w, h * 0.62 + r() * 10 - 5, 2, 2); }
+    };
+  }
+  function yacht(o) {
+    return (x, w, h, r) => { sky(x, w, h, o.sky || '#060a1e', o.sky2 || '#3a1a4a'); for (let i = 0; i < 90; i++) { x.fillStyle = 'rgba(255,255,255,' + r() * 0.7 + ')'; x.fillRect(r() * w, r() * h * 0.4, 1.4, 1.4); }
+      x.fillStyle = '#0b1a3a'; x.fillRect(0, h * 0.55, w, h * 0.45); for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(255,220,150,' + r() * 0.4 + ')'; x.fillRect(r() * w, h * 0.56 + r() * h * 0.4, 20 + r() * 40, 2); }
+      for (let b = 0; b < 40; b++) { const bx = r() * w, bh = 20 + r() * 90; x.fillStyle = '#0d1430'; x.fillRect(bx, h * 0.55 - bh, 14 + r() * 20, bh); for (let q = 0; q < 5; q++) { x.fillStyle = '#ffd98a'; x.fillRect(bx + r() * 14, h * 0.55 - r() * bh, 2, 3); } }
+      x.fillStyle = '#f4f4f2'; x.fillRect(0, h * 0.78, w, h * 0.06); x.strokeStyle = '#e5e4e2'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, h * 0.7); x.lineTo(w, h * 0.7); x.stroke(); for (let i = 0; i < w; i += 60) x.fillRect(i, h * 0.7, 4, h * 0.08);
+      if (o.sign) { x.font = 'bold 30px Georgia'; x.textAlign = 'center'; x.fillStyle = '#ffcc33'; x.fillText(o.sign, w / 2, h * 0.2); } };
+  }
+  const LUXR = [['Kingpin mansion card room', { wall: '#3a2a10', wall2: '#140d04', sign: 'KINGPIN', marble: 1 }, 'marble'], ['Penthouse (top floor)', { wall: '#1b1b22', wall2: '#07070a', trim: '#e5e4e2', sign: 'PENTHOUSE', ice: 1 }, 'marble'],
+    ['VIP room in the club', { wall: '#2a0a2e', wall2: '#0a020c', trim: '#ffcc33', sign: 'VIP ONLY' }, 'goldtile'], ['Gold room', { wall: '#7a5a12', wall2: '#3a2a05', trim: '#fff0b0', sign: 'CASH RULES', marble: 1 }, 'goldtile'],
+    ['Diamond room', { wall: '#1a2230', wall2: '#06080c', trim: '#eaf8ff', sign: 'VVS', ice: 1 }, 'marble'], ['Money room (stacks on the walls)', { wall: '#1f3a1a', wall2: '#0a1408', trim: '#ffcc33', sign: 'MONEY TALKS' }, 'goldtile'],
+    ['Plug’s estate', { wall: '#2b1a0a', wall2: '#0e0803', trim: '#ffcc33', sign: 'THE PLUG', marble: 1 }, 'marble'], ['Boss office (top of the tower)', { wall: '#0f1d3d', wall2: '#050a18', trim: '#e5e4e2', sign: 'BOSS' }, 'marble'],
+    ['Cigar lounge', { wall: '#3a1a0a', wall2: '#120803', trim: '#c9a227', sign: 'SMOKE ONLY' }, 'goldtile'], ['Jeweler’s back room', { wall: '#16161c', wall2: '#050507', trim: '#eaf8ff', sign: 'NO PHOTOS', ice: 1 }, 'marble']];
+  const YACHTS = [['The yacht (night out on the water)', { sign: 'HOOD RICH' }], ['Yacht off Miami', { sky2: '#c04a7a', sign: 'SOUTH BEACH' }], ['Yacht in the harbor', { sky2: '#1a3a6a', sign: 'NO WORRIES' }], ['Yacht party', { sky2: '#6a1a5a', sign: 'BOTTLES UP' }], ['Yacht under the fireworks', { sky2: '#2a1a4a', sign: 'WE MADE IT' }]];
+  const CITIES = ['Atlanta', 'Houston', 'Miami', 'Detroit', 'Chicago', 'Harlem', 'L.A.', 'Oakland', 'Memphis', 'New Orleans', 'Philly', 'Baltimore', 'D.C.', 'St. Louis', 'Vegas'];
+  const LUXP = [], BG2 = root.BAGS, BL2 = root.BOOTLEG;
+  for (let i = 0; i < 40; i++) { const id = 'lx_' + i; if (i % 8 === 7) { const Y = YACHTS[(i >> 3) % 5]; LUXP.push([id, Y[0], 0, yacht(Y[1]), 'marble']); } else { const R0 = LUXR[i % 10], c = CITIES[(i * 7) % 15]; LUXP.push([id, R0[0] + (i >= 10 ? ' (' + c + ')' : ''), 0, mansion(Object.assign({}, R0[1], i >= 10 ? { wall: ['#3a2a10', '#1b1b22', '#2a0a2e', '#0f1d3d', '#1f3a1a', '#3a1a0a'][i % 6] } : {})), R0[2]]); } if (BG2) BG2.add('room', id, BG2.tier(i)); }
+  for (let i = 0; i < 100; i++) { const id = 'bl_' + i, bag = i >= 50, c = CITIES[i % 15];
+    if (bag) { const R0 = LUXR[(i * 3) % 10]; LUXP.push([id, R0[0] + ' (bootleg, ' + c + ')', 0, i % 5 === 0 ? yacht(YACHTS[i % 5][1]) : mansion(Object.assign({}, R0[1], { trim: ['#ffcc33', '#e5e4e2', '#f0a98f', '#eaf8ff'][i % 4] })), R0[2]]); if (BG2) BG2.add('room', id, BG2.tier(i - 50)); }
+    else LUXP.push([id, 'Bootleg spot: ' + ['card house', 'stoop', 'back porch', 'basement', 'corner'][i % 5] + ' in ' + c + ' #' + (i + 1), 0, [house({ wall: '#' + [i * 37 % 160 + 60, i * 53 % 120 + 50, i * 91 % 100 + 40].map(v => v.toString(16).padStart(2, '0')).join(''), panel: i % 2, paper: !(i % 2), sign: ['BOOTLEG HEAVEN', 'NO REFUNDS', 'FELL OFF THE TRUCK', 'CASH ONLY'][i % 4] }), street({ style: ['brownstone', 'bungalow', 'rowhouse', 'projects', 'shotgun'][i % 5], store: ['BOOTLEG DVDS', 'CELL PHONES', 'GOLD BUYER', 'RIMS 4 LESS'][i % 4], cars: i % 5 })][i % 2], i % 2 ? 'concrete' : 'carpet', i % 2 ? 'street' : 'house']);
+    if (BL2) BL2.add('room', id, bag ? 0 : 6000 + i * 200); }
   // the wall picture is wrapped inside a cylinder, which shows it turned around: paint it turned so it reads right
   const turned = paint => (x, w, h, r) => { x.save(); x.translate(0, h); x.scale(1, -1); paint(x, w, h, r); x.restore(); };
   for (const [id, name, price, kind, floor, paint, ghetto] of H.slice().reverse()) PL.PLACES.unshift({ id, name, price, floor, paint: turned(paint), hood: kind, ghetto: !!ghetto, sec: 'Hood shit' });
+  for (const [id, name, price, paint, floor, kind] of LUXP) PL.PLACES.push({ id, name, price, floor, paint: turned(paint), hood: kind || '', lux: !kind, sec: 'Top tier' });
   // keep the old first place first for anyone who never picked one (old saves say 'lounge')
   PL.HOOD_DEFAULT = { house: 'h_det', street: 's_bk', curb: 'g_det' };
 })(window);

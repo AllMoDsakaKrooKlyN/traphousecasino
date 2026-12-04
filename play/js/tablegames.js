@@ -470,10 +470,11 @@
   const roll = () => 1 + Math.floor(Math.random() * 6);
   async function shake(run, n, col) { for (let k = 0; k < 6; k++) { center('<div style="display:flex">' + Array.from({ length: n }, () => dieImg(roll(), col)).join('') + '</div>'); A.sfx('click'); await sleep(90, run); } }
   // on the curb the dice really get thrown: out of the hand, off the curb and back; the numbers show once they stop
-  async function toss(run, seat, d, col) { root.__diceLook = A && A.gear ? A.gear('g_dice') : null; if (root.HOOD && HOOD.isCurb && HOOD.isCurb() && HOOD.throwDice) { center(''); await HOOD.throwDice(seat, d, col); alive(run); } else await shake(run, d.length, col); }
+  async function toss(run, seat, d, col) { if (seat === 0 && root.HUSTLE && HUSTLE.loadedDice) { const f = HUSTLE.loadedDice(d.length); if (f) f.forEach((v, i) => d[i] = v); } // a cheater's loaded dice
+    root.__diceLook = A && A.gear ? A.gear('g_dice') : null; if (root.HOOD && HOOD.isCurb && HOOD.isCurb() && HOOD.throwDice) { center(''); await HOOD.throwDice(seat, d, col); alive(run); } else await shake(run, d.length, col); }
   // a table bankroll in front of you, paid out when you get up
   async function bankroll(run, want) { const b = A.buyIn(want); if (b <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); } return b; }
-  async function cashOut(run, start, have) { A.coins(have); const net = have - start; return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
+  async function cashOut(run, start, have) { A.coins(have); const net = have - start; try { if (root.HUSTLE) HUSTLE.onCashOut(root.__BW && root.__BW.S ? root.__BW.S.game : '', net); if (root.HUSTLE) HUSTLE.onGameEnd(0); } catch (e) {} return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
   async function betSize(run, bank, label) { const opts = [25, 100, 500, 1000, 2500, 5000].filter(v => v <= bank); if (!opts.length) return 0; const r = await ask([], x => x, { buttons: opts.map(v => ['b' + v, label + ' ' + v]).concat([['leave', 'Get up', 'g']]) }); alive(run); return r.b === 'leave' ? -1 : +r.b.slice(1); }
 
   async function craps(run, mode) {
@@ -491,7 +492,7 @@
         const r = await ask([], x => x, { buttons: btn }); alive(run);
         if (r.b === 'leave') { if (!point) { bank += bets.pass + bets.dont; } bank += bets.field + bets.seven; break; }
         if (r.b !== 'roll') { const amt = await betSize(run, bank, 'Bet'); if (amt > 0) { bets[r.b] += amt; bank -= amt; A.sfx('chip'); } continue; }
-        const a = roll(), b = roll(); await toss(run, 0, [a, b]); const t = a + b; center('<div style="display:flex;align-items:center;gap:8px">' + dieImg(a) + dieImg(b) + '<span class="tgChips" style="font-size:26px">' + t + '</span></div>'); A.sfx('card');
+        const ab = [roll(), roll()]; await toss(run, 0, ab); const [a, b] = ab, t = a + b; center('<div style="display:flex;align-items:center;gap:8px">' + dieImg(a) + dieImg(b) + '<span class="tgChips" style="font-size:26px">' + t + '</span></div>'); A.sfx('card');
         const pay = (k, mult) => { if (bets[k]) { bank += bets[k] * (1 + mult); A.bubble(0, '💰 +' + bets[k] * mult, 1200); } bets[k] = 0; }, lose = k => { if (bets[k]) A.bubble(0, '💸 −' + bets[k], 1000); bets[k] = 0; };
         if (bets.field) { if ([3, 4, 9, 10, 11].includes(t)) pay('field', 1); else if (t === 2 || t === 12) pay('field', 2); else lose('field'); }
         if (bets.seven) { if (t === 7) pay('seven', 4); else lose('seven'); }

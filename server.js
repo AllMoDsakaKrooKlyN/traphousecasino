@@ -269,7 +269,9 @@ const PAY_METHODS_ = [
 ];
 const PAY_SECRETS_ = ['stripeSecret', 'paypalSecret'];
 const PACKS_DEFAULT_ = [{ usd: 1, coins: 25000 }, { usd: 2.99, coins: 80000 }, { usd: 4.99, coins: 150000 }, { usd: 9.99, coins: 350000 }, { usd: 29.99, coins: 1200000 }, { usd: 49.99, coins: 2200000 }, { usd: 99, coins: 5000000 }];
-function payCfg_() { let c = {}; try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('PAY_CFG') || '{}'); } catch (e) {} c.packs = Array.isArray(c.packs) && c.packs.length ? c.packs : PACKS_DEFAULT_; c.m = c.m || {}; return c; }
+// Suspicious Bags: the second currency. Only sold for real money (never won), same number of packs as coins.
+const BAG_PACKS_DEFAULT_ = [{ usd: 1, bags: 1 }, { usd: 2.99, bags: 3 }, { usd: 4.99, bags: 5 }, { usd: 9.99, bags: 11 }, { usd: 29.99, bags: 35 }, { usd: 49.99, bags: 60 }, { usd: 99, bags: 125 }];
+function payCfg_() { let c = {}; try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('PAY_CFG') || '{}'); } catch (e) {} c.packs = Array.isArray(c.packs) && c.packs.length ? c.packs : PACKS_DEFAULT_; c.bagPacks = Array.isArray(c.bagPacks) && c.bagPacks.length ? c.bagPacks : BAG_PACKS_DEFAULT_; c.m = c.m || {}; return c; }
 function paySecret_(k) { return PropertiesService.getScriptProperties().getProperty('PAY_' + k) || ''; }
 function payPublic_() {
   const c = payCfg_(), out = [];
@@ -278,7 +280,7 @@ function payPublic_() {
     else if (m[0] === 'paypal' && paySecret_('paypalSecret') && c.m.paypalId) out.push({ id: 'paypal', label: m[1], kind: 'auto' });
     else if (m[2] === 'manual' && (m[3] === 'email' || !c.m.manualOff) && c.m[m[0]]) out.push({ id: m[0], label: m[1], kind: 'manual', value: String(c.m[m[0]]) });
   });
-  return { ok: true, methods: out, packs: c.packs };
+  return { ok: true, methods: out, packs: c.packs, bagPacks: c.bagPacks };
 }
 function paySave_(p) {
   if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can change payments.' };
@@ -289,6 +291,8 @@ function paySave_(p) {
   PAY_SECRETS_.forEach(function (k) { if (m[k] === '__clear__') props.deleteProperty('PAY_' + k); else if (m[k]) props.setProperty('PAY_' + k, String(m[k]).trim().slice(0, 300)); });
   let packs = p.packs; if (typeof packs === 'string') { try { packs = JSON.parse(packs); } catch (e) { packs = null; } }
   if (Array.isArray(packs)) c.packs = packs.slice(0, 12).map(function (x) { return { usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), coins: Math.max(1, Math.floor(+x.coins)) }; });
+  let bp = p.bagPacks; if (typeof bp === 'string') { try { bp = JSON.parse(bp); } catch (e) { bp = null; } }
+  if (Array.isArray(bp)) c.bagPacks = bp.slice(0, 12).map(function (x) { return { usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), bags: Math.max(1, Math.floor(+x.bags)) }; });
   props.setProperty('PAY_CFG', JSON.stringify(c));
   return { ok: true, saved: true, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, cfg: c };
 }
@@ -305,24 +309,25 @@ function orderSheet_() { const ss = book_().getParent(); let sh = ss.getSheetByN
 function orderFind_(id) { const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return null; const v = sh.getRange(2, 1, last - 1, 11).getValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) return { sh: sh, row: i + 2, v: v[i] }; return null; }
 function payUrl_() { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } }
 function payStart_(p) {
-  const who = String(p.who || '').slice(0, 40), c = payCfg_(), pack = c.packs[+p.pack], method = String(p.method || '');
-  if (!who || !pack) return { ok: false, error: 'Pick a coin pack.' };
+  const who = String(p.who || '').slice(0, 40), c = payCfg_(), bag = p.cur === 'bag', bp = bag ? c.bagPacks[+p.pack] : null, pack = bag ? (bp && { usd: bp.usd, coins: -bp.bags }) : c.packs[+p.pack], method = String(p.method || '');
+  if (!who || !pack) return { ok: false, error: 'Pick a pack.' };
+  const what = pack.coins < 0 ? (-pack.coins) + ' Suspicious Bag' + (pack.coins < -1 ? 's' : '') : pack.coins.toLocaleString() + ' Bid Whist coins'; // a bag order keeps its bag count as a negative number in the Coins column
   const pub = payPublic_().methods.filter(function (m) { return m.id === method; })[0]; if (!pub) return { ok: false, error: 'That way to pay isn’t set up.' };
   const id = 'BW' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
   let url = '', ext = '';
   const back = payUrl_() + '?get=paid&o=' + id;
   if (method === 'stripe') {
     const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('stripeSecret') },
-      payload: { 'mode': 'payment', 'success_url': back, 'cancel_url': back, 'client_reference_id': id, 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(Math.round(pack.usd * 100)), 'line_items[0][price_data][product_data][name]': pack.coins.toLocaleString() + ' Bid Whist coins' } });
+      payload: { 'mode': 'payment', 'success_url': back, 'cancel_url': back, 'client_reference_id': id, 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(Math.round(pack.usd * 100)), 'line_items[0][price_data][product_data][name]': what } });
     const j = JSON.parse(r.getContentText() || '{}'); if (!j.url) return { ok: false, error: 'Stripe said: ' + ((j.error && j.error.message) || 'no checkout') }; url = j.url; ext = j.id;
   } else if (method === 'paypal') {
     const tok = paypalToken_(); if (!tok) return { ok: false, error: 'PayPal isn’t answering. Check the keys.' };
     const r = UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
-      payload: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ reference_id: id, description: pack.coins + ' Bid Whist coins', amount: { currency_code: 'USD', value: pack.usd.toFixed(2) } }], application_context: { return_url: back, cancel_url: back, user_action: 'PAY_NOW' } }) });
+      payload: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ reference_id: id, description: what, amount: { currency_code: 'USD', value: pack.usd.toFixed(2) } }], application_context: { return_url: back, cancel_url: back, user_action: 'PAY_NOW' } }) });
     const j = JSON.parse(r.getContentText() || '{}'); const a = (j.links || []).filter(function (l) { return l.rel === 'approve' || l.rel === 'payer-action'; })[0]; if (!a) return { ok: false, error: 'PayPal didn’t make a checkout.' }; url = a.href; ext = j.id;
   }
   lock_(function () { orderSheet_().appendRow([id, who, clean_(p.name, 20), pack.usd, pack.coins, method, method === 'stripe' || method === 'paypal' ? 'started' : 'manual', '', new Date(), ext, '']); });
-  return { ok: true, order: id, url: url, value: pub.value || '', kind: pub.kind, usd: pack.usd, coins: pack.coins };
+  return { ok: true, order: id, url: url, value: pub.value || '', kind: pub.kind, usd: pack.usd, coins: Math.max(0, pack.coins), bags: Math.max(0, -pack.coins) };
 }
 function paypalBase_() { return payCfg_().m.paypalLive ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com'; }
 function paypalToken_() { try { const r = UrlFetchApp.fetch(paypalBase_() + '/v1/oauth2/token', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Basic ' + Utilities.base64Encode(payCfg_().m.paypalId + ':' + paySecret_('paypalSecret')) }, payload: { grant_type: 'client_credentials' } }); return JSON.parse(r.getContentText()).access_token || ''; } catch (e) { return ''; } }
@@ -340,7 +345,7 @@ function payCheck_(p) {
     if (st === 'paid') o.sh.getRange(o.row, 7).setValue('paid');
   }
   if ((st === 'waiting' || st === 'manual') && MAIL_SOURCES_.some(function (x) { return x.m === o.v[5]; })) { const C = CacheService.getScriptCache(); if (!C.get('mailchk')) { C.put('mailchk', '1', 60); try { lock_(mailCheck_); } catch (e) {} const n = orderFind_(o.v[0]); if (n) st = n.v[6]; } }
-  if (st === 'paid') return lock_(function () { const n = orderFind_(o.v[0]); if (n.v[6] !== 'paid') return { ok: true, status: n.v[6] }; n.sh.getRange(n.row, 7).setValue('delivered'); return { ok: true, status: 'delivered', coins: +n.v[4] }; });
+  if (st === 'paid') return lock_(function () { const n = orderFind_(o.v[0]); if (n.v[6] !== 'paid') return { ok: true, status: n.v[6] }; n.sh.getRange(n.row, 7).setValue('delivered'); const k = +n.v[4]; return { ok: true, status: 'delivered', coins: Math.max(0, k), bags: Math.max(0, -k) }; });
   return { ok: true, status: st };
 }
 function payManual_(p) { const o = orderFind_(String(p.order || '')); if (!o || o.v[1] !== String(p.who || '')) return { ok: false, error: 'No such order.' }; if (o.v[6] !== 'manual') return { ok: true, status: o.v[6] }; o.sh.getRange(o.row, 7, 1, 2).setValues([['waiting', clean_(p.note, 120)]]); return { ok: true, status: 'waiting' }; }
@@ -348,7 +353,7 @@ function payInbox_(p) {
   if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' };
   const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return { ok: true, orders: [] };
   const v = sh.getRange(Math.max(2, last - 59), 1, Math.min(60, last - 1), 11).getValues();
-  return { ok: true, orders: v.reverse().filter(function (r) { return r[6] !== 'started' && r[6] !== 'manual'; }).map(function (r) { return { id: r[0], name: r[2], usd: r[3], coins: r[4], method: r[5], status: r[6], note: r[7], at: r[8] instanceof Date ? r[8].getTime() : 0 }; }) };
+  return { ok: true, orders: v.reverse().filter(function (r) { return r[6] !== 'started' && r[6] !== 'manual'; }).map(function (r) { return { id: r[0], name: r[2], usd: r[3], coins: r[4], bags: Math.max(0, -r[4]), method: r[5], status: r[6], note: r[7], at: r[8] instanceof Date ? r[8].getTime() : 0 }; }) };
 }
 function payDecide_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const o = orderFind_(String(p.order || '')); if (!o) return { ok: false, error: 'No such order.' }; if (o.v[6] !== 'waiting') return { ok: false, error: 'This one is already ' + o.v[6] + '.' }; o.sh.getRange(o.row, 7).setValue(p.ok === true || p.ok === 'true' ? 'paid' : 'denied'); return { ok: true }; }
 
@@ -401,7 +406,7 @@ function pid_(v) { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/
 const FRIEND_ON_MS_ = 75000;
 /* ---------- more servers: the owner adds extra copies of this script (each in its own Google account) and the
    players split up between them. The main server keeps the list; every extra server only needs to be claimed once. ---------- */
-const SRV_RE_ = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,120}\/exec$/;
+const SRV_RE_ = /^https:\/\/(script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,120}\/exec|[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[A-Za-z0-9_\/.-]*)?)$/; // Google servers, or the fast server (Cloudflare)
 function srvList_() { const c = CacheService.getScriptCache(); let v = c.get('SRV_LIST'); if (v === null) { v = PropertiesService.getScriptProperties().getProperty('SERVERS') || '[]'; c.put('SRV_LIST', v, 21600); }
   let L = []; try { L = JSON.parse(v); } catch (e) {} return { ok: true, servers: L }; }
 function srvSet_(p) {

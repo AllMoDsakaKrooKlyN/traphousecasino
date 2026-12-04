@@ -1,0 +1,19 @@
+# Trap House Casino fast game server (Cloudflare Workers, free plan).
+# Cloudflare: Workers & Pages -> Create -> Import a repository -> traphousecasino -> Root directory: server-cf -> Deploy.
+name = "traphouse-server"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# the original Google server: accounts, saved progress, payments and gift codes stay there (everybody keeps their stuff)
+GOOGLE_URL = "https://script.google.com/macros/s/AKfycbwkZbTcpEqUPAWh8T-6YZGFpz6HqP8Z7D1oM0Y6rWZ4phENTl8zHyd4YzFzMvGUJVv3/exec"
+# when a day gets this busy, the app falls back to the Google servers on its own
+DAILY_LIMIT = "90000"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

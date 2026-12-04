@@ -145,7 +145,7 @@
     }
     return g;
   }
-  const PROP_HOLD = { pos: [0, -0.07, -0.06], rot: [Math.PI, 0, 0], stickRot: [1.57, 0, 0], sc: 0.35 };
+  const PROP_HOLD = { pos: [0, -0.03, -0.02], rot: [Math.PI, 0, 0], stickRot: [1.57, 0, 0], sc: 0.35 };
   const held = [null, null, null, null];
   function dropProp(l) { const h = held[l]; if (!h) return; held[l] = null; const i = h.arm.hand.kids.indexOf(h.g); if (i >= 0) h.arm.hand.kids.splice(i, 1); }
   function holdProp(l, P, E) {

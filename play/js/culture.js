@@ -86,6 +86,16 @@
   const GLASSES = [['none', 'None', 'none', '', '', 0]];
   for (let b = 0; b < GL_BUILDS.length; b++) for (let i = 0; i < GL_SHAPES.length; i++) GLASSES.push(['g' + i + '_' + b, GL_BUILDS[b][0] + ' ' + GL_SHAPES[i][1].toLowerCase(), 'w:' + GL_SHAPES[i][0] + ':' + b, GL_BUILDS[b][1], GL_BUILDS[b][2], 250 + b * 60 + i * 15, GL_SHAPES[i][2] || 0]);
   const TATS = [['none', 'None'], ['tear', 'Teardrop'], ['tear2', 'Two teardrops'], ['dots', 'Three dots'], ['star', 'Star by the eye'], ['cross', 'Cross under the eye'], ['dollar', '$ on the cheek'], ['flame', 'Flames by the eye'], ['rose', 'Rose on the cheek'], ['heart', 'Heart under the eye'], ['bars', 'Lines by the eye'], ['crown', 'Crown on the forehead'], ['ink', 'Face full of ink']];
+  // top tier (Suspicious Bags, 40) and the bootleg man's own (100: 50 coins, 50 bags): real metal frames set with stones
+  const BG = root.BAGS, LX = BG ? BG.LUXE : [], BOOT = root.BOOTLEG;
+  const bootAdd = (cat, id, coins) => BOOT.add(cat, id, coins || 0), bagAdd = (cat, id, i) => { if (BG) BG.add(cat, id, BG.tier(i)); };
+  const LENS = [['#0b0b10', 0.9, 'black lens'], ['#1e3a8a', 0.8, 'blue lens'], ['#7a0010', 0.8, 'red lens'], ['#3a2a05', 0.85, 'brown lens'], ['#c8e6ff', 0.25, 'clear lens'], ['#5a1a6b', 0.8, 'purple lens'], ['#0b3d2a', 0.8, 'green lens'], ['#b0b8c4', 0.75, 'mirror lens']];
+  const GB0 = GL_BUILDS.length;
+  for (let i = 0; i < 40; i++) { const L = LX[(i * 3) % LX.length], Le = LENS[i % LENS.length]; GL_BUILDS.push([L[0], L[1], Le[0], Le[1], L[2]]); }
+  for (let i = 0; i < 40; i++) { const S = GL_SHAPES[(i * 5) % GL_SHAPES.length], B = GL_BUILDS[GB0 + i], id = 'gb' + i; GLASSES.push([id, B[0] + ' ' + S[1].toLowerCase() + ', ' + LENS[i % LENS.length][2], 'w:' + S[0] + ':' + (GB0 + i), B[1], B[2], 0, { ice: B[4] }, S[2] || 0]); bagAdd('glasses', id, i); }
+  for (let i = 0; i < 100; i++) { const bag = i >= 50, S = GL_SHAPES[(i * 7 + 3) % GL_SHAPES.length]; let b;
+    if (bag) { const L = LX[(i * 7 + 5) % LX.length], Le = LENS[(i * 3) % LENS.length]; b = GL_BUILDS.push([L[0], L[1], Le[0], Le[1], L[2]]) - 1; } else b = i % 8;
+    const B = GL_BUILDS[b], id = 'gz' + i; GLASSES.push([id, (bag ? '' : 'Bootleg ') + B[0].toLowerCase().replace(/^./, c => c.toUpperCase()) + ' ' + S[1].toLowerCase() + (bag ? '' : ' #' + (i + 1)), 'w:' + S[0] + ':' + b, B[1], B[2], 0, bag ? { ice: B[4] } : {}, S[2] || 0]); bootAdd('glasses', id); if (bag) bagAdd('glasses', id, i - 50); }
   A.GLASSES = GLASSES; A.TATS = TATS;
   W.prototype.animeGlassesTats = function (head, L) {
     const m = this.m, n = (...a) => head.kids.push(this.node(...a)), EY = -0.105, EX = 0.112, EZ = 0.33;
@@ -101,6 +111,7 @@
         case 'oversize': lens(0.095, 0.09, 0.1); break; case 'rimless': lens(0.07, 0.055, 0); break; case 'cartier': lens(0.08, 0.065, 0); for (const s of [-1, 1]) n(m('box', box(1, 1, 1)), this.mat('#d4af37', { spec: 2.6 }), [s * (EX + 0.085), EY + 0.02, EZ - 0.005], [0, 0, 0], [0.02, 0.025, 0.01]); break;
         case 'heart': case 'star': for (const s of [-1, 1]) { if (sh === 'heart') for (const q of [-1, 1]) n(m('sph', sphere(12)), Ln, [s * EX + q * 0.025, EY + 0.005, EZ], [0, 0, q * 0.6], [0.04, 0.06, 0.008]); else for (let k = 0; k < 5; k++) n(this.cone(), Ln, [s * EX, EY, EZ], [Math.PI / 2, 0, k * 1.256], [0.025, 0.07, 0.006]); } break;
       }
+      if (B[4]) { const ICE = this.mat(hex(B[4]), { toon: 2, spec: 3.9, shin: 320, outline: 0 }); for (let i = 0; i < 15; i++) { const x = -0.155 + i * (0.31 / 14); n(m('sph6', sphere(6)), ICE, [x, EY + 0.042 - Math.abs(x) * 0.06, EZ + 0.014 - x * x * 0.6], [0, 0, 0], [0.0062, 0.0062, 0.0048]); } /* a row of stones across the brow of the frames */ }
       if (sh !== 'shield') { n(m('box', box(1, 1, 1)), F, [0, EY + 0.01, EZ + 0.004], [0, 0, 0], [0.05, 0.008, 0.008]); for (const s of [-1, 1]) n(m('box', box(1, 1, 1)), F, [s * (EX + 0.09), EY + 0.01, EZ - 0.14], [0, 0, 0], [0.006, 0.008, 0.28]); }
     }
     if (L.tats && L.tats !== 'none') {
@@ -127,11 +138,16 @@
   const PIERCE_METALS = [['Silver', '#d9dde3'], ['Gold', '#d4af37'], ['Black', '#1b1b1f'], ['Rose gold', '#e8a08a'], ['Iced', '#e0f2fe']];
   const PIERCINGS = [['none', 'None', 'none', '', '', 0]];
   for (let b = 0; b < PIERCE_METALS.length; b++) for (let i = 0; i < PIERCE_KINDS.length; i++) PIERCINGS.push(['p' + i + '_' + b, PIERCE_METALS[b][0] + ' ' + PIERCE_KINDS[i][1].replace(/^./, c => c.toLowerCase()), 'w:' + PIERCE_KINDS[i][0], PIERCE_METALS[b][1], PIERCE_METALS[b][1], 150 + i * 20 + b * 40, 0]);
+  for (let i = 0; i < 40; i++) { const L = LX[(i * 7) % LX.length], K = PIERCE_KINDS[i % PIERCE_KINDS.length], id = 'pb' + i; PIERCINGS.push([id, L[0] + ' ' + K[1].replace(/^./, c => c.toLowerCase()), 'w:' + K[0], L[2], L[1], 0, { ice: L[2] }, 0]); bagAdd('pierce', id, i); }
+  for (let i = 0; i < 100; i++) { const bag = i >= 50, K = PIERCE_KINDS[(i * 3) % PIERCE_KINDS.length], id = 'pz' + i;
+    if (bag) { const L = LX[(i * 11 + 3) % LX.length]; PIERCINGS.push([id, L[0] + ' ' + K[1].replace(/^./, c => c.toLowerCase()) + ' (bootleg)', 'w:' + K[0], L[2], L[1], 0, { ice: L[2] }, 0]); bagAdd('pierce', id, i - 50); }
+    else { const M = PIERCE_METALS[i % 5]; PIERCINGS.push([id, 'Bootleg ' + M[0].toLowerCase() + ' ' + K[1].replace(/^./, c => c.toLowerCase()), 'w:' + K[0], M[1], M[1], 0, {}, 0]); }
+    bootAdd('pierce', id); }
   A.PIERCINGS = PIERCINGS;
   W.prototype.animePierce = function (head, L) {
     const it = PIERCINGS.find(x => x[0] === L.pierce); if (!it || it[0] === 'none') return;
     const kinds = it[2].slice(2).split('+'), all = kinds[0] === 'full' ? ['nosering', 'brow', 'snake', 'septum', 'helix', 'labret'] : kinds;
-    const m = this.m, M = this.mat(hex(it[3]), { toon: 2, spec: 2.8, shin: 160, outline: 0.001 }), n = (...a) => head.kids.push(this.node(...a));
+    const m = this.m, M = this.mat(hex(it[3]), it.length > 7 && it[6].ice ? { toon: 2, spec: 3.9, shin: 320, outline: 0.0004 } : { toon: 2, spec: 2.8, shin: 160, outline: 0.001 }), n = (...a) => head.kids.push(this.node(...a));
     const stud = (p, r) => n(m('sph', sphere(8)), M, p, [0, 0, 0], [r || 0.008, r || 0.008, r || 0.008]);
     const ring = (p, rot, r) => n(m('pr', torus(1, 0.18, 18, 6)), M, [p[0], p[1] - (r || 0.012) * 0.6, p[2] + 0.004], [Math.PI / 2 + (rot[0] || 0) * 0, rot[1] * 0.5, rot[2] || 0], [r || 0.012, r || 0.012, r || 0.012]); // hoops face out and hang
     const bar = (p, rot, len) => n(m('cylc', cylinder(1, 1, 1, 6)), M, p, rot, [0.003, len, 0.003]);

@@ -53,6 +53,83 @@
   const WRIST = [['none', 'None', 'none', '', '', 0]];
   for (let b = 0; b < WR_BUILDS.length; b++) for (let t = 0; t < WR_TYPES.length && WRIST.length <= 500; t++) { const B = WR_BUILDS[b], T = WR_TYPES[t]; WRIST.push(['r' + t + '_' + b, B[0] + ' ' + T[1].replace(/^./, c => c.toLowerCase()) + (B[4] ? ' (' + B[4] + ')' : ''), 'w:' + T[0] + ':' + b, METALS[B[1]], B[2], (T[2] === 'w' ? 900 : 500) + b * 120 + (B[5] ? 1500 : 0), T[3] || 0]); }
 
+  // ---------- TOP TIER: Suspicious Bag stuff (40 in each) and the bootleg man's own stuff (100 in each: 50 coins, 50 bags) ----------
+  // Entries carry an extra spec before the guy/girl field: { metal, ice } so the 3D pieces get real metal and real stones.
+  const BG = root.BAGS, LX = BG ? BG.LUXE : [['VVS diamond', '#eaf8ff', '#ffffff']], lx = i => LX[i % LX.length];
+  const lxMetal = L => ({ '#ffcc33': 'Gold', '#e5e4e2': 'Platinum', '#f4f6f8': 'White gold', '#f0a98f': 'Rose gold', '#1a1c24': 'Black gold' })[L[1]] || 'Gold';
+  const lxStone = L => /^(Platinum|24k gold|Rose gold) & diamond$/.test(L[0]) || L[0] === 'Iced-out white gold' ? 'diamond' : L[0].includes('&') ? L[0].split(' & ')[0].toLowerCase() : L[0].replace(/^(Black|Pink|Canary|Blue|Blood|Champagne)/, q => q.toLowerCase()).replace(/^vVS/, 'VVS');
+  const BOOT = root.BOOTLEG;
+  const bootAdd = (cat, id, coins) => BOOT.add(cat, id, coins || 0);
+  const bagAdd = (cat, id, i, boot) => { if (BG) BG.add(cat, id, BG.tier(i) + (boot ? 0 : 0)); };
+  const genderOf = (L, id) => { const x = L.find(y => y[0] === id); return x ? x[2] || 0 : 0; };
+  const FABRIC = [['black', '#0b0b0f'], ['white', '#f4f4f2'], ['wine', '#5a0b16'], ['navy', '#0f1d3d'], ['forest', '#123524'], ['royal purple', '#3b1458'], ['charcoal', '#26272b'], ['gold lamé', '#c9a227'], ['silver lamé', '#c0c4cc'], ['crimson', '#9b0d1f']];
+  // the same maker gives the shop's bag stuff (mode 'bag'), the bootleg man's bag stuff ('bootbag') and his coin stuff ('boot')
+  function tiers(cat, L, make) {
+    for (let i = 0; i < 40; i++) { const e = make(i, 'bag'); L.push(e); bagAdd(cat, e[0], i); }
+    for (let i = 0; i < 100; i++) { const bagged = i >= 50, e = make(i, bagged ? 'bootbag' : 'boot'); L.push(e); bootAdd(cat, e[0]); if (bagged) bagAdd(cat, e[0], i - 50); }
+  }
+  // hats: pavé diamonds around the band, a big stone up front, real metal crowns
+  const HB_BAG = ['fitted', 'snap', 'durag', 'fedora', 'kangol', 'tophat2', 'crown2', 'tiara2', 'bucket', 'beanie2', 'cowboy', 'wave', 'visor2', 'turban', 'pombeanie', 'halo2', 'beret2', 'skimask', 'headband2', 'bandana2'];
+  const HB_BOOT = ['trucker', 'snap', 'fitted', 'bucket', 'beanie2', 'durag', 'kangol', 'visor2', 'skimask', 'bandana2', 'fedora', 'cowboy', 'headband2', 'pombeanie', 'wave', 'beret2', 'turban', 'tophat2', 'crown2', 'tiara2'];
+  tiers('hat', HATS, (i, mode) => {
+    const L = lx(i * 7 + (mode === 'bag' ? 0 : 3)), base = (mode === 'bag' ? HB_BAG : HB_BOOT)[i % 20], F = FABRIC[(i * 3 + (mode === 'boot' ? 1 : 0)) % FABRIC.length], g = genderOf(HAT_BASES.map(b => [b[0], b[1], b[2]]), base);
+    const bn = HAT_BASES.find(b => b[0] === base)[1];
+    if (mode === 'boot') { const d = HAT_DECOS[1 + (i * 5) % (HAT_DECOS.length - 1)]; return ['hk' + i, 'Bootleg ' + F[0] + ' ' + bn.toLowerCase() + ' ' + d[1], 'w:' + base + ':' + d[0], F[1], PAL[(i * 7) % PAL.length], 0, { metal: '#d4af37' }, g]; }
+    const deco = base === 'crown2' || base === 'tiara2' || base === 'halo2' ? 'paveall' : i % 3 === 2 ? 'pavegem' : 'pave';
+    return [(mode === 'bag' ? 'hb' : 'hz') + i, L[0] + ' ' + (base === 'crown2' || base === 'tiara2' || base === 'halo2' ? bn.toLowerCase() : F[0] + ' ' + bn.toLowerCase()) + (deco === 'pavegem' ? ', big stone' : ', pavé'), 'w:' + base + ':' + deco, base === 'crown2' || base === 'tiara2' || base === 'halo2' ? L[1] : F[1], L[2], 0, { metal: L[1], ice: L[2] }, g];
+  });
+  // earrings: new settings (big VVS, double, dangling, triple stacks) with a halo of stones around each one
+  const EB0 = EAR_BUILDS.length; EAR_BUILDS.push(['VVS', 2, 1.25], ['Huge VVS', 2, 1.7], ['Double VVS', 2, 1.1, 2], ['Dangling VVS', 2, 1.2, 1, 0, 1], ['Triple VVS stack', 2, 0.9, 3]);
+  const ES_BAG = ['diamond', 'stud', 'sqstud', 'cross', 'dollar', 'chandelier', 'bighoop', 'hoop', 'huggie', 'star', 'heart', 'spade', 'bolt', 'dagger', 'moon', 'pearl', 'chaindrop', 'dice', 'skull', 'cuff'];
+  tiers('earrings', EARRINGS, (i, mode) => {
+    const L = lx(i * 3 + (mode === 'bag' ? 1 : 6)), sh = ES_BAG[(i * 7 + (mode === 'bag' ? 0 : 4)) % 20], S = EAR_SHAPES.find(x => x[0] === sh), b = EB0 + (i % 5), B = EAR_BUILDS[b];
+    if (mode === 'boot') { const bb = i % 20; return ['ek' + i, 'Bootleg ' + EAR_BUILDS[bb][0].toLowerCase() + ' ' + S[1] + 's', 'w:' + sh + ':' + bb, METALS[EAR_BUILDS[bb][1]], PAL[(i * 5) % PAL.length], 0, { metal: METALS[EAR_BUILDS[bb][1]] }, S[2] || 0]; }
+    return [(mode === 'bag' ? 'eb' : 'ez') + i, L[0] + ' ' + B[0].replace('VVS', '').trim().toLowerCase().replace(/^$/, 'solitaire') + ' ' + S[1] + 's', 'w:' + sh + ':' + b, L[1], L[2], 0, { metal: L[1], ice: L[2] }, S[2] || 0];
+  });
+  // chains: iced cuban links, stone-set tennis chains, double iced, with the pendant sitting in a halo of stones
+  const CH_BAG = ['icedcuban', 'icedtennis', 'icedrope', 'icedcuban', 'icedtennis', 'doubleiced', 'icedfigaro', 'icedcuban'];
+  const PD_BAG = ['', 'cross', 'dollar', 'crown', 'moneybag', 'ankh', 'spade', 'dice', 'lion', 'piece', 'nameplate', 'heart', 'star', 'medallion', 'diamond', 'mic', 'sun', 'skull', 'lock', 'bolt'];
+  tiers('necklace', NECKLACES, (i, mode) => {
+    const L = lx(i * 11 + (mode === 'bag' ? 2 : 9)), ch = CH_BAG[(i + (mode === 'bag' ? 0 : 3)) % CH_BAG.length], pd = PD_BAG[(i * 3 + (mode === 'bag' ? 1 : 5)) % 20];
+    const pn = pd ? ' with iced ' + (pd === 'piece' ? 'Jesus' : pd) + ' piece' : '';
+    const nm = { icedcuban: 'iced Cuban link', icedtennis: 'tennis chain', icedrope: 'iced rope chain', doubleiced: 'double iced chain', icedfigaro: 'iced Figaro' }[ch];
+    if (mode === 'boot') { const c = CHAINS[i % 10], p = PENDANTS[(i * 7) % PENDANTS.length]; return ['nk' + i, 'Bootleg ' + c[1].toLowerCase() + (p ? ' with ' + p.replace('-', ' ') + ' piece' : ''), 'w:' + c[0] + ':' + p, METALS[i % 5], PAL[(i * 3) % PAL.length], 0, { metal: METALS[i % 5] }, c[2] || 0]; }
+    return [(mode === 'bag' ? 'nb' : 'nz') + i, L[0] + ' ' + nm + pn, 'w:' + ch + ':' + pd, L[1], L[2], 0, { metal: L[1], ice: L[2] }, 0];
+  });
+  // grillz and the rest of the mouth: gold teeth with diamonds, platinum teeth with diamonds, all-diamond pavé sets…
+  const FC_BAG = [['grillzdia', 'grillz with a diamond in every tooth'], ['grillzfulldia', 'full set, a diamond in every tooth'], ['pavegrillz', 'pavé grillz (all diamonds)'], ['pavefull', 'pavé full set (top & bottom)'], ['fangsdia', 'fangs with diamond tips'], ['diamondtooth', 'one solid-diamond tooth'], ['goldtoothdia', 'tooth with a diamond'], ['bottomdia', 'bottom row with diamonds'], ['openfacedia', 'open-face grillz with diamonds'], ['icedlipring', 'iced lip ring']];
+  const FC_BOOT = [['grillz', 'grillz (top)'], ['grillzfull', 'grillz (full set)'], ['goldtooth', 'gold tooth'], ['fangs', 'fangs'], ['cigar', 'cigar'], ['blunt', 'blunt'], ['toothpick', 'toothpick'], ['lipring', 'lip ring'], ['snakebites', 'snake bites'], ['septum', 'septum ring']];
+  tiers('face', FACE, (i, mode) => {
+    if (mode === 'boot') { const f = FC_BOOT[i % 10], c = FACE_BUILDS[(i * 3) % FACE_BUILDS.length]; return ['fk' + i, 'Bootleg ' + c[0].toLowerCase() + ' ' + f[1], 'w:' + f[0], c[1], c[1], 0, { metal: c[1] }, 0]; }
+    const L = lx(i * 9 + (mode === 'bag' ? 0 : 5)), f = FC_BAG[(i + (mode === 'bag' ? 0 : 5)) % 10];
+    return [(mode === 'bag' ? 'fb' : 'fz') + i, lxMetal(L) + ' ' + f[1].replace(/diamond(s?)/, (q, pl) => lxStone(L) + pl), 'w:' + f[0], L[1], L[2], 0, { metal: L[1], ice: L[2] }, 0];
+  });
+  // wrists: fully iced (bust-down) watches and bracelets in every metal, stones in the dial and the bezel
+  const WB0 = WR_BUILDS.length; WR_BUILDS.push(['Bust-down', 0, '#eaf8ff', [1], '', 1], ['Bust-down', 0, '#eaf8ff', [1, -1], 'both wrists', 1], ['Chunky bust-down', 0, '#eaf8ff', [1], '', 1, 0, 1.35], ['Bust-down', 0, '#eaf8ff', [-1], 'right', 1]);
+  const WT_BAG = ['icedpres', 'icedocta', 'pres', 'round', 'tonneau', 'chrono', 'skeleton', 'diver', 'icedcuban', 'tennis', 'cuban', 'bangle', 'cuff', 'rope', 'figaro', 'ladies', 'charm', 'handchain', 'octa', 'bangles'];
+  tiers('wrist', WRIST, (i, mode) => {
+    if (mode === 'boot') { const T = WR_TYPES[i % 25], b = (i * 3) % 20, B = WR_BUILDS[b]; return ['rk' + i, 'Bootleg ' + B[0].toLowerCase() + ' ' + T[1].toLowerCase(), 'w:' + T[0] + ':' + b, METALS[B[1]], B[2], 0, { metal: METALS[B[1]] }, T[3] || 0]; }
+    const L = lx(i * 13 + (mode === 'bag' ? 4 : 1)), T = WR_TYPES.find(t => t[0] === WT_BAG[(i + (mode === 'bag' ? 0 : 7)) % 20]), b = WB0 + i % 4, B = WR_BUILDS[b];
+    return [(mode === 'bag' ? 'rb' : 'rz') + i, L[0] + ' ' + B[0].toLowerCase() + ' ' + T[1].toLowerCase() + (B[4] ? ' (' + B[4] + ')' : ''), 'w:' + T[0] + ':' + b, L[1], L[0] === 'Black diamond' ? '#0b0b10' : L[2], 0, { metal: L[1], ice: L[2] }, T[3] || 0];
+  });
+  // eyes: jewel eyes (diamond, ruby, sapphire…) that sparkle
+  const EC0 = EYE_COLS.length;
+  [['Diamond', '#ffffff', '#9fd8ff', 1], ['Gold leaf', '#ffe27a', '#8a5a00', 1], ['Ruby', '#ff3b5c', '#5a0010', 1], ['Sapphire', '#4f8bff', '#0a1d5c', 1], ['Emerald', '#3dff9e', '#00412a', 1], ['Amethyst', '#c88bff', '#3a0b6b', 1], ['Pink diamond', '#ffc2e2', '#c2185b', 1], ['Platinum', '#f2f2f2', '#7d8a99', 1], ['Black diamond', '#5b6275', '#06070a', 1], ['Opal', '#d9fff6', '#7a6bff', 1],
+   ['Canary', '#fff36b', '#b38f00', 1], ['Blood diamond', '#ff2a2a', '#2a0000', 1], ['Tanzanite', '#8f9bff', '#1c1f6b', 1], ['Champagne', '#ffe6c0', '#a6763a', 1], ['Ice blue', '#e8fbff', '#3fb6ff', 1], ['Rose gold', '#ffc6b3', '#a2523c', 1], ['Topaz', '#ffcf7a', '#a35a00', 1], ['Jade', '#7dffc2', '#0b5c3a', 1], ['Onyx & gold', '#ffcc33', '#050505', 1], ['Pearl', '#fffaf0', '#cfc6b0', 1],
+   ['Smoke', '#c7c7c7', '#3a3a3a'], ['Honey', '#f6b73c', '#6b3a00'], ['Mint', '#b8ffe0', '#2c8a63'], ['Lilac', '#e1c8ff', '#6b4c9a'], ['Crimson', '#e11d48', '#4c0519'], ['Sky', '#bae6fd', '#0369a1'], ['Amber', '#fbbf24', '#78350f'], ['Steel', '#cbd5e1', '#334155'], ['Coral', '#fda4af', '#9f1239'], ['Lime', '#d9f99d', '#3f6212']].forEach(c => EYE_COLS.push(c));
+  const PU_BAG = [18, 8, 19, 9, 0, 1, 24, 21, 2, 17];
+  for (let i = 0; i < 40; i++) { const id = 'yb' + i; EYES.push([id, PUPILS[PU_BAG[i % 10]][1] + ' · ' + EYE_COLS[EC0 + (i * 3) % 10][0], PU_BAG[i % 10], EC0 + (i * 3) % 10, 0]); bagAdd('eyeItem', id, i); }
+  for (let i = 0; i < 100; i++) { const id = 'yz' + i, bag = i >= 50, ci = bag ? EC0 + 10 + (i % 10) : EC0 + 20 + (i % 10), pu = bag ? PU_BAG[(i * 3) % 10] : (i * 7) % PUPILS.length; EYES.push([id, 'Bootleg ' + PUPILS[pu][1].toLowerCase() + ' · ' + EYE_COLS[ci][0], pu, ci, bag ? 0 : 900]); bootAdd('eyeItem', id); if (bag) bagAdd('eyeItem', id, i - 50); }
+  // outfits: luxe fabrics with their own colors (baroque gold, rhinestones, mink, croc, chainmail…)
+  const LUXP_N = [['baroque', 'Baroque gold print'], ['rhinestone', 'Rhinestone (all stones)'], ['mink', 'White mink'], ['croc', 'Gold croc'], ['chainmail', 'Platinum chainmail'], ['velvet', 'Ruby velvet'], ['hundreds', 'Hundred-dollar print'], ['sequinblk', 'Black diamond sequins'], ['goldleaf', 'Gold leaf'], ['monogram', 'Trap House monogram'],
+    ['pinkmink', 'Pink mink'], ['silversequin', 'Silver sequins'], ['emeraldvel', 'Emerald velvet'], ['tigergold', 'Gold tiger'], ['snakeplat', 'Platinum python'], ['sapphirev', 'Sapphire velvet'], ['iced', 'Iced-out (stones head to toe)'], ['blackmink', 'Black mink'], ['marblegold', 'Marble & gold'], ['crowns', 'Gold crowns']];
+  const CUTS_BAG = ['leather', 'suit', 'hoodie', 'track', 'tech', 'tee', 'kimono', 'armor', 'school', 'sailor'];
+  for (let i = 0; i < 40; i++) { const p = LUXP_N[i % 10], c = CUTS_BAG[(i + Math.floor(i / 10) * 3) % 10], id = c + '~' + p[0]; OUTFITS.push([id, OUT_NAMES[c] + ', ' + p[1].toLowerCase(), 0]); bagAdd('outfit', id, i); }
+  const MIXP = [];
+  for (let i = 0; i < 100; i++) { const bag = i >= 50; let id, nm;
+    if (bag) { const p = LUXP_N[10 + i % 10], c = CUTS_BAG[(i * 3 + Math.floor(i / 10)) % 10]; id = c + '~' + p[0]; nm = OUT_NAMES[c] + ', ' + p[1].toLowerCase(); }
+    else { const a = PATTERNS[1 + (i * 7) % (PATTERNS.length - 1)], b = PATTERNS[1 + (i * 13 + 5) % (PATTERNS.length - 1)], c = CUTS[i % 10]; const k = 'mix' + i; MIXP.push([k, a, b]); id = c + '~' + k; nm = 'Bootleg ' + OUT_NAMES[c].toLowerCase() + ', ' + a + ' & ' + b; }
+    OUTFITS.push([id, nm, bag ? 0 : 6000 + i * 150]); bootAdd('outfit', id); if (bag) bagAdd('outfit', id, i - 50); }
   // swap the closet lists for the big ones (same list objects, so the rest of the game sees them)
   const swap = (arr, n) => { arr.splice(0, arr.length, ...n); };
   swap(A.HATS, HATS); swap(A.EARRINGS, EARRINGS); swap(A.NECKLACES, NECKLACES); swap(A.OUTFITS, OUTFITS.map(o => [o[0], o[1]]));
@@ -86,7 +163,8 @@
   const oldHat = P.animeHat, oldEar = P.animeEarrings, oldNeck = P.animeNecklace;
   P.animeHat = function (head, h, toon) {
     if (!h || !/^w:/.test(h[2] || '')) return oldHat.call(this, head, h, toon);
-    const [, base, deco] = h[2].split(':'), m = this.m, k = head.kids, M = toon(h[3], { spec: 0.9 }), M2 = toon(h[4], { spec: 1.2 }), MT = toon('#d4af37', { spec: 2.4 }), n = (...a) => k.push(this.node(...a));
+    const [, base, deco] = h[2].split(':'), X7 = h.length > 7 ? h[6] : null, m = this.m, k = head.kids, M = toon(h[3], { spec: X7 && /lamé/.test(h[1]) ? 2.6 : 0.9, shin: X7 ? 120 : 30 }), M2 = toon(h[4], { spec: 1.2 }), MT = toon(X7 && X7.metal || '#d4af37', { spec: X7 ? 3 : 2.4, shin: X7 ? 200 : 60 }), n = (...a) => k.push(this.node(...a));
+    const ICE = X7 && X7.ice ? toon(X7.ice, { spec: 3.8, shin: 300, outline: 0.0015 }) : null;
     const dome = (y, s, mat, z) => n(m('dome', lathe([[1, 0], [0.97, 0.25], [0.8, 0.6], [0.45, 0.9], [0.0001, 1]], 24)), mat, [0, y, z === undefined ? -0.03 : z], [0, 0, 0], s);
     const brim = (y, r, mat, z, sx) => n(m('cyl', cylinder(1, 1, 1, 28)), mat, [0, y, z || 0], [0, 0, 0], [r * (sx || 1), 0.02, r]);
     let top = 0.42;
@@ -140,13 +218,22 @@
       case 'gem': n(m('sph', sphere(8)), toon('#38bdf8', { spec: 3, shin: 200 }), fr, [0, 0, 0.78], [0.04, 0.04, 0.03]); break;
       case 'spikes': for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.6; n(this.cone(), toon('#e5e7eb', { spec: 2.6 }), [Math.sin(a) * 0.2, top - 0.02, Math.cos(a) * 0.2 - 0.05], [0, 0, 0], [0.025, 0.08, 0.025]); } break;
       case 'wings': for (const s of [-1, 1]) n(m('sph', sphere(12)), toon('#f8fafc'), [s * 0.36, 0.24, -0.08], [0, 0, s * 0.6], [0.04, 0.14, 0.02]); break;
+      case 'pave': case 'pavegem': case 'paveall': { // diamonds set all the way around the band (and over the crown for crowns and tiaras)
+        const ring = { fedora: [0.27, 0.272], tophat2: [0.31, 0.268], cowboy: [0.27, 0.262], crown2: [0.31, 0.247], bucket: [0.2, 0.3], kangol: [0.2, 0.37], beret2: [0.26, 0.37], visor2: [0.18, 0.352], headband2: [0.14, 0.355], halo2: [0.58, 0.245], turban: [0.16, 0.37], durag: [0.16, 0.362], wave: [0.18, 0.36], skimask: [0.18, 0.375], beanie2: [0.12, 0.362], pombeanie: [0.12, 0.362], bandana2: [0.18, 0.365] }[base] || [0.2, 0.36];
+        const ice = ICE || toon('#eaf8ff', { spec: 3.8, shin: 300 }), cnt = base === 'tiara2' ? 0 : 30;
+        for (let i = 0; i < cnt; i++) { const a = i / cnt * 6.283; n(m('sph6', sphere(6)), ice, [Math.sin(a) * ring[1], ring[0], Math.cos(a) * ring[1] - 0.03], [0, a, 0], [0.019, 0.019, 0.014]); }
+        if (deco === 'paveall' && base === 'crown2') for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * 6.283; n(m('sph6', sphere(6)), ice, [Math.sin(a) * 0.25, 0.4, Math.cos(a) * 0.25 - 0.03], [0, a, 0], [0.028, 0.034, 0.02]); n(m('sph6', sphere(6)), ice, [Math.sin(i / 8 * 6.283) * 0.24, 0.52, Math.cos(i / 8 * 6.283) * 0.24 - 0.03], [0, 0, 0], [0.022, 0.022, 0.022]); }
+        if (deco === 'paveall' && base === 'tiara2') for (let i = 0; i < 17; i++) { const a = -1.4 + i * (2.8 / 16); n(m('sph6', sphere(6)), ice, [Math.sin(a) * 0.26, 0.3 + Math.cos(a) * 0.1, Math.cos(a) * 0.26 * 0.5], [0, 0, 0], [0.016, 0.018, 0.012]); }
+        if (deco === 'paveall' && base === 'halo2') for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; n(m('sph6', sphere(6)), ice, [Math.sin(a) * 0.24, 0.6, Math.cos(a) * 0.24 - 0.03], [0, 0, 0], [0.02, 0.02, 0.02]); }
+        if (deco !== 'pave' && !/crown2|tiara2|halo2/.test(base)) { n(m('sph6', sphere(6)), ice, [0, ring[0] + 0.07, ring[1] - 0.01], [0.3, 0.78, 0], [0.06, 0.06, 0.04]); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; n(m('sph6', sphere(6)), MT, [Math.sin(a) * 0.07, ring[0] + 0.07 + Math.cos(a) * 0.07, ring[1] - 0.012], [0, 0, 0], [0.013, 0.013, 0.01]); } }
+        break; }
       case 'lights': for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; n(m('sph', sphere(6)), this.mat(PAL[(i * 5) % PAL.length], { unlit: true }), [Math.sin(a) * 0.35, 0.18, Math.cos(a) * 0.35 - 0.03], [0, 0, 0], [0.02, 0.02, 0.02]); } break;
     }
   };
   P.animeEarrings = function (head, e, toon, opt) {
     if (!e || !/^w:/.test(e[2] || '')) return oldEar.call(this, head, e, toon, opt);
     const [, shape, bs] = e[2].split(':'), B = EAR_BUILDS[+bs] || EAR_BUILDS[0], sz = B[2] || 1, cnt = B[3] || 1, dangle = !!B[5], m = this.m;
-    const M = toon(e[3], { spec: 2.6, shin: 140, outline: 0.004 }), M2 = toon(e[4], { spec: 2.8, shin: 160 });
+    const XE = e.length > 7 ? e[6] : null, M = toon(e[3], { spec: XE ? 3.2 : 2.6, shin: XE ? 220 : 140, outline: 0.004 }), M2 = toon(e[4], { spec: XE && XE.ice ? 3.8 : 2.8, shin: XE && XE.ice ? 300 : 160 }), ICE = XE && XE.ice ? M2 : null;
     opt = opt || {}; const ex = opt.x || 0.3, ey = opt.y === undefined ? -0.1 : opt.y, ez = opt.z || 0;
     for (const s of opt.sides || [-1, 1]) for (let c = 0; c < cnt; c++) {
       const g = this.group([s * ex, ey + c * 0.035, ez]); g.scl = [sz, sz, sz]; head.kids.push(g); const n = (...a) => g.kids.push(this.node(...a));
@@ -182,13 +269,18 @@
           }; (S[shape] || S.bar)();
         }
       }
+      if (ICE) { // a halo of stones around where it hangs from the ear
+        const hy = ['hoop', 'bighoop', 'huggie', 'cuff'].includes(shape) ? null : ['stud', 'sqstud', 'diamond'].includes(shape) ? 0 : -0.04 - drop;
+        if (hy !== null) for (let k2 = 0; k2 < 10; k2++) { const a = k2 / 10 * 6.283; n(m('sph6', sphere(6)), ICE, [Math.sin(a) * 0.024, hy + Math.cos(a) * 0.024, 0.004], [0, 0, 0], [0.0058, 0.0058, 0.0045]); }
+        else for (let k2 = 0; k2 < 14; k2++) { const a = k2 / 14 * 6.283, rr = shape === 'bighoop' ? 0.08 : shape === 'huggie' ? 0.02 : shape === 'cuff' ? 0.028 : 0.04, cy = shape === 'bighoop' ? -0.07 : shape === 'huggie' ? -0.012 : shape === 'cuff' ? 0.05 : -0.035; n(m('sph6', sphere(6)), ICE, [0, cy + Math.cos(a) * rr, Math.sin(a) * rr], [0, 0, 0], [0.006, 0.006, 0.006]); }
+      }
     }
   };
   P.animeNecklace = function (body, nk, toon, w) {
     if (!nk || !/^w:/.test(nk[2] || '')) return oldNeck.call(this, body, nk, toon, w);
-    const [, chain, pend] = nk[2].split(':'), m = this.m, MT = toon(nk[3], { spec: 2.6, shin: 140, outline: 0.004 }), M2 = toon(nk[4], { spec: 2, shin: 120 }), n = (...a) => body.kids.push(this.node(...a));
+    const [, chain, pend] = nk[2].split(':'), XN = nk.length > 7 ? nk[6] : null, m = this.m, MT = toon(nk[3], { spec: XN ? 3.2 : 2.6, shin: XN ? 220 : 140, outline: 0.004 }), M2 = toon(nk[4], { spec: XN && XN.ice ? 3.8 : 2, shin: XN && XN.ice ? 300 : 120 }), ICE = XN && XN.ice ? M2 : null, n = (...a) => body.kids.push(this.node(...a));
     w = w || 1; const girlN = w < 1; let py = 1.49, pz = girlN ? 0.255 : 0.235;
-    const ring = (th, mat, dy, k) => n(m('nkT' + th, torus(1, th, 40, 8)), mat || MT, [0, 1.68 + (dy || 0), 0.03], [0.54, 0, 0], [0.178 * (k || 1), 0.16, 0.212 * (k || 1)]);
+    const ring = (th, mat, dy, k) => n(m('nkT' + th, torus(1, th * 0.55, 40, 8)), mat || MT, [0, 1.68 + (dy || 0), 0.03], [0.54, 0, 0], [0.178 * (k || 1), 0.16, 0.212 * (k || 1)]);
     const beadRing = (cnt, mat, size) => { for (let i = 0; i < cnt; i++) { const a = -1.6 + i * (3.2 / (cnt - 1)), c = Math.cos(a); n(m('sph', sphere(8)), typeof mat === 'function' ? mat(i) : mat, [Math.sin(a) * 0.18, 1.68 - c * 0.214 * Math.sin(0.54), c * 0.214 * Math.cos(0.54) + 0.03], [0, 0, 0], [size, size, size]); } };
     switch (chain) {
       case 'rope': ring(0.11); break; case 'cuban': ring(0.2); break; case 'figaro': ring(0.08); break; case 'tennis': ring(0.1, toon('#e0f2fe', { spec: 3.2, shin: 220 })); break;
@@ -198,6 +290,11 @@
       case 'tags2': ring(0.08, toon('#9ca3af', { spec: 2 })); break;
       case 'cord': ring(0.07, toon('#3b2314')); break;
       case 'double': ring(0.1); ring(0.1, null, -0.035, 1.1); py = 1.43; pz = girlN ? 0.28 : 0.255; break;
+      case 'icedcuban': ring(0.13); beadRing(30, ICE || M2, 0.0095); break;
+      case 'icedtennis': beadRing(40, i => i % 2 ? MT : (ICE || M2), 0.012); break;
+      case 'icedrope': ring(0.09); beadRing(28, ICE || M2, 0.0075); break;
+      case 'icedfigaro': ring(0.09); beadRing(16, ICE || M2, 0.012); break;
+      case 'doubleiced': ring(0.11); beadRing(28, ICE || M2, 0.009); ring(0.1, null, -0.035, 1.1); py = 1.43; pz = girlN ? 0.28 : 0.255; break;
     }
     if (chain === 'tags2' && !pend) for (const q of [-1, 1]) n(m('box', box(1, 1, 1)), toon('#9ca3af', { spec: 2 }), [q * 0.014, py, pz], [0.1, 0, q * 0.15], [0.05, 0.08, 0.006]);
     if (!pend) return;
@@ -230,12 +327,16 @@
       globe: () => pn(sph(), toon('#2563eb', { spec: 1.4 }), [0, 0, 0], [0, 0, 0], [0.04, 0.04, 0.04]), pyramid: () => pn(this.cone(), MT, [0, 0, 0], [0, 0.78, 0], [0.04, 0.05, 0.04])
     };
     (PEN[pend] || PEN.medallion)();
+    if (ICE) { // the piece sits in a ring of stones, with stones across its face
+      for (let k2 = 0; k2 < 16; k2++) { const a = k2 / 16 * 6.283; n(m('sph6', sphere(6)), ICE, [P2[0] + Math.sin(a) * 0.066, P2[1] + Math.cos(a) * 0.066, P2[2] - 0.004], [0, 0, 0], [0.009, 0.009, 0.007]); }
+      for (let k2 = 0; k2 < 6; k2++) n(m('sph6', sphere(6)), ICE, [P2[0] + (k2 % 3 - 1) * 0.018, P2[1] + (k2 < 3 ? 0.012 : -0.012), P2[2] + 0.016], [0, 0, 0], [0.008, 0.008, 0.006]);
+    }
   };
 
   // ---------- wrists: g sits on the hand bone in the model's own units (arm along x, toward the elbow is -side) ----------
   P.animeWrist = function (g, it, toon, side) {
     if (!it || it[2] === 'none') return; const [, ty, bs] = it[2].split(':'), B = WR_BUILDS[+bs] || WR_BUILDS[0]; if (!(B[3] || [1]).includes(side)) return;
-    const m = this.m, sz = B[7] || 1, iced = B[5], gem = iced === 2 ? null : iced ? toon('#e0f2fe', { spec: 3.4, shin: 240, outline: 0.0008 }) : null;
+    const XW = it.length > 7 ? it[6] : null, m = this.m, sz = B[7] || 1, iced = B[5], gem = iced === 2 ? null : iced ? toon(XW && XW.ice || '#e0f2fe', { spec: XW ? 3.8 : 3.4, shin: XW ? 300 : 240, outline: 0.0008 }) : null;
     const MT = toon(it[3], { spec: 2.6, shin: 150, outline: 0.0008 }), M2 = B[6] ? toon('#e5e7eb', { spec: 2.6, shin: 150, outline: 0.0008 }) : MT, DIAL = toon(it[4], { spec: 1.2, outline: 0.0006 });
     g.scl = [0.48, 0.44, 0.48]; const n = (...a) => g.kids.push(this.node(...a)), X = -side * 0.024, R = 0.03 * sz;
     const band = (th, mat, dx, k) => n(m('wb' + th, torus(1, th, 28, 8)), mat || MT, [X + (dx || 0) * -side, 0, 0], [0, 0, Math.PI / 2], [R * (k || 1), R * (k || 1), R * (k || 1)]);
@@ -285,10 +386,24 @@
         for (let i = 0; i < 3; i++) n(m('sph', sphere(8)), this.mat('#d8dde6', { unlit: true, alpha: 0.35 - i * 0.08, blend: true }), [b0[0] + i * 0.012, b0[1] + dir[1] * at + 0.03 + i * 0.035, b0[2] + dir[2] * at], [0, 0, 0], [0.012 + i * 0.006, 0.016 + i * 0.008, 0.012 + i * 0.006]); }
     };
     switch (t) {
-      case 'grillz': for (let i = 0; i < 6; i++) n(m('box', box(1, 1, 1)), M, [-0.05 + i * 0.02, MY - 0.004, MZ + 0.005], [0, 0, 0], [0.016, 0.018, 0.01]); break;
-      case 'grillzfull': for (const yy of [-0.004, -0.02]) for (let i = 0; i < 7; i++) n(m('box', box(1, 1, 1)), M, [-0.06 + i * 0.02, MY + yy, MZ + 0.005], [0, 0, 0], [0.016, 0.016, 0.01]); break;
-      case 'fangs': for (const s of [-1, 1]) n(this.cone(), toon('#faf7f0'), [s * 0.03, MY - 0.004, MZ + 0.008], [0, 0, 3.14], [0.008, 0.025, 0.008]); break;
-      case 'goldtooth': n(m('box', box(1, 1, 1)), M, [0.02, MY - 0.006, MZ + 0.006], [0, 0, 0], [0.016, 0.018, 0.01]); break;
+      // teeth sit IN the mouth: lips parted a little (a dark opening), the row follows the curve of the mouth
+      case 'grillz': case 'grillzfull': case 'grillzdia': case 'grillzfulldia': case 'pavegrillz': case 'pavefull': case 'bottomdia': case 'openfacedia': case 'goldtooth': case 'goldtoothdia': case 'diamondtooth': case 'fangs': case 'fangsdia': {
+        const LIP = MY - 0.013, top = !/bottom/.test(t), bot = /full|bottom/.test(t), bag = !['grillz', 'grillzfull', 'goldtooth', 'fangs'].includes(t);
+        const MM = toon(f[3], { spec: 3.4, shin: 240, outline: 0.0004 }), ICE = toon(f[4] || '#eaf8ff', { spec: 3.9, shin: 320, outline: 0 }), WHITE = toon('#f6f1e6', { spec: 0.8, outline: 0.0004 });
+        const open = bot ? [LIP - 0.016, LIP + 0.011] : top ? [LIP - 0.007, LIP + 0.009] : [LIP - 0.016, LIP + 0.002];
+        const z = x => MZ + 0.003 - x * x * 2.6, DARK = toon('#240808', { spec: 0.1, outline: 0 }), cy = (open[0] + open[1]) / 2, hh = (open[1] - open[0]) / 2;
+        for (let i = -11; i <= 11; i++) { const x = i * 0.0062, k = Math.sqrt(Math.max(0, 1 - Math.pow(i / 11.5, 2))); n(m('sph', sphere(12)), DARK, [x, cy, z(x) - 0.0025], [0, -x * 4, 0], [0.0068, hh * (0.25 + 0.85 * k), 0.0015]); } // the open mouth behind the teeth, following the same curve
+        const tooth = (x, y, h, mat) => n(m('box', box(1, 1, 1)), mat, [x, y, z(x)], [0, -x * 4, 0], [0.0165, h, 0.008]);
+        const stone = (x, y, r) => n(m('sph6', sphere(6)), ICE, [x, y, z(x) + 0.0045], [0, 0, 0.78], [r, r, r * 0.7]);
+        const row = (y, cnt, h, metalAt) => { const x0 = -(cnt - 1) * 0.0095; for (let i = 0; i < cnt; i++) { const x = x0 + i * 0.019, metal = metalAt(i); tooth(x, y, h, metal ? MM : WHITE);
+          if (!metal || !bag) continue; if (/pave/.test(t)) { for (const dx of [-0.0042, 0.0042]) for (const dy of [-h * 0.24, h * 0.24]) stone(x + dx, y + dy, 0.0029); } else if (t !== 'openfacedia') stone(x, y, 0.0042); else { for (const dx of [-0.006, 0.006]) stone(x + dx, y + h * 0.35, 0.0022); } } };
+        if (t === 'goldtooth' || t === 'goldtoothdia' || t === 'diamondtooth') { row(LIP + 0.003, 6, 0.012, () => false); if (t === 'diamondtooth') n(m('sph6', sphere(6)), ICE, [0.0095, LIP + 0.003, z(0.0095) + 0.002], [0, 0, 0.78], [0.0095, 0.007, 0.006]); else { tooth(0.0095, LIP + 0.003, 0.012, MM); if (t === 'goldtoothdia') stone(0.0095, LIP + 0.003, 0.0042); } break; }
+        if (t === 'fangs' || t === 'fangsdia') { row(LIP + 0.003, 6, 0.012, () => false); for (const sx of [-1, 1]) { n(this.cone(), t === 'fangs' ? WHITE : MM, [sx * 0.0285, LIP - 0.004, z(0.0285) + 0.001], [0, 0, 3.14], [0.007, 0.02, 0.007]); if (t === 'fangsdia') stone(sx * 0.0285, LIP + 0.001, 0.0032); } break; }
+        if (top) row(LIP + 0.0035, bot ? 7 : 6, 0.012, () => true);
+        if (bot) row(LIP - 0.0085, 7, 0.011, () => true);
+        if (t === 'openfacedia') for (const yy of [LIP + 0.0035, LIP - 0.0085]) for (let i = 0; i < 7; i++) { const x = -0.057 + i * 0.019; n(m('box', box(1, 1, 1)), WHITE, [x, yy, z(x) + 0.0042], [0, -x * 4, 0], [0.009, 0.006, 0.001]); }
+        break; }
+      case 'icedlipring': { const ICE = toon(f[4] || '#eaf8ff', { spec: 3.9, shin: 320, outline: 0 }); n(m('hoopE', torus(0.04, 0.007, 20, 6)), toon(f[3], { spec: 3.4 }), [0.02, MY - 0.02, MZ + 0.005], [0, 1.57, 0], [0.4, 0.4, 0.4]); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; n(m('sph6', sphere(6)), ICE, [0.02, MY - 0.02 + Math.cos(a) * 0.016, MZ + 0.005 + Math.sin(a) * 0.016], [0, 0, 0], [0.003, 0.003, 0.003]); } break; }
       case 'cig': stick([[0.035, '#d9a35b'], [0.075, '#f7f5f0']], 0.009, 1); break; case 'joint': stick([[0.02, '#ede6d6', 0.75], [0.05, '#f4efe4', 0.95], [0.05, '#efe8d6', 1.2]], 0.011, 1); break; case 'blunt': stick([[0.13, '#6a4322', 1, { spec: 0.6 }]], 0.014, 1); break; case 'cigar': stick([[0.03, '#5a321a'], [0.008, '#c9a227', 1.05, { spec: 2 }], [0.11, '#6b3d1f']], 0.02, 1); break;
       case 'toothpick': stick([[0.09, '#d6b98c']], 0.003); break; case 'straw': stick([[0.12, '#f43f5e']], 0.006); break;
       case 'tongue': n(m('sph', sphere(12)), toon('#f472b6'), [0, MY - 0.03, MZ + 0.01], [0.4, 0, 0], [0.03, 0.04, 0.015]); break;
@@ -321,6 +436,9 @@
       const g = x.createRadialGradient(0, -20, 10, 0, 0, rx); g.addColorStop(0, c1); g.addColorStop(1, c2);
       if (EYE_COLS[ci][0] === 'Rainbow') { const cg = x.createConicGradient ? x.createConicGradient(0, 0, 0) : null; if (cg) { ['#f43f5e', '#f59e0b', '#facc15', '#22c55e', '#22d3ee', '#6366f1', '#d946ef', '#f43f5e'].forEach((cc, i) => cg.addColorStop(i / 7, cc)); x.fillStyle = cg; } else x.fillStyle = g; } else x.fillStyle = g;
       x.beginPath(); x.arc(0, 0, rx, 0, 6.283); x.fill();
+      if (EYE_COLS[ci][3]) { // jewel eyes: cut facets and sparkles
+        x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; x.beginPath(); x.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); x.lineTo(Math.cos(a + 0.4) * (rx - 8), Math.sin(a + 0.4) * (rx - 8)); x.stroke(); }
+        x.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const a = i * 2.39, r = 20 + (i * 53 % 90), s2 = 3 + (i % 3) * 2; x.fillRect(Math.cos(a) * r - s2, Math.sin(a) * r - 1, s2 * 2, 2); x.fillRect(Math.cos(a) * r - 1, Math.sin(a) * r - s2, 2, s2 * 2); } }
       if (EYE_COLS[ci][0] === 'Galaxy') { x.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = (i * 37 % 100); x.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3, 3); } }
       x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 10; x.beginPath(); x.arc(0, 0, rx - 5, 0, 6.283); x.stroke();
       x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 3; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; x.beginPath(); x.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); x.lineTo(Math.cos(a) * 100, Math.sin(a) * 100); x.stroke(); }
@@ -378,8 +496,34 @@
     rainbow: (X, Y) => 3 + Math.floor(Y * 25) % 6, drip: (X, Y) => Y > 1.03 - Math.max(0, Math.sin(X * 70)) * 0.08 ? 1 : 0, smoke: (X, Y, Z) => Math.sin(X * 25 + Math.sin(Y * 20 + Z * 10) * 3) * Math.sin(Y * 15) > 0.35 ? 1 : 0
   };
   const RAINBOW = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'].map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255));
+  const hx = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const sparkle = (X, Y, Z, d) => { const v = Math.sin(X * 913 + Y * 577 + Z * 311) * 43758.5; return (v - Math.floor(v)) < d; };
+  const LUXF = { // the top-tier fabrics: they bring their own colors
+    baroque: (X, Y) => { const a = Math.sin(X * 50) * Math.cos(Y * 50) + Math.sin((X + Y) * 35); return a > 0.9 ? hx('#ffd34d') : a > 0.55 ? hx('#b8860b') : hx('#0b0b0f'); },
+    rhinestone: (X, Y, Z) => { const a = X * 90, b = Y * 90, d = Math.hypot(a - Math.round(a), b - Math.round(b)); return d < 0.28 ? (sparkle(X, Y, Z, 0.25) ? [1, 1, 1] : hx('#cfe9ff')) : hx('#9aa6b8'); },
+    mink: (X, Y, Z) => mixc(hx('#f6f3ee'), hx('#d9d2c5'), (Math.sin(X * 300 + Math.sin(Y * 200) * 2) + 1) / 2 * 0.6),
+    croc: (X, Y) => { const a = X * 30, b = Y * 22 + (Math.floor(a) % 2) * 0.5, u = a - Math.floor(a), v = b - Math.floor(b); return u < 0.07 || v < 0.07 ? hx('#5a3d00') : mixc(hx('#ffcc33'), hx('#c8961a'), u * v); },
+    chainmail: (X, Y) => { const a = X * 70, b = Y * 70 + (Math.floor(X * 70) % 2) * 0.5, d = Math.hypot(a - Math.round(a), b - Math.round(b)); return d > 0.22 && d < 0.42 ? hx('#f2f2f2') : hx('#6b7280'); },
+    velvet: (X, Y, Z) => mixc(hx('#7a0012'), hx('#c4102b'), (Math.sin(X * 20 + Z * 15) + 1) / 2),
+    hundreds: (X, Y) => { const u = (X * 12) % 1, v = (Y * 26) % 1; return u < 0.04 || v < 0.06 ? hx('#e8f0dc') : Math.hypot(u - 0.5, v - 0.5) < 0.18 ? hx('#3f6b3a') : hx('#b8cfa5'); },
+    sequinblk: (X, Y, Z) => { const a = X * 110, b = Y * 110; return Math.hypot(a - Math.round(a), b - Math.round(b)) < 0.35 ? (sparkle(X, Y, Z, 0.18) ? hx('#9aa6b8') : hx('#1a1c24')) : hx('#08080b'); },
+    goldleaf: (X, Y, Z) => mixc(hx('#ffdf6b'), hx('#a87400'), (Math.sin(X * 80 + Math.sin(Y * 60) * 3) * Math.sin(Y * 45 + Z * 20) + 1) / 2),
+    monogram: (X, Y) => { const u = (X * 14) % 1, v = (Y * 14) % 1, w = Math.abs(u - 0.5), h = Math.abs(v - 0.5); return (w < 0.06 && h < 0.3) || (h < 0.06 && v > 0.5 && w < 0.25) || (Math.abs(u - v) < 0.04) ? hx('#ffcc33') : hx('#2a1a0c'); },
+    pinkmink: (X, Y) => mixc(hx('#ffc1dc'), hx('#f08fb8'), (Math.sin(X * 300 + Math.sin(Y * 200) * 2) + 1) / 2 * 0.6),
+    silversequin: (X, Y, Z) => { const a = X * 110, b = Y * 110; return Math.hypot(a - Math.round(a), b - Math.round(b)) < 0.35 ? (sparkle(X, Y, Z, 0.25) ? [1, 1, 1] : hx('#c9ced6')) : hx('#7d8590'); },
+    emeraldvel: (X, Y, Z) => mixc(hx('#003d24'), hx('#0b8f55'), (Math.sin(X * 20 + Z * 15) + 1) / 2),
+    tigergold: (X, Y) => Math.sin(Y * 70 + Math.sin(X * 30) * 3) > 0.7 ? hx('#111') : hx('#ffc23a'),
+    snakeplat: (X, Y) => { const a = X * 60, b = Y * 60 + (Math.floor(a) % 2) * 0.5; return Math.abs(b - Math.round(b)) < 0.12 || Math.abs(a - Math.round(a)) < 0.1 ? hx('#5b6275') : hx('#e5e4e2'); },
+    sapphirev: (X, Y, Z) => mixc(hx('#06154a'), hx('#1d4fd8'), (Math.sin(X * 20 + Z * 15) + 1) / 2),
+    iced: (X, Y, Z) => { const a = X * 120, b = Y * 120; return Math.hypot(a - Math.round(a), b - Math.round(b)) < 0.42 ? (sparkle(X, Y, Z, 0.3) ? [1, 1, 1] : hx('#dff4ff')) : hx('#9fb6c8'); },
+    blackmink: (X, Y) => mixc(hx('#111114'), hx('#2b2b30'), (Math.sin(X * 300 + Math.sin(Y * 200) * 2) + 1) / 2),
+    marblegold: (X, Y) => Math.abs(Math.sin(X * 30 + Math.sin(Y * 20) * 4)) < 0.1 ? hx('#ffcc33') : mixc(hx('#f5f5f2'), hx('#d6d6d0'), (Math.sin(X * 9 + Y * 5) + 1) / 2),
+    crowns: (X, Y) => { const u = (X * 10) % 1, v = (Y * 10) % 1; return v > 0.35 && v < 0.65 && (v < 0.45 || Math.abs(((u * 3) % 1) - 0.5) < (0.65 - v)) && u > 0.15 && u < 0.85 ? hx('#ffcc33') : hx('#1b1030'); }
+  };
+  const MIXF = {}; (typeof MIXP !== 'undefined' ? MIXP : []).forEach(([k, a, b]) => { MIXF[k] = (X, Y, Z, arm) => { const va = PATF[a] ? PATF[a](X, Y, Z, arm) : 0; if (va) return va; const vb = PATF[b] ? PATF[b](X * 1.7 + 0.3, Y * 1.7, Z, arm) : 0; return vb ? 2 : 0; }; });
   function patternColor(id, X, Y, Z, arm, C1, C2) {
-    const p = String(id || '').split('~')[1]; if (!p || p === 'plain' || !PATF[p]) return C1;
+    const p = String(id || '').split('~')[1]; if (p && LUXF[p]) return LUXF[p](X, Y, Z, arm); if (p && MIXF[p]) { const v = MIXF[p](X, Y, Z, arm); return !v ? C1 : v === 2 ? C1.map((c, i) => (c + C2[i]) / 2 * 0.7 + 0.15) : v >= 3 ? RAINBOW[(v - 3) % 6] : C2; }
+    if (!p || p === 'plain' || !PATF[p]) return C1;
     const v = PATF[p](X, Y, Z, arm); if (!v) return C1; if (v === 2) return C1.map((c, i) => (c + C2[i]) / 2 * 0.7 + 0.15); if (v >= 3) return RAINBOW[(v - 3) % 6]; return C2;
   }
   // the cut name (tee, hoodie…) for code that only knows the 10 cuts
@@ -388,5 +532,5 @@
   if (P.buildAnime) { const b0 = P.buildAnime; P.buildAnime = function (L) { const r = b0.call(this, L ? Object.assign({}, L, { outfit: cutOf(L.outfit) }) : L); return r; }; }
   if (P.outfitTex) { const t0 = P.outfitTex; P.outfitTex = function (L, ...r) { return t0.call(this, Object.assign({}, L, { outfit: cutOf(L.outfit) }), ...r); }; }
 
-  root.WARDROBE = { WRIST, eyeCanvas, patternColor, cutOf, HATS, EARRINGS, NECKLACES, OUTFITS, OUT_PRICE, EYES, PUPILS, EYE_COLS, EYE_SIZES, FACE, PATTERNS, CUTS };
+  root.WARDROBE = { addLux: (k, f) => { LUXF[k] = f; }, WR_BUILDS, EAR_BUILDS, WRIST, eyeCanvas, patternColor, cutOf, HATS, EARRINGS, NECKLACES, OUTFITS, OUT_PRICE, EYES, PUPILS, EYE_COLS, EYE_SIZES, FACE, PATTERNS, CUTS };
 })(window);

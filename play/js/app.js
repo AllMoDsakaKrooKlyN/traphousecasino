@@ -46,7 +46,7 @@
   // everything in the shop costs 10x the base price (players start with $20,000)
   // game payouts: win pays well, a loss pays a little, an instant win (Boston) takes the whole pot
   const WIN_PAY = 250, LOSE_PAY = 50, TABLE_POT = 2500;
-  const PRICE_X = 10, price = (cat, v) => { if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; if (/^c_/.test(cat)) return window.CARS ? CARS.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
+  const PRICE_X = 10, price = (cat, v) => { const bg = window.BAGS ? BAGS.cost(cat, v) : 0; if (bg) return -bg; if (window.BOOTLEG && BOOTLEG.is(cat, v)) { const bp = BOOTLEG.price(cat, v); if (bp) return bp; let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 20000 + (h % 13) * 5000; } if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; if (/^c_/.test(cat)) return window.CARS ? CARS.price(cat, v) : 0; if (/^p_/.test(cat)) return window.PETS ? PETS.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
   // hood stuff (drugs, alcohol, money, jewelry, grills, piercings, watches, hood hangouts) costs $25,000 and up; simple stuff stays cheap
   const CHEAP_ITEMS = { mug: 1, soda: 1, water: 1, lemonade: 1, chips: 1, pizza: 1, wings: 1, donuts: 1, plant: 1, candle: 1, headphones: 1, speaker: 1, dice: 1, pokerchips: 1, phone: 1, trophy: 1, wineglass: 1, redcup: 1, lighter: 1 };
   const LIGHT_BUSTERS = { rock: 1, slingshot: 1, bbgun: 1 };
@@ -64,10 +64,26 @@
     : cat === 'items' && /^x:/.test(String(v)) ? ((window.ITEM_PRICES || {})[v] || 300)
     : (typeof PRICES[cat] === 'function' ? PRICES[cat](v) : (PRICES[cat] && PRICES[cat][v]) || 0);
   const owned = (cat, v) => isOwner() || !!S.vip || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
-  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); return JSON.stringify(o); }
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); return JSON.stringify(o); }
+  // computer players never show up in bag-only stuff (that's for the people who paid)
+  if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
+    for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none';
+    if (L.eyeItem && BAGS.is('eyeItem', L.eyeItem)) L.eyeItem = ''; if (L.outfit && BAGS.is('outfit', L.outfit)) L.outfit = 'hoodie~plain'; if (BAGS.is('hairColor', L.hairColor)) L.hairColor = 0; return L; }; }
   function isOwner() { return !!(S.acct && S.acct.owner); }
   const OWNER_COINS = 99999999; function ownerCoins() { if ((isOwner() || S.rich) && S.coins < OWNER_COINS) { S.coins = OWNER_COINS; save(); } }
+  // Suspicious Bags: only bought with real money; top-tier stuff costs bags (price() gives minus the number of bags)
+  const bagHtml = (n, small) => window.BAGS ? BAGS.html(n, small) : n + ' bags';
+  const costHtml = (p, small) => p < 0 ? bagHtml(-p, small) : coinHtml(p, small);
+  function buyBag(cat, v, label, done) {
+    const n = -price(cat, v); S.bags = S.bags || 0;
+    if (S.bags < n) { dialog('<h3>' + bagHtml('') + ' Needs Suspicious Bags</h3><p>' + esc(label) + ' costs ' + bagHtml(n, 1) + '. You have ' + bagHtml(S.bags, 1) + '.</p><p class="sub">Top-tier stuff only takes Suspicious Bags. You can only get bags by buying them.</p>', [['Not now', 'btn ghost'], ['Get bags', 'btn green', () => setTimeout(() => PAY.bagShop(), 60)]]); sfx('no'); return false; }
+    dialog('<h3>Buy ' + esc(label) + '?</h3><p>It costs ' + bagHtml(n, 1) + '. You have ' + bagHtml(S.bags, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.bags -= n; S.own[cat + ':' + v] = 1; save(); cloudSave(false); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); done && done(); }]]);
+    return true;
+  }
+  function buyAt(cat, v, label, p, done) { if (p < 0) return buyBag(cat, v, label, done); if (S.coins < p) { dialog('<h3>Not enough coins</h3><p>' + esc(label) + ' costs ' + coinHtml(p, 1) + '.</p>', [['OK', 'btn']]); sfx('no'); return; }
+    dialog('<h3>Buy ' + esc(label) + '?</h3><p>Bootleg price: ' + coinHtml(p, 1) + '. You have ' + coinHtml(S.coins, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.coins -= p; S.own[cat + ':' + v] = 1; save(); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); done && done(); }]]); }
   function buy(cat, v, label, done) {
+    if (price(cat, v) < 0) return buyBag(cat, v, label, done);
     const p = price(cat, v);
     if (S.coins < p) { dialog('<h3>Not enough coins</h3><p>' + esc(label) + ' costs ' + coinHtml(p, 1) + '. You have ' + coinHtml(S.coins, 1) + '.<br>Win games to earn more coins.</p>', [['OK', 'btn']]); sfx('no'); return; }
     dialog('<h3>Buy ' + esc(label) + '?</h3><p>It costs ' + coinHtml(p, 1) + '. You have ' + coinHtml(S.coins, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.coins -= p; S.own[cat + ':' + v] = 1; save(); sfx('coin'); toast('Bought ' + label + '!'); paintCoins(); done && done(); }]]);
@@ -108,7 +124,9 @@
   }
   const closeDialog = () => $('dlg').classList.remove('on');
   function show(id) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); }
-  function paintCoins() { ownerCoins(); for (const id of ['hCoins', 'eCoins']) if ($(id)) $(id).innerHTML = (isOwner() || S.rich ? '<span class="coin">$</span>∞' : coinHtml(S.coins)) + ' <span style="font-size:12px;opacity:.85;margin-left:4px">＋</span>'; }
+  function paintCoins() { ownerCoins(); for (const id of ['hCoins', 'eCoins']) if ($(id)) $(id).innerHTML = (isOwner() || S.rich ? '<span class="coin">$</span>∞' : coinHtml(S.coins)) + ' <span style="font-size:12px;opacity:.85;margin-left:4px">＋</span>';
+    for (const id of ['hCoins', 'eCoins']) { const c = $(id); if (!c) continue; let b = $(id + 'Bag'); if (!b) { b = document.createElement('div'); b.id = id + 'Bag'; b.className = 'coins bagPill'; b.title = 'Suspicious Bags'; b.onclick = e => { e.stopPropagation(); sfx('click'); PAY.bagShop(); }; if (id === 'hCoins' && !c.parentNode.classList.contains('cashRow')) { const w = document.createElement('div'); w.className = 'cashRow'; w.style.cssText = 'display:flex;align-items:center'; c.parentNode.insertBefore(w, c); w.appendChild(c); } c.after(b); if (id === 'eCoins') { b.style.position = 'absolute'; b.style.top = c.style.top; } }
+      if (id === 'eCoins') b.style.left = (c.offsetLeft + c.offsetWidth + 8) + 'px'; b.innerHTML = bagHtml(isOwner() ? '∞' : (S.bags || 0)) + ' <span style="font-size:12px;opacity:.85;margin-left:2px">＋</span>'; } }
 
   // ---------- 3D ----------
   let R, W3, scene, seats = [], players = [], itemNodes = [], camTarget = null, mode = 'home', lastT = 0;
@@ -120,6 +138,8 @@
     home: { pos: [0.7, 3.05, -0.4], at: [0.7, 2.7, -4.3], fov: 36 },
     closet: { pos: [1.4, 2.95, -0.9], at: [1.4, 2.6, -4.3], fov: 40 },
     garage: { pos: [3.6, 4.4, 12.8], at: [3.6, 1.0, 0], fov: 40 },
+    pets: { pos: [1.9, 2.6, 6.0], at: [1.9, 1.15, 0], fov: 40 },
+    hang: { pos: [0, 10.5, 12.5], at: [0, 1.4, -2.6], fov: 52 },
     table: { pos: [5.6, 9.8, 8.4], at: [5.6, 0.3, -0.4], fov: 44 },
     game: { pos: [0, 7.6, 9.2], at: [0, 1.15, -0.7], fov: 44 }
   };
@@ -141,11 +161,14 @@
     for (let i = 1; i < 4; i++) { looks[i] = ANIME.randomLook(); let nm; do { nm = ANIME.nameFor(looks[i]); } while (used.has(nm)); used.add(nm); names[i] = nm; const its = CAT.items.map(x => x[0]); aiItems[i] = [its[Math.floor(Math.random() * its.length)], Math.random() < 0.6 ? its[Math.floor(Math.random() * its.length)] : 'none']; }
   }
   newOpponents();
-  let CARINFO = null;
+  let CARINFO = null, PETNODES = [];
   function carInfo() { if (!window.CARS) return null; const seed = s => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
     return { mine: CARS.cfgOf(S.car), seats: [0, 1, 2, 3].map(i => i === 0 ? CARS.cfgOf(S.car) : looks[i] && looks[i].car ? CARS.unpack(looks[i].car) : CARS.randomCar(seed(names[i] + i))), names: names.slice() }; }
   function rebuildScene() {
+    PETNODES = [];
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
     scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room });
     players = [];
@@ -161,6 +184,11 @@
       players.push({ seat, P, look: 0, lookT: [0, 2, 0], reach: 0, hop: 0, blinkAt: 1 + Math.random() * 3 });
     }
     placeItems();
+    if (mode === 'game' && window.PETS) { // everybody's pet sits by their seat
+      const seed = s2 => { let h = 7; for (const ch of String(s2 || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+      const SPOTP = [[-4.3, 3.0, 0.9], [-5.3, -1.75, 2.2], [1.85, -4.15, 3.6], [5.3, 1.9, -1.0]];
+      for (let i = 0; i < 4; i++) { const cfg = i === 0 ? PETS.cfgOf(S.pet) : looks[i] && looks[i].pet ? PETS.unpack(looks[i].pet) : PETS.randomPet(seed(names[i] + 'pet' + i)); if (cfg.p_pet === 'none') continue;
+        const g = PETS.build(W3, cfg); g.pos = [SPOTP[i][0], 0, SPOTP[i][1]]; g.rot = [0, SPOTP[i][2], 0]; g.scl = [1.35, 1.35, 1.35]; scene.kids.push(g); PETNODES.push(g); } }
     W3.cardLayer.kids = [];
     if (window.PARTY) PARTY.reset(scene);
   }
@@ -197,7 +225,10 @@
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now; const t = now / 1000;
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (now - w.t0) / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.res(); } }
     if (window.PARTY) PARTY.frame(dt);
-    if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
+    if (PETNODES.length && window.PETS) for (const pg of PETNODES) PETS.tick(pg, dt);
+    if (mode === 'hang' && window.HANG) HANG.frame(dt, R);
+    if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
+    else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
     else if (window.HOOD) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
@@ -231,7 +262,8 @@
 
   // ---------- HOME ----------
   function goHome() {
-    presenceOff(); try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
+    if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
+    presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
     if (false && S.lastDaily !== today) { S.lastDaily = today; S.coins += 150; save(); paintCoins(); setTimeout(() => { sfx('coin'); dialog('<h3>Daily bonus!</h3><p>Here’s ' + coinHtml(150, 1) + ' for showing up today.<br>Come back tomorrow for more.</p>', [['Thanks!', 'btn']]); }, 600); }
@@ -288,7 +320,7 @@
   };
   if (TG()) TG().attach(tgApi);
   if (window.PAY) PAY.attach({ url: () => NET_URL, owner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', who: () => S.acct && S.acct.tok ? 'g' + S.acct.tok.slice(0, 12) : 'd' + S.dev, name: () => S.set.name || 'Player',
-    state: () => S, save: () => save(), addCoins: n => { S.coins += n; save(); paintCoins(); }, dialog, toast, sfx, openUrl: u => { try { if (window.BWApp && BWApp.openUrl) BWApp.openUrl(u); else window.open(u, '_blank'); } catch (e) { window.open(u, '_blank'); } } });
+    state: () => S, save: () => save(), addCoins: n => { S.coins += n; save(); paintCoins(); }, addBags: n => { S.bags = (S.bags || 0) + n; save(); paintCoins(); cloudSave(true); }, bagHtml: (n, sm) => bagHtml(n, sm), dialog, toast, sfx, openUrl: u => { try { if (window.BWApp && BWApp.openUrl) BWApp.openUrl(u); else window.open(u, '_blank'); } catch (e) { window.open(u, '_blank'); } } });
   const isTableGame = () => TG() && TG().GAMES.some(g => g.id === S.game);
   // Bid Whist and Spades: Hood rules or Regular rules before each game
   const CARD_RULES = {
@@ -327,6 +359,8 @@
   $('hTable').onclick = () => { sfx('click'); openEditor('table'); };
   $('hDecks').onclick = () => { sfx('click'); openEditor('decks'); };
   if ($('hGarage')) $('hGarage').onclick = () => { sfx('click'); openEditor('garage'); };
+  if ($('hPets')) $('hPets').onclick = () => { sfx('click'); openEditor('pets'); };
+  if ($('hHang')) $('hHang').onclick = () => { sfx('click'); HANG.menu(); };
   $('hSet').onclick = () => { sfx('click'); openSettings(); };
   $('hRules').onclick = () => { sfx('click'); showRules(); };
 
@@ -334,36 +368,39 @@
   let edKind = 'closet', edTab = 'hair';
   const CLOSET_TABS = [['g', 'Boy / girl'], ['skin', 'Skin (40)'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['eyes', 'Eye color'], ['eyeStyle', 'Eye shape'], ['eyeItem', 'Eyes (500)'], ['eyeSize', 'Eye size'], ['nose', 'Nose'], ['lips', 'Lips'], ['glasses', 'Shades (96)'], ['tats', 'Face tats'], ['mouth', 'Smile'], ['face', 'Mouth & face (500)'], ['outfit', 'Outfit (500)'], ['color', 'Color'], ['color2', 'Accent'], ['hat', 'Hats (500)'], ['earrings', 'Earrings (500)'], ['earSide', 'Earring side'], ['pierce', 'Piercings (100)'], ['necklace', 'Chains (500)'], ['wrist', 'Watches & wrist (500)']];
   const TABLE_TABS = [['gad1', '🎒 Gadget 1'], ['gad2', '🎒 Gadget 2'], ['room', 'Place (50)'], ['item1', 'Left spot'], ['item2', 'Right spot'], ['felt', 'Table color'], ['extras', '🛒 Extras']].concat(window.GEAR ? GEAR.ORDER.map(k => [k, GEAR.G[k].name]) : []);
-  const GARAGE_TABS = window.CARS ? CARS.ORDER.map(k => [k, CARS.G[k].name + (k === 'c_car' ? ' (' + CARS.G[k].list.length + ')' : ' (200)')]) : [];
+  const PET_TABS = window.PETS ? PETS.ORDER.map(k => [k, PETS.G[k].name]) : [];
+  const GARAGE_TABS = window.CARS ? CARS.ORDER.map(k => [k, CARS.G[k].name + ' (' + CARS.G[k].list.filter(x => !(window.BOOTLEG && BOOTLEG.is(k, x[0]))).length + ')']) : [];
   function openEditor(kind) {
-    endTry(false); edKind = kind; mode = kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : 'closet';
-    rebuildScene(); setCam(kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : 'closet');
+    endTry(false); edKind = kind; mode = kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet';
+    rebuildScene(); setCam(kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet');
     show('edit'); paintCoins();
-    $('eTitle').textContent = { closet: 'Closet', table: 'Your table', decks: 'Card decks', garage: '🚗 Garage' }[kind];
-    const tabs = kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : [];
+    $('eTitle').textContent = { closet: 'Closet', table: 'Your table', decks: 'Card decks', garage: '🚗 Garage', pets: '🐶 Pets' }[kind];
+    const tabs = kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : kind === 'pets' ? PET_TABS : [];
     if (!tabs.some(t => t[0] === edTab)) edTab = tabs.length ? tabs[0][0] : '';
     $('eTabs').style.display = tabs.length ? '' : 'none';
     $('eTabs').innerHTML = tabs.map(t => '<button class="tab' + (t[0] === edTab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
     for (const b of $('eTabs').querySelectorAll('[data-t]')) b.onclick = () => { sfx('click'); edTab = b.dataset.t; openEditor(kind); };
     paintGrid();
   }
-  function optHtml(on, locked, inner, p, data) { return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price">' + coinHtml(p, 1) + '</span>' : '') + '</button>'; }
+  function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
+  let gridCat = '';
   function paintGrid() {
+    gridCat = edKind === 'decks' ? 'deck' : edKind === 'closet' || edKind === 'garage' ? edTab : edKind === 'pets' ? edTab : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
     const g = $('eGrid'); g.className = 'grid' + (edKind === 'decks' ? ' deckGrid' : '');
     let html = '';
     if (edKind === 'decks') {
-      html = DECKS.DECKS.map(d => { const own = owned('deck', d.id); return '<button class="opt deckOpt' + (S.deck === d.id ? ' on' : '') + (own ? '' : ' locked') + '" data-v="' + d.id + '"><div class="pair"><img src="' + DECKS.cardURL(d.id, null) + '"><img src="' + DECKS.cardURL(d.id, { s: 'S', r: 14, id: 'AS' }) + '"></div>' + esc(d.name) + (own ? '' : '<span class="price">' + coinHtml(d.price, 1) + '</span>') + '</button>'; }).join('');
+      html = DECKS.DECKS.filter(d => !(window.BOOTLEG && BOOTLEG.is('deck', d.id) && !owned('deck', d.id))).map(d => { const own = owned('deck', d.id); return '<button class="opt deckOpt' + (S.deck === d.id ? ' on' : '') + (own ? '' : ' locked') + '" data-v="' + d.id + '"><div class="pair"><img src="' + DECKS.cardURL(d.id, null) + '"><img src="' + DECKS.cardURL(d.id, { s: 'S', r: 14, id: 'AS' }) + '"></div>' + esc(d.name) + (own ? '' : '<span class="price">' + costHtml(price('deck', d.id), 1) + '</span>') + '</button>'; }).join('');
     } else if (edKind === 'closet') {
       const L = S.look, A = ANIME, sw = c => '<span class="sw" style="background:' + c + '"></span>';
       const acc = (list) => list.filter(a => A.fits(edTab, a[0], L.g)).map(a => optHtml(L[edTab] === a[0], !owned(edTab, a[0]), (a[3] ? '<span class="sw" style="background:linear-gradient(135deg,' + a[3] + ' 60%,' + a[4] + ' 60%)"></span>' : '') + esc(a[1]), price(edTab, a[0]), 'data-v="' + a[0] + '"')).join('');
       if (edTab === 'g') html = [['boy', '👦 Boy'], ['girl', '👧 Girl']].map(([v, nm]) => optHtml(L.g === v, false, nm, 0, 'data-v="' + v + '"')).join('');
       else if (edTab === 'skin') html = A.SKIN.map((c, i) => optHtml(L.skin === i, false, sw(c), 0, 'data-v="' + i + '"')).join('');
       else if (edTab === 'hair') html = (L.g === 'boy' ? A.BOY_HAIR : A.GIRL_HAIR).map(([v, nm]) => optHtml(L.hair === v, !owned('hair', v), esc(nm), price('hair', v), 'data-v="' + v + '"')).join('');
-      else if (edTab === 'hairColor') html = A.HAIRC.map((c, i) => optHtml(L.hairColor === i, !owned('hairColor', i), sw(c), price('hairColor', i), 'data-v="' + i + '"')).join('');
+      else if (edTab === 'hairColor') html = A.HAIRC.map((c, i) => optHtml(L.hairColor === i, !owned('hairColor', i), sw(c) + ((window.HAIR_NAMES || {})[i] ? '<small style="display:block;font-size:11px">' + esc(HAIR_NAMES[i]) + '</small>' : ''), price('hairColor', i), 'data-v="' + i + '"')).join('');
       else if (edTab === 'eyes') html = A.EYEC.map((c, i) => optHtml(L.eyes === i, !owned('eyes', i), '<span class="sw" style="background:radial-gradient(circle,#111 25%,' + c + ' 30%)"></span>', price('eyes', i), 'data-v="' + i + '"')).join('');
       else if (edTab === 'eyeStyle') html = ['Sharp', 'Round', 'Sleepy'].map((nm, i) => optHtml((L.eyeStyle || 0) === i, false, nm, 0, 'data-v="' + i + '"')).join('');
       else if (edTab === 'mouth') html = ['Cool', 'Smile', 'Happy'].map((nm, i) => optHtml((L.mouth || 0) === i, false, nm, 0, 'data-v="' + i + '"')).join('');
-      else if (edTab === 'eyeItem') { const W = WARDROBE; html = W.EYES.map(e => { const [, c1, c2] = W.EYE_COLS[e[3]]; return optHtml(L.eyeItem === e[0], !owned('eyeItem', e[0]), '<span class="sw" style="background:radial-gradient(circle,#05050a 22%,' + c1 + ' 26%,' + c2 + ' 70%)"></span>' + esc(e[1]), e[4], 'data-v="' + e[0] + '"'); }).join(''); }
+      else if (edTab === 'eyeItem') { const W = WARDROBE; html = W.EYES.map(e => { const [, c1, c2] = W.EYE_COLS[e[3]]; return optHtml(L.eyeItem === e[0], !owned('eyeItem', e[0]), '<span class="sw" style="background:radial-gradient(circle,#05050a 22%,' + c1 + ' 26%,' + c2 + ' 70%)"></span>' + esc(e[1]), price('eyeItem', e[0]), 'data-v="' + e[0] + '"'); }).join(''); }
       else if (edTab === 'eyeSize') html = WARDROBE.EYE_SIZES.map(([v, nm]) => optHtml((L.eyeSize || 'normal') === v, false, nm, 0, 'data-v="' + v + '"')).join('');
       else if (edTab === 'face') html = acc(WARDROBE.FACE);
       else if (edTab === 'glasses') html = acc(A.GLASSES);
@@ -375,14 +412,17 @@
       else if (edTab === 'outfit') html = A.OUTFITS.filter(o => A.fits('outfit', o[0], L.g)).map(([v, nm]) => optHtml(L.outfit === v, !owned('outfit', v), esc(nm), price('outfit', v), 'data-v="' + v + '"')).join('');
       else if (edTab === 'color' || edTab === 'color2') html = A.OUTC.map((c, i) => optHtml(L[edTab] === i, false, sw(c), 0, 'data-v="' + i + '"')).join('');
       else if (edTab === 'hat') html = acc(A.HATS); else if (edTab === 'earrings') html = acc(A.EARRINGS); else if (edTab === 'necklace') html = acc(A.NECKLACES);
+    } else if (edKind === 'pets') {
+      const G = PETS.G[edTab], cur = PETS.cfgOf(S.pet)[edTab], em = L => edTab !== 'p_pet' ? (L.c ? '<span class="sw" style="background:' + L.c + (L.ice ? ';border:3px solid ' + L.ice + ';box-shadow:0 0 8px #fff' : '') + '"></span>' : '') : '<span style="font-size:22px">' + ({ dog: '🐕', cat: '🐈', bird: L.breed === 'rooster' ? '🐓' : L.breed === 'pigeon' ? '🕊️' : '🦜', snake: '🐍', lizard: '🦎', none: '🚫' }[L.kind] || '🐾') + '</span>';
+      html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">' + (edTab === 'p_pet' ? 'Your pet comes with you to every game and sits right by your seat. Everybody at the table sees them.' : esc(G.name) + ' for your pet. Buy it once, it fits any pet.') + '</p>' + G.list.map(([v, nm, p, L]) => optHtml(cur === v, !owned(edTab, v), em(L) + esc(nm), p, 'data-v="' + v + '"')).join('');
     } else if (edKind === 'garage') {
       const G = CARS.G[edTab], cur = CARS.cfgOf(S.car)[edTab];
       const sw = L => edTab === 'c_car' ? '<span style="font-size:22px">' + ((L.junk || 0) > 1 ? '🚙' : L.body === 'truck' ? '🛻' : L.body === 'van' ? '🚐' : L.body === 'limo' ? '🚘' : L.body === 'super' || L.body === 'sports' ? '🏎️' : '🚗') + '</span>' : edTab === 'c_plate' ? '<span class="sw" style="background:' + L.bg + ';border:2px solid ' + L.fg + ';border-radius:4px"></span>' : L.c ? '<span class="sw" style="background:' + L.c + (edTab === 'c_rims' ? ';border-radius:50%;border:4px solid #111' : '') + '"></span>' : '';
       html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">' + (edTab === 'c_car' ? 'Your whip. It pulls up outside before you sit down, and everybody sees it on the lot maps. Hoopties are cheap; a big body costs real money.' : esc(G.name) + ' for your car. Buy a part once and it goes on any car you own.') + ' Cars only show up outside.</p>' + G.list.map(([v, nm, p, L]) => optHtml(cur === v, !owned(edTab, v), sw(L) + esc(nm), p, 'data-v="' + v + '"')).join('');
     } else {
       if (edTab === 'item1' || edTab === 'item2') { const k = edTab === 'item1' ? 0 : 1; html = [['none', 'Nothing']].concat(CAT.items).map(([v, nm]) => optHtml(S.items[k] === v, !owned('items', v), esc(nm), price('items', v), 'data-v="' + v + '"')).join(''); }
-      if (edTab === 'felt') html = CAT.felt.map(([v, nm]) => optHtml(S.felt === v, !owned('felt', v), '<span class="sw" style="background:' + v + '"></span>' + esc(nm), price('felt', v), 'data-v="' + v + '"')).join('');
-      if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => PLACES.byId(v).hood && !['curb', 'prison', 'cell', 'lot'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🚗 Parking lots & car meets · everybody’s whip is parked out there') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'lot').map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'curb').map(one).join('') + hd('🌌 Other places (Uno, casino games)') + CAT.room.filter(([v]) => !isH(v)).map(one).join(''); }
+      if (edTab === 'felt') html = CAT.felt.map(([v, nm]) => optHtml(S.felt === v, !owned('felt', v), '<span class="sw" style="background:' + v.split('~')[0] + (v.includes('~') ? ';border:3px solid #ffcc33;box-shadow:0 0 8px #ffe08a' : '') + '"></span>' + esc(nm), price('felt', v), 'data-v="' + v + '"')).join('');
+      if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => PLACES.byId(v).hood && !['curb', 'prison', 'cell', 'lot'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🚗 Parking lots & car meets · everybody’s whip is parked out there') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'lot').map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'curb').map(one).join('') + hd('💎 Top tier spots · mansions, the penthouse, the yacht (real casino table)') + CAT.room.filter(([v]) => PLACES.byId(v).lux).map(one).join('') + hd('🌌 Other places (Uno, casino games)') + CAT.room.filter(([v]) => !isH(v) && !PLACES.byId(v).lux).map(one).join(''); }
       if (edTab === 'extras') html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Extras: you can buy these over and over.</p>' + optHtml(false, true, '<span style="font-size:24px">🪪</span> Name Change Card' + (S.nameCards ? ' (you have ' + S.nameCards + ')' : ''), NAME_CARD_PRICE, 'data-v="namecard"');
       if (/^g_/.test(edTab) && window.GEAR) { const cur = (S.gear || {})[edTab] || GEAR.G[edTab].list[0][0];
         const prev = (L) => { const k = edTab; if (k === 'g_dice' || k === 'g_dom') return '<span class="sw" style="background:' + L.bg + ';border:2px solid ' + L.edge + ';border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:' + L.pip + ';font-weight:900">⁙</span>';
@@ -391,9 +431,12 @@
           if (k === 'g_tile') return '<span class="sw" style="background:' + L.bg + ';color:' + L.fg + ';display:inline-flex;align-items:center;justify-content:center;font-weight:900">A</span>';
           if (k === 'g_ball') return '<span class="sw" style="background:' + L.c + ';border-radius:50%;border:2px solid ' + L.line + '"></span>'; if (k === 'g_crate') return '<span class="sw" style="background:' + L.c + '"></span>'; if (k === 'g_coin') return '<span class="sw" style="background:' + L.c + ';border-radius:50%;border:3px solid ' + L.e + '"></span>'; return ''; };
         html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">' + esc(GEAR.G[edTab].name) + ' for the games. Everybody at your table sees yours.</p>' + GEAR.G[edTab].list.map(([v, nm, , L]) => optHtml(cur === v, !owned(edTab, v), prev(L) + esc(nm), price(edTab, v), 'data-v="' + v + '"')).join(''); }
-      if (edTab === 'gad1' || edTab === 'gad2') { const k = edTab === 'gad1' ? 0 : 1; html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Your gadget box holds 2. Use them during a game: everyone at the table sees them.</p>' + GADGETS.GADGETS.map(g => optHtml(S.gad[k] === g.id, !owned('gad', g.id), '<span style="font-size:22px">' + gIcon(g) + '</span> ' + esc(g.name), g.price, 'data-v="' + g.id + '"')).join(''); }
+      if (edTab === 'gad1' || edTab === 'gad2') { const k = edTab === 'gad1' ? 0 : 1; html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Your gadget box holds 2. Use them during a game: everyone at the table sees them.</p>' + GADGETS.GADGETS.map(g => optHtml(S.gad[k] === g.id, !owned('gad', g.id), '<span style="font-size:22px">' + gIcon(g) + '</span> ' + esc(g.name), price('gad', g.id), 'data-v="' + g.id + '"')).join(''); }
     }
     g.innerHTML = html;
+    { // top-tier (Suspicious Bag) stuff goes first, under its own heading
+      const bo = [...g.querySelectorAll('.opt.bagOpt')]; if (bo.length) { const first = g.querySelector('.opt'); const hd = document.createElement('p'); hd.className = 'sub'; hd.style.cssText = 'grid-column:1/-1;margin:2px 0;font-weight:800;color:#ffe08a'; hd.innerHTML = bagHtml('') + ' Top tier · only Suspicious Bags get these'; const hd2 = document.createElement('p'); hd2.className = 'sub'; hd2.style.cssText = 'grid-column:1/-1;margin:8px 0 2px;font-weight:800'; hd2.textContent = 'Everything else';
+        const lead = g.firstElementChild && g.firstElementChild.tagName === 'P' ? g.firstElementChild : null; const at = lead ? lead.nextSibling : g.firstChild; g.insertBefore(hd, at); for (const b of bo) g.insertBefore(b, at); g.insertBefore(hd2, at); } }
     for (const b of g.querySelectorAll('[data-v]')) b.onclick = () => pick(b.dataset.v, b.textContent);
   }
   function pick(v, label) {
@@ -405,6 +448,7 @@
       else if (edTab === 'gad1') S.gad[0] = v; else if (edTab === 'gad2') S.gad[1] = v;
       else if (/^g_/.test(edTab)) { S.gear = S.gear || {}; S.gear[edTab] = v; }
       else if (/^c_/.test(edTab)) { S.car = S.car || {}; S.car[edTab] = v; }
+      else if (/^p_/.test(edTab)) { S.pet = S.pet || {}; S.pet[edTab] = v; }
       else if (edTab === 'item1') S.items[0] = v; else if (edTab === 'item2') S.items[1] = v; else if (edTab === 'felt') S.felt = v; else if (edTab === 'room') S.room = v;
       if (!trial) save(); rebuildScene(); paintGrid();
     };
@@ -417,18 +461,18 @@
   let TRY = null;
   function endTry(keep) {
     if (!TRY) return; const t = TRY; TRY = null; const bar = $('tryBar'); if (bar) bar.remove();
-    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad', 'car']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
+    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad', 'car', 'pet']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
   }
   function tryOn(cat, val, label, apply) {
     endTry(false);
-    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), car: JSON.stringify(S.car || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), felt: S.felt, room: S.room, deck: S.deck } };
+    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), car: JSON.stringify(S.car || {}), pet: JSON.stringify(S.pet || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), felt: S.felt, room: S.room, deck: S.deck } };
     apply(true);
     const p = price(cat, val), bar = document.createElement('div'); bar.id = 'tryBar';
     bar.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:rgba(12,8,22,.92);border:1px solid rgba(255,211,90,.55);border-radius:14px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:94vw';
-    bar.innerHTML = '<div style="text-align:left;line-height:1.25"><div style="font-size:11px;opacity:.75">👀 Trying it on</div><b>' + esc(label) + '</b> · ' + coinHtml(p, 1) + '</div><button class="btn green" id="tryBuy" style="padding:8px 14px">Buy</button><button class="btn ghost" id="tryOff" style="padding:8px 12px">✕ Take it off</button>';
+    bar.innerHTML = '<div style="text-align:left;line-height:1.25"><div style="font-size:11px;opacity:.75">👀 Trying it on</div><b>' + esc(label) + '</b> · ' + costHtml(p, 1) + '</div><button class="btn green" id="tryBuy" style="padding:8px 14px">Buy</button><button class="btn ghost" id="tryOff" style="padding:8px 12px">✕ Take it off</button>';
     document.body.appendChild(bar);
     $('tryOff').onclick = () => { sfx('click'); endTry(false); };
-    $('tryBuy').onclick = () => { if (S.coins < p) { buy(cat, val, label); return; } S.coins -= p; S.own[cat + ':' + val] = 1; endTry(true); save(); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); paintGrid(); };
+    $('tryBuy').onclick = () => { if (p < 0) { buy(cat, val, label, () => { endTry(true); paintGrid(); }); return; } if (S.coins < p) { buy(cat, val, label); return; } S.coins -= p; S.own[cat + ':' + val] = 1; endTry(true); save(); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); paintGrid(); };
   }
   $('eBack').onclick = () => { sfx('click'); endTry(false); goHome(); };
 
@@ -680,7 +724,7 @@
   function netTake(t) { // merge a table view from the server
     NET.table = t;
     for (const a of t.log || []) if (a.i >= NET.log.length) NET.log[a.i] = a;
-    for (const m of t.chat || []) if (m.i >= NET.chatSeen) { NET.chatSeen = m.i + 1; if (String(m.text).indexOf(FX) === 0) { const [id, to] = String(m.text).slice(FX.length).split(':'); if (mode === 'game' && m.s !== NET.seat) { if (id.indexOf('party.') === 0) { if (window.PARTY) PARTY.remote(id.slice(6) + ':' + lc(+to), lc(m.s)); } else fireGadget(id, lc(+to), lc(m.s)); } continue; } if (mode === 'game' && m.s !== NET.seat) { const l = lc(m.s); bubble(l, '💬 ' + esc(m.text), 4000); if (l === 0) toast(esc(m.name) + ': ' + esc(m.text), 4000); } NET.chatLog.push(m); NET.chatLog = NET.chatLog.slice(-40); }
+    for (const m of t.chat || []) if (m.i >= NET.chatSeen) { NET.chatSeen = m.i + 1; if (String(m.text).indexOf(FX + 'hx.') === 0) { if (window.HUSTLE) try { HUSTLE.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'dj.') === 0) { if (window.DJ) try { DJ.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat, m.name || names[lc(m.s)] || 'Somebody'); } catch (e) {} continue; } if (String(m.text).indexOf(FX) === 0) { const [id, to] = String(m.text).slice(FX.length).split(':'); if (mode === 'game' && m.s !== NET.seat) { if (id.indexOf('party.') === 0) { if (window.PARTY) PARTY.remote(id.slice(6) + ':' + lc(+to), lc(m.s)); } else fireGadget(id, lc(+to), lc(m.s)); } continue; } if (mode === 'game' && m.s !== NET.seat) { const l = lc(m.s); bubble(l, '💬 ' + esc(m.text), 4000); if (l === 0) toast(esc(m.name) + ': ' + esc(m.text), 4000); } NET.chatLog.push(m); NET.chatLog = NET.chatLog.slice(-40); }
     if (t.seats) for (let g = 0; g < 4; g++) { const s = t.seats[g]; if (s && s.ai) NET.ai.add(g);
       const l = lc(g); if (s && l > 0 && NET.on && names[l] !== s.name) { names[l] = s.name; const el = $('pl' + l); if (el && el.querySelector('.nm')) el.querySelector('.nm').textContent = s.name; } }
     if (t.started && t.seats) { const me = myPid(); for (const x of t.seats) { const f = x && x.pid && (S.friends || []).find(y => y.pid === x.pid); if (f && !f.pending) { f.name = x.name; f.last = Date.now(); } } }
@@ -784,7 +828,7 @@
   async function publicLobby() {
     if (!window.P2P) { dialog('<h3>Lobby</h3><p>Online play isn’t available on this phone.</p>'); return; }
     const L = [];
-    const row = x => { const g = x.presence ? esc(x.gameName || 'A game') : x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist', spots = x.presence ? 0 : x.bots + x.open;
+    const row = x => { if (x.hangout) return '<div style="border-top:1px solid rgba(255,255,255,.12);padding:8px 0;text-align:left;display:flex;align-items:center;gap:8px"><div style="flex:1"><b>🛋️ ' + esc(x.host) + '’s hangout</b><br><small class="sub">' + x.count + '/' + x.max + ' inside · ' + esc((x.names || []).join(', ')) + '</small></div><button class="btn green" data-lh="' + esc(x.code) + '" style="padding:6px 12px"' + (x.count >= x.max ? ' disabled' : '') + '>' + (x.count >= x.max ? 'Full' : 'Join') + '</button></div>'; const g = x.presence ? esc(x.gameName || 'A game') : x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist', spots = x.presence ? 0 : x.bots + x.open;
       return '<div style="border-top:1px solid rgba(255,255,255,.12);padding:8px 0;text-align:left"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>' + g + '</b> · ' + esc(x.host) + '’s table' + (x.solo ? ' <span class="sub">(playing the computer)</span>' : '') +
         '<br><small class="sub">' + (x.presence ? '🟢 Playing now vs the computer · joining this game is coming soon' : '👤 ' + x.live + ' live · 🤖 ' + x.bots + ' bot' + (x.bots === 1 ? '' : 's') + (x.open ? ' · 🪑 ' + x.open + ' open' : '') + ' · ' + (x.started ? 'game going' : 'waiting to start')) + '</small>' +
         '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + (x.names || []).map((n, i) => { const pid = (x.pids || [])[i]; if (!n || !pid || pid === myPid()) return ''; const fr = (S.friends || []).find(f => f.pid === pid); return '<button class="btn ghost" data-lf="' + pid + '" data-ln="' + esc(n) + '" style="padding:3px 8px;font-size:12px"' + (fr ? ' disabled' : '') + '>' + (fr ? (fr.pending ? '⏳ ' : '👥 ') : '➕ ') + esc(n) + '</button>'; }).join('') + '</div></div>' +
@@ -793,6 +837,7 @@
     const draw = () => { if (!$('lbList')) return; $('lbList').innerHTML = L.length ? L.map(row).join('') : '<p class="sub">' + (scanning ? 'Looking for tables…' : 'No open tables right now. Start one with ▶ Play and people can join you.') + '</p>';
       for (const b of document.querySelectorAll('#lbList [data-lj]')) b.onclick = () => { closeDialog(); if (NET.code) netLeave(); netJoin(b.dataset.lj); };
       for (const b of document.querySelectorAll('#lbList [data-lw]')) b.onclick = () => { closeDialog(); netWatch(b.dataset.lw); };
+      for (const b of document.querySelectorAll('#lbList [data-lh]')) b.onclick = () => { closeDialog(); if (window.HANG) HANG.join(b.dataset.lh, 'voice'); };
       for (const b of document.querySelectorAll('#lbList [data-lf]')) b.onclick = async () => { b.disabled = true; await friendRequest(b.dataset.lf, b.dataset.ln); b.textContent = '⏳ ' + b.dataset.ln; };
       for (const b of document.querySelectorAll('#lbList [data-lr]')) b.onclick = () => { const x = L.find(y => y.code === b.dataset.lr); closeDialog(); setTimeout(() => dialog('<h3>' + (x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist') + ' · ' + esc(x.host) + '’s table</h3><p style="text-align:left;line-height:1.45">' + esc(rulesText(x.rules)).replace(/ · /g, '<br>') + '</p><p class="sub">Seats: ' + x.names.map((n, i) => esc(n || 'open') + ' (' + x.seats[i] + ')').join(', ') + '</p>', [['‹ Lobby', 'btn ghost', () => setTimeout(publicLobby, 50)], ['Join', 'btn green', () => { if (NET.code) netLeave(); netJoin(x.code); }]]), 50); }; };
     dialog('<h3>🌍 Public lobby</h3><p class="sub">Everybody playing right now shows here. Bid Whist and Spades tables have a seat for you: take a computer’s seat, even mid-game. Full tables: 👀 Watch. Tap ➕ on a name to send a friend request.</p><div id="lbList" style="max-height:50vh;overflow:auto"></div>',
@@ -905,7 +950,7 @@
   // ---------- music ----------
   function musicMenu() {
     if (!window.MUSIC) return; const M = MUSIC, now = M.playing;
-    const songs = M.SONGS.map(sg => '<div class="songRow"><span><b>' + esc(sg.name) + '</b><small>' + esc(sg.style) + '</small></span>' + (owned('song', sg.id) ? '<button class="btn" data-play="' + sg.id + '">▶</button>' : '<button class="btn ghost" data-buy="' + sg.id + '">' + coinHtml(sg.price, 1) + '</button>') + '</div>').join('');
+    const songs = M.SONGS.filter(sg => !(window.BOOTLEG && BOOTLEG.is('song', String(sg.id)) && !owned('song', String(sg.id))) && !sg.stereo).map(sg => '<div class="songRow"><span><b>' + esc(sg.name) + '</b><small>' + esc(sg.style) + '</small></span>' + (owned('song', sg.id) ? '<button class="btn" data-play="' + sg.id + '">▶</button>' : '<button class="btn ghost" data-buy="' + sg.id + '">' + costHtml(price('song', String(sg.id)), 1) + '</button>') + '</div>').join('');
     dialog('<h3>🎵 Music</h3><p class="sub">' + (now ? 'Now playing: <b>' + esc(now.name) + '</b> · ' + esc(now.style) : 'Nothing playing') + '</p>' +
       '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button class="btn" id="muNext">⏭ Random</button><button class="btn ghost" id="muStop">⏹ Stop</button><button class="btn ghost" id="muOwn">📂 Play my own song</button><button class="btn ghost" id="muDown">🔉</button><button class="btn ghost" id="muUp">🔊</button></div>' +
       '<div style="max-height:44vh;overflow:auto">' + songs + '</div>', [['Close', 'btn ghost']]);
@@ -1053,6 +1098,14 @@
   }
 
   // ---------- gift codes: the owner makes them, anyone types one in ----------
+  function fullCatalog() { // every shop category, for the bootleg man
+    const L = [['hat', '🧢 Hats', ANIME.HATS.slice(1)], ['earrings', '💎 Earrings', ANIME.EARRINGS.slice(1)], ['necklace', '⛓️ Chains', ANIME.NECKLACES.slice(1)], ['face', '😬 Grillz & face', WARDROBE.FACE.slice(1)], ['wrist', '⌚ Watches & wrist', WARDROBE.WRIST.slice(1)], ['glasses', '🕶️ Shades', ANIME.GLASSES.slice(1)], ['pierce', '📍 Piercings', ANIME.PIERCINGS.slice(1)], ['eyeItem', '👁️ Eyes', WARDROBE.EYES], ['outfit', '👕 Outfits', ANIME.OUTFITS], ['hairColor', '🎨 Hair dye', ANIME.HAIRC.map((c, i) => [i, (window.HAIR_NAMES || {})[i] || 'Hair color ' + (i + 1)])],
+      ['items', '🍾 Table items', CAT.items], ['gad', '🎒 Gadgets', GADGETS.GADGETS.map(g => [g.id, g.name])], ['felt', '🟩 Table felts', CAT.felt], ['room', '🏚️ Places', PLACES.PLACES.map(p => [p.id, p.name])], ['deck', '🃏 Card decks', DECKS.DECKS.map(d => [d.id, d.name])], ['song', '🎵 Songs', (window.MUSIC ? MUSIC.SONGS : []).map(sg => [String(sg.id), sg.name])]];
+    if (window.GEAR) GEAR.ORDER.forEach(k => L.push([k, GEAR.G[k].name, GEAR.G[k].list]));
+    if (window.CARS) CARS.ORDER.forEach(k => L.push([k, CARS.G[k].name, CARS.G[k].list]));
+    if (window.PETS) PETS.ORDER.forEach(k => L.push([k, PETS.G[k].name, PETS.G[k].list.slice(1)]));
+    return L.map(([c, n, list]) => [c, n, list.map(x => [x[0], x[1]])]);
+  }
   function giftCatalog() { // every kind of thing a code can give
     const nm = s => String(s).replace(/^./, c => c.toUpperCase());
     return [
@@ -1073,6 +1126,7 @@
     if (k === 'vip') return 'Everything unlocked';
     if (k === 'rich') return 'Unlimited money';
     if (k === 'coins') return (+a).toLocaleString() + ' coins';
+    if (k === 'bags') return (+a) + ' Suspicious Bag' + (+a === 1 ? '' : 's');
     const C = giftCatalog().find(c => c[0] === a);
     if (k === 'cat') return 'All ' + (C ? C[1].toLowerCase() : a);
     if (k === 'item') { const it = C && C[2].find(x => x[0] === b); return (it ? it[1] : b) + (C ? ' (' + C[1].toLowerCase().replace(/s$/, '') + ')' : ''); }
@@ -1083,6 +1137,7 @@
     if (k === 'vip') S.vip = 1;
     else if (k === 'rich') { S.rich = 1; S.coins = Math.max(S.coins, OWNER_COINS); }
     else if (k === 'coins') S.coins += Math.max(0, Math.floor(+a) || 0);
+    else if (k === 'bags') S.bags = (S.bags || 0) + Math.max(0, Math.min(1000, Math.floor(+a) || 0));
     else if (k === 'cat') { S.allCat = S.allCat || {}; S.allCat[a] = 1; }
     else if (k === 'item') S.own[a + ':' + (a === 'felt' ? b.replace(/^c/, '#') : b)] = 1;
     save(); paintCoins(); cloudSave(false);
@@ -1162,6 +1217,7 @@
       if (force === true || Date.now() - FR.hiAt > 20 * 60e3) { FR.hiAt = Date.now();
         try { const open = NET.code && !(NET.table && NET.table.started) ? 1 : 0;
           await srvRefresh(); const h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open });
+          if (fastSrv() && Date.now() - (FR.gHi || 0) > 10 * 60000) { FR.gHi = Date.now(); try { const g = await callAt(gHomeOf(myPid()), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open }); h.gifts = (h.gifts || []).concat(g.gifts || []); h.invites = (h.invites || []).concat(g.invites || []); } catch (e) {} } // anything left on the Google server
           if ((h.gifts || []).length) { for (const g of h.gifts) applyReward(g.reward); sfx('win'); dialog('<h3>🎁 The owner hooked you up!</h3><p style="font-size:18px;font-weight:800">' + h.gifts.map(g => esc(rewardName(g.reward))).join('<br>') + '</p>', [['Bet 🙏', 'btn green']]); }
           for (const inv of h.invites || []) { if (NET.code === inv.code) continue; const i = await dialog('<h3>🃏 ' + esc(inv.name) + ' wants you at their table</h3><p>Table <b>' + esc(inv.code) + '</b>. Pull up?</p>', [['Not now', 'btn ghost'], ['Join them', 'btn green']]); if (i === 1) { if (NET.code) netLeave(); netJoin(inv.code); } }
         } catch (e) {} }
@@ -1171,6 +1227,7 @@
           if (on && f.pending && !(FR.retry || (FR.retry = {}))[f.pid]) { FR.retry[f.pid] = 1; friendTell(f.pid, 'freq'); }
           if (on && was && !was.on && !FR.seenOn[f.pid] && mode !== 'game' && !$('dlg').classList.contains('on')) { FR.seenOn[f.pid] = 1; friendHi(f).then(h => friendCameOn(f, h || {})); } } }
       else if (force === true) { const groups = {}; for (const f of F) (groups[homeOf(f.pid)] = groups[homeOf(f.pid)] || []).push(f.pid); const lists = await Promise.all(Object.keys(groups).map(u => callAt(u, 'fstat', { pids: groups[u].join(',') }).then(j => j.list || [], () => []))); const j = { list: [].concat(...lists) };
+        if (fastSrv()) { const off = F.filter(f => !(j.list.find(x => x.pid === f.pid) || {}).on), g2 = {}; for (const f of off) (g2[gHomeOf(f.pid)] = g2[gHomeOf(f.pid)] || []).push(f.pid); const more = [].concat(...await Promise.all(Object.keys(g2).map(u => callAt(u, 'fstat', { pids: g2[u].join(',') }).then(r => r.list || [], () => [])))); for (const x of more) if (x.on) { const k = j.list.findIndex(y => y.pid === x.pid); if (k >= 0) j.list[k] = x; else j.list.push(x); } } // one player pool: also look on the Google servers
         for (const x of j.list || []) { FR.st[x.pid] = x; const f = F.find(y => y.pid === x.pid); if (f && x.name) f.name = x.name; } }
     } catch (e) {} finally { FR.busy = false; }
   }
@@ -1292,18 +1349,25 @@
       ['💰🔓 Both', 'btn', async () => { await send('rich', 'unlimited money'); await send('vip', 'everything unlocked'); }],
       ['💵 1,000,000 coins', 'btn ghost', () => send('coins:1000000', '1,000,000 coins')],
       ['💵 100,000 coins', 'btn ghost', () => send('coins:100000', '100,000 coins')],
+      ['💼 10 Suspicious Bags', 'btn ghost', () => send('bags:10', '10 Suspicious Bags')],
+      ['💼 1 Suspicious Bag', 'btn ghost', () => send('bags:1', '1 Suspicious Bag')],
       ['‹ Back', 'btn ghost', () => setTimeout(friendsList, 50)]]);
   }
   setTimeout(friendsTick, 4000); setInterval(friendsTick, 60000);
   /* ---------- more servers: the owner adds extra copies of the server (each in its own Google account) in Settings.
      Each phone sticks to one of them (picked from its player id), so the check-ins, invites and gifts split up between them. ---------- */
-  const SRV = { list: (S.srv && S.srv.list) || [], got: 0 };
-  const allSrv = () => [NET_URL].concat(SRV.list.filter(u => u !== NET_URL));
-  const homeOf = pid => { const A = allSrv(); let h = 7; for (const c of String(pid || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return A[h % A.length]; };
+  const SRV = { list: (S.srv && S.srv.list) || [], got: 0, down: {} };
+  // Google servers split the players by player id. A fast server (Cloudflare) takes everybody first; when it's down or full
+  // the app goes back to the player's Google server, and friend lookups check both, so it's one big player pool.
+  const isG = u => /^https:\/\/script\.google\.com\//.test(u), fastSrv = () => SRV.list.find(u => !isG(u) && !SRV.down[u]) || '';
+  const allSrv = () => [NET_URL].concat(SRV.list.filter(u => u !== NET_URL && isG(u)));
+  const gHomeOf = pid => { const A = allSrv(); let h = 7; for (const c of String(pid || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return A[h % A.length]; };
+  const homeOf = pid => fastSrv() || gHomeOf(pid);
   async function callAt(url, op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})); const r = await fetch(url + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
   // friend stuff goes to that player's server; if it doesn't answer, the main one takes it
-  async function callHome(pid, op, params) { const u = homeOf(pid); try { return await callAt(u, op, params); } catch (e) { if (u === NET_URL) throw e; return await callAt(NET_URL, op, params); } }
-  async function srvRefresh() { if (Date.now() - SRV.got < 6 * 3600e3) return; try { const j = await callAt(NET_URL, 'srvList', {}); SRV.got = Date.now(); SRV.list = (j.servers || []).filter(u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)); S.srv = { list: SRV.list }; save(); } catch (e) {} }
+  async function callHome(pid, op, params) { const f = fastSrv(); if (f) { try { return await callAt(f, op, params); } catch (e) { if (/full/.test(e.message) || /Failed to fetch|NetworkError|JSON/i.test(e.message)) { SRV.down[f] = 1; setTimeout(() => { delete SRV.down[f]; }, 10 * 60000); } else throw e; } }
+    const u = gHomeOf(pid); try { return await callAt(u, op, params); } catch (e) { if (u === NET_URL) throw e; return await callAt(NET_URL, op, params); } }
+  async function srvRefresh() { if (Date.now() - SRV.got < 6 * 3600e3) return; try { const j = await callAt(NET_URL, 'srvList', {}); SRV.got = Date.now(); SRV.list = (j.servers || []).filter(u => /^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w\/.-]*)?$/i.test(u)); S.srv = { list: SRV.list }; save(); } catch (e) {} }
   // owner only: the list of extra servers, how busy each one is today, add or take one off
   async function serversMenu() {
     if (!isOwner() || !(S.acct && S.acct.tok)) { toast('Sign in with your owner Google account first (the G button).'); return; }
@@ -1317,7 +1381,7 @@
     const box = $('dlgBox'); if (!box || !$('srvNew')) return; const bs = [...box.querySelectorAll('[data-i]')];
     const how = bs.find(b => /How to make/.test(b.textContent)), add = bs.find(b => /Add server/.test(b.textContent));
     if (how) how.onclick = () => { closeDialog(); setTimeout(() => dialog('<h3>📄 Make a new server</h3><ol style="text-align:left;line-height:1.5;padding-left:20px"><li>Sign in to a <b>different Google account</b> than your other servers.</li><li>Go to <b>script.google.com</b> → <b>New project</b>.</li><li>Delete what’s in the editor and paste in the whole <b>Code.gs</b> file (the same server file as your main one).</li><li>Save (the disk icon).</li><li><b>Deploy → New deployment</b> → gear ⚙️ → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click <b>Deploy</b> and allow it.</li><li>Copy the <b>Web app URL</b> (ends in /exec) and paste it here with <b>➕ Add server</b>.</li></ol><p class="sub">That’s all it needs. The game picks it up within a few hours on every phone (right away when the game opens).</p>', [['‹ Back', 'btn ghost', () => setTimeout(openServers, 50)]]), 50); };
-    if (add) add.onclick = async () => { const u = ($('srvNew').value || '').trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,120}\/exec$/.test(u)) { toast('That link should look like https://script.google.com/macros/s/…/exec'); return; }
+    if (add) add.onclick = async () => { const u = ($('srvNew').value || '').trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,120}\/exec$/.test(u) && !/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w\/.-]*)?$/i.test(u)) { toast('That link should look like https://script.google.com/macros/s/…/exec or your Cloudflare server (https://…workers.dev)'); return; }
       if (allSrv().includes(u)) { toast('That one’s already on the list.'); return; } add.disabled = true; toast('Checking the new server…', 9000);
       try { await callAt(u, 'ping', {}); } catch (e) { add.disabled = false; toast('That server didn’t answer. Make sure it’s deployed as a Web app with access for Anyone.', 5000); return; }
       try { const k = (await srvSave(SRV.list.filter(x => x !== NET_URL))).key; await callAt(u, 'srvClaim', { key: k }); await srvSave(SRV.list.concat([u]).filter(x => x !== NET_URL)); closeDialog(); toast('🖥️ Server added. Players start splitting onto it.', 4000); setTimeout(openServers, 300); }
@@ -1438,7 +1502,8 @@
   }
   async function gameOver(run) {
     const won = G.winner === 0, mult = { easy: 0.6, normal: 1, hard: 1.5, expert: 2 }[S.set.difficulty];
-    const earned = won ? Math.round(WIN_PAY * mult * (G.kind === 'spades' ? 1.2 : 1) / 50) * 50 : LOSE_PAY; // a win pays well, a loss pays a little
+    const vip = window.HUSTLE ? HUSTLE.vipMult() : 1, earned = won ? Math.round(WIN_PAY * mult * vip * (G.kind === 'spades' ? 1.2 : 1) / 50) * 50 : LOSE_PAY; // a win pays well, a loss pays a little
+    try { if (window.HUSTLE) HUSTLE.onGameEnd(NET.host && NET.table ? (NET.table.seats || []).filter((x, k) => x && !x.ai && k !== NET.seat).length : 0); } catch (e) {}
     S.stats.games++; if (won) S.stats.wins++; S.coins += earned; save();
     if (won) { sfx('win'); players.forEach(p => p.P && (p.hop = 1)); } else sfx('lose');
     if (NET.on) { if (NET.host) netCall('end').catch(() => {}); NET.on = false; }
@@ -1454,6 +1519,16 @@
   };
   if ($('gTalk')) $('gTalk').onclick = () => { sfx('click'); chatOpen(); };
   for (const id of ['gMusic', 'hMusic']) if ($(id)) $(id).onclick = () => { sfx('click'); musicMenu(); };
+  let RUNV = window.UPDATES ? UPDATES[0][0] : ''; fetch('wv.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { const v = parseInt(t, 10); if (v) { RUNV = v; if (window.HUSTLE) HUSTLE.paint(); } }).catch(() => {});
+  function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:56vh;overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['Close', 'btn']]); }
+  if (window.HUSTLE) HUSTLE.attach({ version: () => RUNV, updates: () => updatesMenu(), state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, sfx, toast, dialog, close: () => closeDialog(), owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm),
+    buy: (c, v, l, d) => buy(c, v, l, d), buyAt: (c, v, l, p, d) => buyAt(c, v, l, p, d), inGame: () => mode === 'game', mode: () => mode, net: () => ({ on: !!NET.on, seat: NET.seat }), send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
+    local: g => lc(g), seatXY: l => seatXY(l), outside: () => !!(window.HOOD && ['street', 'curb', 'lot'].includes((PLACES.byId(HOOD.roomFor(S, 'game')) || {}).hood)), catalog: () => fullCatalog(), rebuild: () => { rebuildScene(); }, paintCoins: () => paintCoins(),
+    freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
+  if (window.HANG) HANG.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), petPack: () => window.PETS ? PETS.pack(S.pet) : {}, toast, dialog, goHome: () => goHome(), enterHang: () => { endTry(false); closeDialog(); mode = 'hang'; show('hangScr'); rebuildScene(); setCam('hang'); }, inHang: () => mode === 'hang', rebuild: () => { if (mode === 'hang') rebuildScene(); } });
+  if (window.DJ) DJ.attach({ state: () => S, net: () => window.HANG && HANG.active() ? { on: true, code: 'H' + HANG.code(), seat: HANG.seat() } : ({ on: !!NET.on, code: NET.code, seat: NET.seat }), inGame: () => mode === 'game' || mode === 'hang', send: txt => { if (window.HANG && HANG.active()) { HANG.send(txt); return; } if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
+    toast, dialog, close: () => closeDialog(), garage: () => { goHome(); setTimeout(() => openEditor('garage'), 60); }, owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm), buy: (c, v, l, d) => buy(c, v, l, d) });
+  for (const id of ['gStereo', 'hStereo']) if ($(id)) $(id).onclick = () => { sfx('click'); DJ.menu(); };
   // tap your coins to buy more
   for (const id of ['hCoins', 'eCoins']) if ($(id)) { $(id).style.cursor = 'pointer'; $(id).title = 'Get coins'; $(id).onclick = () => { sfx('click'); PAY.shop(); }; }
   // zoom: the + and − buttons, or pinch the table with two fingers
@@ -1478,5 +1553,5 @@
   if (window.MAYA && S.set.quality !== 'low') setTimeout(() => MAYA.whenReady(() => { try { upgradePlayers(); } catch (e) { console.log('model', e); } }), 0);
   try { init3D(); } catch (e) { $('err3d').style.display = 'flex'; $('err3d').innerHTML = '<div><h2>3D isn’t available</h2><p class="sub">' + esc(e.message) + '</p></div>'; }
   setTimeout(() => { $('loading').style.display = 'none'; goHome(); paintHomeGame(); paintAcct(); }, 400);
-  window.__BW = { openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
+  window.__BW = { headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
 })();
