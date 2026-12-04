@@ -714,7 +714,7 @@
     S.net = { code, tok, at: Date.now() }; save();
   }
   function shareInvite() {
-    const text = 'Come play with me on Trap House Casino! Tap this to join my table (it gets you the app if you don’t have it): https://allmodsakakrooklyn.github.io/traphousecasino/?join=' + NET.code + '  · Table code: ' + NET.code;
+    const text = 'Come play with me on Trap House Casino! Tap this to join my table (Android gets the app, iPhone plays right in the browser): https://allmodsakakrooklyn.github.io/traphousecasino/?join=' + NET.code + '  · Table code: ' + NET.code;
     try { if (window.BWApp && BWApp.share) { BWApp.share(text); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
     try { navigator.clipboard.writeText(text); toast('Invite copied. Paste it in a text to your friends.'); } catch (e) { toast('Tell your friends the code: ' + NET.code); }
@@ -741,9 +741,9 @@
   setInterval(() => { try { if (mode === 'home' && !document.hidden && window.PARTY && PARTY.exhale && S.look && S.look.face2 === 'f5_0') PARTY.exhale(2, false); } catch (e) {} }, 6000); // the joint in his mouth: blow smoke now and then
   setTimeout(checkUpdate, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkUpdate, 1500); });
   function gameQr(code) {
-    const link = NET_URL + '?get=app' + (code ? '&join=' + code : '');
+    const link = 'https://allmodsakakrooklyn.github.io/traphousecasino/' + (code ? '?join=' + code : ''); // Android gets the app, iPhone plays in the browser
     let cv = null; try { cv = QR.toCanvas(link, 520); } catch (e) { toast(e.message); return; }
-    dialog('<h3>' + (code ? 'Scan to join table ' + esc(code) : 'Scan to get Trap House Casino') + '</h3><p class="sub">Point a phone camera at this. Android phones get the game' + (code ? ' and open your table' : '') + '.</p><div id="qrBox" style="display:flex;justify-content:center;margin:6px 0"></div>', [['Done', 'btn']]).then(() => { if (code && NET.code === code && !NET.on) lobby(); });
+    dialog('<h3>' + (code ? 'Scan to join table ' + esc(code) : 'Scan to get Trap House Casino') + '</h3><p class="sub">Point a phone camera at this. Android phones get the app, iPhones play right in the browser' + (code ? ', and it opens your table' : '') + '.</p><div id="qrBox" style="display:flex;justify-content:center;margin:6px 0"></div>', [['Done', 'btn']]).then(() => { if (code && NET.code === code && !NET.on) lobby(); });
     setTimeout(() => { const b = $('qrBox'); if (b) { cv.style.cssText = 'width:230px;height:230px;background:#fff;border-radius:10px;image-rendering:pixelated'; b.appendChild(cv); } }, 30);
   }
   window.__openJoin = code => { code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) return; setTimeout(() => netJoin(code), 600); };
