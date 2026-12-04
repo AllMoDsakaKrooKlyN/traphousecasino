@@ -223,7 +223,7 @@
 
   // ---------- HOME ----------
   function goHome() {
-    try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
+    presenceOff(); try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
     if (false && S.lastDaily !== today) { S.lastDaily = today; S.coins += 150; save(); paintCoins(); setTimeout(() => { sfx('coin'); dialog('<h3>Daily bonus!</h3><p>Here’s ' + coinHtml(150, 1) + ' for showing up today.<br>Come back tomorrow for more.</p>', [['Thanks!', 'btn']]); }, 600); }
@@ -252,13 +252,25 @@
   setInterval(() => { if (mode !== 'game' || NET.on || document.hidden || Math.random() > 0.35) return; const who = 1 + Math.floor(Math.random() * 3); bubble(who, '💬 ' + esc(trashLine()), 3200); }, 9000);
   function paintHomeGame() { const [lab] = gameLabel(); const g = $('hGame'); if (g) g.textContent = lab + ' · switch'; }
   // the other games: same table, same people, drawn over the 3D scene
+  // Every game shows in the public lobby: who's playing what. (Bid Whist and Spades are full online tables people can join;
+  // the other games list as live, with watching and joining added game by game.)
+  const PRES = { srv: null, info: null };
+  function presenceOn() {
+    presenceOff(); if (S.set.openSolo === false || !window.P2P) return;
+    const nm = S.set.name || 'Player', label = (() => { try { return gameLabel()[0]; } catch (e) { return S.game; } })();
+    PRES.info = { ok: true, presence: true, code: 'P' + myPid().slice(0, 10), host: nm, game: S.game, gameName: label, started: true, solo: true, live: 1, bots: 0, open: 0,
+      names: [nm, names[1] || '', names[2] || '', names[3] || ''], pids: [myPid(), '', '', ''], seats: ['live', 'bot', 'bot', 'bot'], at: Date.now() };
+    const go = () => { if (!PRES.info || PRES.srv) return; try { PRES.srv = P2P.serve('lobby', C => { setTimeout(() => C.close(), 15000); C.onrequest = op => op === 'info' ? PRES.info : { ok: false }; }); } catch (e) {} };
+    if (P2P.readyNow()) go(); else P2P.ready(15000).then(ok => { if (ok && mode === 'game') go(); });
+  }
+  function presenceOff() { PRES.info = null; if (PRES.srv) { try { PRES.srv.stop(); } catch (e) {} PRES.srv = null; } }
   function startTableGame() {
     RUN++; if (NET.code) netLeave(); newOpponents(); names[0] = S.set.name || 'You';
     mode = 'game'; rebuildScene(); setCam('game'); show('game'); turnSeat = -1;
     for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) { e.style.display = 'none'; if (id === 'hand' || id === 'gDock') e.innerHTML = ''; } }
     $('plates').innerHTML = [1, 2, 3].map(i => '<div class="plate" id="pl' + i + '"><span class="nm">' + esc(names[i]) + '</span><span class="tm">' + (S.game === 'dominoes' ? (i === 2 ? 'Partner' : 'Opponent') : '') + '</span></div>').join('');
     paintPlates(); paintGadBox();
-    TG().play(S.game, S.gameSub);
+    TG().play(S.game, S.gameSub); setTimeout(presenceOn, 300);
   }
   const tgApi = {
     inGame: () => mode === 'game', speed: () => SPEED(), difficulty: () => S.set.difficulty, gear: c => window.GEAR ? GEAR.look(c, (S.gear || {})[c]) : {}, deck: () => S.deck, name: l => names[l], bubble: (l, t, ms) => bubble(l, t, ms), sfx, toast, dialog,
@@ -285,11 +297,11 @@
   // A solo Bid Whist / Spades game runs as an open table on your phone: people in the public lobby can take a computer's seat.
   async function soloHosted() {
     if (S.set.openSolo === false || !window.P2P || !(S.game === 'whist' || S.game === 'spades')) return false;
-    if (!P2P.readyNow() && !(await P2P.ready(1500))) return false;
+    if (!P2P.readyNow()) { toast('🌍 Getting your table online…', 7000); if (!(await P2P.ready(7000))) { toast('Couldn’t get online right now, so this game is just you and the computer.', 4000); return false; } toast('', 1); }
     try { if (NET.code) netLeave();
       const r = P2P.hostNew({ pid: myPid(), name: S.set.name || 'You', look: JSON.stringify(S.look), rules: JSON.stringify(tableRules()), solo: true });
       netReset(r.table.code, r.tok, 0, true, r.table); NET.p2p = true; NET.hostObj = r.H; NET.conn = null;
-      const j = await netCall('start'); netTake(j.table); netBegin(); return true;
+      const j = await netCall('start'); netTake(j.table); netBegin(); setTimeout(() => toast('🌍 Your table is in the Lobby: people can take a computer’s seat.', 3500), 1500); return true;
     } catch (e) { p2pDrop(); NET.code = ''; return false; }
   }
   function tableRules() { return S.game === 'spades' ? { game: 'spades', target: S.set.spTarget, spBoston: !!S.set.spBoston, mode: S.set.rules_spades || 'hood' } : { minBid: S.set.minBid, dealerStuck: S.set.dealerStuck, ntDouble: S.set.ntDouble, boston: S.set.boston, setRule: S.set.setRule, target: S.set.target, mode: S.set.rules_whist || 'hood' }; }
@@ -757,28 +769,28 @@
   async function publicLobby() {
     if (!window.P2P) { dialog('<h3>Lobby</h3><p>Online play isn’t available on this phone.</p>'); return; }
     const L = [];
-    const row = x => { const g = x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist', spots = x.bots + x.open;
+    const row = x => { const g = x.presence ? esc(x.gameName || 'A game') : x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist', spots = x.presence ? 0 : x.bots + x.open;
       return '<div style="border-top:1px solid rgba(255,255,255,.12);padding:8px 0;text-align:left"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>' + g + '</b> · ' + esc(x.host) + '’s table' + (x.solo ? ' <span class="sub">(playing the computer)</span>' : '') +
-        '<br><small class="sub">👤 ' + x.live + ' live · 🤖 ' + x.bots + ' bot' + (x.bots === 1 ? '' : 's') + (x.open ? ' · 🪑 ' + x.open + ' open' : '') + ' · ' + (x.started ? 'game going' : 'waiting to start') + '</small>' +
+        '<br><small class="sub">' + (x.presence ? '🟢 Playing now vs the computer · joining this game is coming soon' : '👤 ' + x.live + ' live · 🤖 ' + x.bots + ' bot' + (x.bots === 1 ? '' : 's') + (x.open ? ' · 🪑 ' + x.open + ' open' : '') + ' · ' + (x.started ? 'game going' : 'waiting to start')) + '</small>' +
         '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + (x.names || []).map((n, i) => { const pid = (x.pids || [])[i]; if (!n || !pid || pid === myPid()) return ''; const fr = (S.friends || []).find(f => f.pid === pid); return '<button class="btn ghost" data-lf="' + pid + '" data-ln="' + esc(n) + '" style="padding:3px 8px;font-size:12px"' + (fr ? ' disabled' : '') + '>' + (fr ? (fr.pending ? '⏳ ' : '👥 ') : '➕ ') + esc(n) + '</button>'; }).join('') + '</div></div>' +
-        '<button class="btn ghost" data-lr="' + x.code + '" style="padding:6px 10px">Rules</button>' + (x.started ? '<button class="btn blue" data-lw="' + x.code + '" style="padding:6px 10px">👀 Watch</button>' : '') + '<button class="btn green" data-lj="' + x.code + '" style="padding:6px 12px"' + (spots ? '' : ' disabled') + '>' + (spots ? 'Join' : 'Full') + '</button></div></div>'; };
+        (x.presence ? '' : '<button class="btn ghost" data-lr="' + x.code + '" style="padding:6px 10px">Rules</button>' + (x.started ? '<button class="btn blue" data-lw="' + x.code + '" style="padding:6px 10px">👀 Watch</button>' : '') + '<button class="btn green" data-lj="' + x.code + '" style="padding:6px 12px"' + (spots ? '' : ' disabled') + '>' + (spots ? 'Join' : 'Full') + '</button>') + '</div></div>'; };
     let scanning = true;
     const draw = () => { if (!$('lbList')) return; $('lbList').innerHTML = L.length ? L.map(row).join('') : '<p class="sub">' + (scanning ? 'Looking for tables…' : 'No open tables right now. Start one with ▶ Play and people can join you.') + '</p>';
       for (const b of document.querySelectorAll('#lbList [data-lj]')) b.onclick = () => { closeDialog(); if (NET.code) netLeave(); netJoin(b.dataset.lj); };
       for (const b of document.querySelectorAll('#lbList [data-lw]')) b.onclick = () => { closeDialog(); netWatch(b.dataset.lw); };
       for (const b of document.querySelectorAll('#lbList [data-lf]')) b.onclick = async () => { b.disabled = true; await friendRequest(b.dataset.lf, b.dataset.ln); b.textContent = '⏳ ' + b.dataset.ln; };
       for (const b of document.querySelectorAll('#lbList [data-lr]')) b.onclick = () => { const x = L.find(y => y.code === b.dataset.lr); closeDialog(); setTimeout(() => dialog('<h3>' + (x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist') + ' · ' + esc(x.host) + '’s table</h3><p style="text-align:left;line-height:1.45">' + esc(rulesText(x.rules)).replace(/ · /g, '<br>') + '</p><p class="sub">Seats: ' + x.names.map((n, i) => esc(n || 'open') + ' (' + x.seats[i] + ')').join(', ') + '</p>', [['‹ Lobby', 'btn ghost', () => setTimeout(publicLobby, 50)], ['Join', 'btn green', () => { if (NET.code) netLeave(); netJoin(x.code); }]]), 50); }; };
-    dialog('<h3>🌍 Public lobby</h3><p class="sub">Tables with a computer player have a seat for you: take it, even mid-game. Full tables: 👀 Watch. Tap ➕ on a name to send a friend request.</p><div id="lbList" style="max-height:50vh;overflow:auto"></div>',
+    dialog('<h3>🌍 Public lobby</h3><p class="sub">Everybody playing right now shows here. Bid Whist and Spades tables have a seat for you: take a computer’s seat, even mid-game. Full tables: 👀 Watch. Tap ➕ on a name to send a friend request.</p><div id="lbList" style="max-height:50vh;overflow:auto"></div>',
       [['⚡ Quick join', 'btn green', () => setTimeout(quickJoin, 50)], ['↻ Refresh', 'btn blue', () => setTimeout(publicLobby, 50)], ['Close', 'btn ghost']]);
     draw();
-    try { await lobbyScan(x => { L.push(x); L.sort((a, b) => (b.live - a.live) || (b.bots + b.open) - (a.bots + a.open)); draw(); }, 8000); } catch (e) { toast(esc(e.message)); }
+    try { await lobbyScan(x => { L.push(x); L.sort((a, b) => (!!a.presence - !!b.presence) || (b.live - a.live) || (b.bots + b.open) - (a.bots + a.open)); draw(); }, 8000); } catch (e) { toast(esc(e.message)); }
     scanning = false; draw();
   }
   async function quickJoin() {
     if (!window.P2P) return; toast('⚡ Finding you a seat…', 9000); const L = [];
     try { await lobbyScan(x => L.push(x), 7000); } catch (e) { toast('', 1); dialog('<h3>Quick join</h3><p>' + esc(e.message) + '</p>'); return; }
     L.sort((a, b) => (b.live - a.live) || (a.started - b.started)); // tables with real people first
-    for (const x of L) { if (x.bots + x.open < 1) continue; toast('Joining ' + esc(x.host) + '’s table…', 8000); if (NET.code) netLeave(); if (await netJoin(x.code, true)) return; }
+    for (const x of L) { if (x.presence || x.bots + x.open < 1) continue; toast('Joining ' + esc(x.host) + '’s table…', 8000); if (NET.code) netLeave(); if (await netJoin(x.code, true)) return; }
     toast('', 1); dialog('<h3>⚡ Quick join</h3><p>No games available right now. Start one with ▶ Play: anyone can jump in and take a computer’s seat.</p>');
   }
   // ---------- display name: 3 free changes, then a Name Change Card from the store ----------
@@ -1142,6 +1154,7 @@
       const st = window.P2P ? await P2P.online(F.map(f => 'me:' + f.pid)) : null;
       if (st) { for (const f of F) { const on = (st['me:' + f.pid] || 0) > 0, was = FR.st[f.pid]; FR.st[f.pid] = { pid: f.pid, on, code: on && was ? was.code : '', ago: -1, p2p: true };
           if (on && f.pending && !(FR.retry || (FR.retry = {}))[f.pid]) { FR.retry[f.pid] = 1; friendTell(f.pid, 'freq'); }
+          if (on && (S.coinOut || []).some(c => c.pid === f.pid)) setTimeout(coinsRetry, 500);
           if (on && was && !was.on && !FR.seenOn[f.pid] && mode !== 'game' && !$('dlg').classList.contains('on')) { FR.seenOn[f.pid] = 1; friendHi(f).then(h => friendCameOn(f, h || {})); } } }
       else if (force === true) { const groups = {}; for (const f of F) (groups[homeOf(f.pid)] = groups[homeOf(f.pid)] || []).push(f.pid); const lists = await Promise.all(Object.keys(groups).map(u => callAt(u, 'fstat', { pids: groups[u].join(',') }).then(j => j.list || [], () => []))); const j = { list: [].concat(...lists) };
         for (const x of j.list || []) { FR.st[x.pid] = x; const f = F.find(y => y.pid === x.pid); if (f && x.name) f.name = x.name; } }
@@ -1153,6 +1166,12 @@
       setTimeout(() => C.close(), 20000);
       C.onrequest = async (op, p) => {
         if (op === 'hi') return { ok: true, name: S.set.name || 'Player', code: NET.code && !(NET.table && NET.table.started) ? NET.code : '' };
+        if (op === 'coins') { const pid = String(p.pid || '').toLowerCase(), n = Math.floor(+p.n || 0), id = String(p.id || '').slice(0, 24), name = String(p.name || 'A friend').replace(/[<>]/g, '').slice(0, 14);
+          const f = (S.friends || []).find(y => y.pid === pid && !y.pending); if (!f || !(n > 0) || n > 100000000 || !id) return { ok: false, error: 'Only friends can send coins.' };
+          S.coinIn = S.coinIn || []; if (S.coinIn.includes(id)) return { ok: true, dup: true }; S.coinIn = S.coinIn.concat([id]).slice(-60);
+          if (!S.rich && !isOwner()) S.coins += n; save(); paintCoins();
+          setTimeout(() => { sfx('win'); dialog('<h3>💰 ' + esc(name) + ' sent you coins!</h3><p style="font-size:22px;font-weight:900">' + coinHtml(n, 1) + '</p>', [['Bet 🙏', 'btn green']]); }, 20);
+          return { ok: true }; }
         if (op === 'freq' || op === 'faccept') { const pid = String(p.pid || '').toLowerCase(), name = String(p.name || 'Player').replace(/[<>]/g, '').slice(0, 14); if (!/^[a-z0-9]{12,32}$/.test(pid) || pid === myPid()) return { ok: false };
           S.friends = S.friends || []; const f = S.friends.find(y => y.pid === pid);
           if (op === 'faccept') { if (f) { f.pending = false; f.name = name; f.last = Date.now(); } else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); save(); paintHomeFriends(); sfx('coin'); toast('👥 ' + esc(name) + ' accepted your friend request!'); return { ok: true }; }
@@ -1198,7 +1217,7 @@
     el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></div>' +
       (F.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px 10px">' + F.slice(0, 12).map(f => '<div data-hf="' + f.pid + '" style="cursor:pointer;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis">' + (f.pending ? '⏳' : (FR.st[f.pid] || {}).on ? '🟢' : '⚫') + ' ' + esc(f.name) + (f.pending ? ' <span style="opacity:.6">(sent)</span>' : '') + '</div>').join('') + '</div>' : '<div style="opacity:.7;font-weight:600">No friends yet. Tap ➕ Add, or tap ➕ on a name in the 🌍 Lobby.</div>');
     $('hFrAdd').onclick = e => { e.stopPropagation(); sfx('click'); addFriend(); };
-    for (const r of el.querySelectorAll('[data-hf]')) r.onclick = () => { sfx('click'); friendsList(); };
+    for (const r of el.querySelectorAll('[data-hf]')) r.onclick = () => { sfx('click'); friendMenu((S.friends || []).find(f => f.pid === r.dataset.hf)); };
   }
   setTimeout(paintHomeFriends, 1200); setInterval(() => { if (!document.hidden) paintHomeFriends(); }, 15000);
   async function friendHi(f) { if (!window.P2P) return null; try { const C = await P2P.dial('me:' + f.pid, 12000); try { const h = await C.call('hi', {}, 6000); if (FR.st[f.pid]) FR.st[f.pid].code = h.code || ''; return h; } finally { C.close(); } } catch (e) { return null; } }
@@ -1217,16 +1236,44 @@
   async function friendsList() {
     const F = (S.friends || []).slice().sort((a, b) => ((FR.st[b.pid] || {}).on ? 1 : 0) - ((FR.st[a.pid] || {}).on ? 1 : 0) || (b.last || 0) - (a.last || 0));
     const ago = ms => ms < 0 ? 'a while ago' : ms < 3600e3 ? Math.max(1, Math.round(ms / 60000)) + ' min ago' : ms < 864e5 ? Math.round(ms / 3600e3) + ' h ago' : Math.round(ms / 864e5) + ' days ago';
-    const row = f => { const x = FR.st[f.pid] || {}; return '<div class="frRow" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)"><span style="font-size:14px">' + (x.on ? '🟢' : '⚫') + '</span><div style="flex:1;text-align:left"><b>' + esc(f.name) + '</b><br><small class="sub">' + (f.pending ? '⏳ Friend request sent · ' : '') + (x.on ? (x.code ? 'On now · table open' : 'On now') : x.p2p || !(x.ago >= 0) ? 'Not on right now' : 'Last on ' + ago(x.ago)) + '</small></div>' +
+    const row = f => { const x = FR.st[f.pid] || {}; return '<div class="frRow" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)"><span style="font-size:14px">' + (x.on ? '🟢' : '⚫') + '</span><div style="flex:1;text-align:left;cursor:pointer" data-fm="' + f.pid + '"><b>' + esc(f.name) + '</b><br><small class="sub">' + (f.pending ? '⏳ Friend request sent · ' : '') + (x.on ? (x.code ? 'On now · table open' : 'On now') : x.p2p || !(x.ago >= 0) ? 'Not on right now' : 'Last on ' + ago(x.ago)) + '</small></div>' +
       (x.on ? '<button class="btn green" data-fj="' + f.pid + '" style="padding:6px 10px">Join</button>' : '') + (isOwner() ? '<button class="btn green" data-fg="' + f.pid + '" style="padding:6px 10px">🎁</button>' : '') + '<button class="btn blue" data-fi="' + f.pid + '" style="padding:6px 10px">Invite</button><button class="btn ghost" data-fr="' + f.pid + '" style="padding:6px 8px">✕</button></div>'; };
     dialog('<h3>👥 My friends</h3>' + (F.length ? '<div style="max-height:52vh;overflow:auto">' + F.map(row).join('') + '</div>' : '<p>Nobody yet. Tap ➕ by a name in the 🌍 Lobby, or tap somebody’s name at an online table, to send a friend request.</p>'), [['‹ Back', 'btn ghost', () => setTimeout(friendsMenu, 50)], ['➕ Add friend', 'btn green', () => setTimeout(addFriend, 50)], ['Refresh', 'btn blue', () => setTimeout(async () => { await friendsTick(true); friendsList(); }, 50)], ['📤 Share invite link', 'btn green', () => setTimeout(async () => { if (!NET.code) { await netCreate(); if (!NET.code) return; } shareInvite(); }, 50)]]);
     for (const b of document.querySelectorAll('#dlgBox [data-fj]')) b.onclick = async () => { closeDialog(); const f = F.find(y => y.pid === b.dataset.fj); let code = (FR.st[f.pid] || {}).code;
       if (!code) { toast('Checking their table…', 8000); const h = await friendHi(f); code = h && h.code; }
       if (!code) { toast(esc(f.name) + ' doesn’t have a table open. Invite them to yours instead.', 4000); return; } if (NET.code) netLeave(); netJoin(code); };
     for (const b of document.querySelectorAll('#dlgBox [data-fi]')) b.onclick = () => { closeDialog(); friendInvite(F.find(f => f.pid === b.dataset.fi)); };
+    for (const b of document.querySelectorAll('#dlgBox [data-fm]')) b.onclick = () => { closeDialog(); setTimeout(() => friendMenu(F.find(f => f.pid === b.dataset.fm)), 50); };
     for (const b of document.querySelectorAll('#dlgBox [data-fg]')) b.onclick = () => { const f = F.find(x => x.pid === b.dataset.fg); closeDialog(); setTimeout(() => giftFriend(f), 60); };
     for (const b of document.querySelectorAll('#dlgBox [data-fr]')) b.onclick = () => { S.friends = (S.friends || []).filter(f => f.pid !== b.dataset.fr); save(); friendsList(); };
     friendsTick().then(() => { if ($('dlg').classList.contains('on') && $('dlgBox').querySelector('.frRow')) {} });
+  }
+  // tap a friend: send coins, invite, join, (owner) gifts, remove
+  async function coinsDeliver(x) { if (!window.P2P) return false; try { const C = await P2P.dial('me:' + x.pid, 12000); try { const r = await C.call('coins', { pid: myPid(), name: S.set.name || 'Player', n: x.n, id: x.id }, 6000); return !!(r && r.ok); } finally { C.close(); } } catch (e) { return false; } }
+  async function sendCoins(f, n) {
+    const free = isOwner() || S.rich; n = Math.floor(n); if (!(n > 0)) return; if (!free && S.coins < n) { toast('You don’t have that many coins.'); return; }
+    if (!free) { S.coins -= n; paintCoins(); } const x = { pid: f.pid, name: f.name, n, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }; save();
+    toast('Sending ' + n.toLocaleString() + ' coins…', 8000);
+    if (await coinsDeliver(x)) { sfx('coin'); toast('💰 ' + esc(f.name) + ' got ' + n.toLocaleString() + ' coins.'); return; }
+    if (isOwner()) { try { await callHome(f.pid, 'fgift', { tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward: 'coins:' + n }); toast('💰 ' + esc(f.name) + ' isn’t on right now. They get the coins next time they open the game.', 4000); return; } catch (e) {} }
+    S.coinOut = (S.coinOut || []).concat([x]); save(); toast('💰 ' + esc(f.name) + ' isn’t on right now. The coins go through as soon as you’re both on.', 4500);
+  }
+  async function coinsRetry() { const Q = S.coinOut || []; if (!Q.length) return; for (const x of Q.slice()) { if (!(FR.st[x.pid] || {}).on) continue; if (await coinsDeliver(x)) { S.coinOut = (S.coinOut || []).filter(y => y.id !== x.id); save(); toast('💰 ' + esc(x.name) + ' got your ' + x.n.toLocaleString() + ' coins.'); } } }
+  function coinsAsk(f) {
+    const free = isOwner() || S.rich, have = free ? Infinity : S.coins, opts = [1000, 5000, 25000, 100000, 1000000].filter(v => v <= have);
+    dialog('<h3>💰 Send coins to ' + esc(f.name) + '</h3><p class="sub">' + (free ? 'Your money is unlimited.' : 'You have ' + coinHtml(S.coins, 1) + '.') + '</p><input id="cnAmt" type="number" min="1" inputmode="numeric" placeholder="Or type an amount" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:0;margin-top:4px">',
+      opts.map(v => ['💵 ' + v.toLocaleString(), 'btn', () => sendCoins(f, v)]).concat([['Send', 'btn green', null], ['‹ Back', 'btn ghost', () => setTimeout(() => friendMenu(f), 50)]]));
+    const send = [...document.querySelectorAll('#dlgBox [data-i]')].find(b => b.textContent === 'Send');
+    if (send) send.onclick = () => { const v = Math.floor(+($('cnAmt').value || 0)); if (!(v > 0)) { toast('Type how many coins.'); return; } if (!free && v > S.coins) { toast('You don’t have that many coins.'); return; } closeDialog(); sendCoins(f, v); };
+  }
+  function friendMenu(f) {
+    if (!f) return; const x = FR.st[f.pid] || {};
+    if (f.pending) { dialog('<h3>⏳ ' + esc(f.name) + '</h3><p class="sub">Your friend request hasn’t been accepted yet.</p>', [['Cancel request', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['OK', 'btn']]); return; }
+    const b = [['💰 Send coins', 'btn green', () => setTimeout(() => coinsAsk(f), 50)], ['🃏 Invite to my game', 'btn blue', () => friendInvite(f)]];
+    if (x.on) b.push(['Join their game', 'btn', async () => { let code = x.code; if (!code) { toast('Checking their table…', 8000); const h = await friendHi(f); code = h && h.code; } if (!code) { toast(esc(f.name) + ' doesn’t have a table open. Invite them to yours instead.', 4000); return; } if (NET.code) netLeave(); netJoin(code); }]);
+    if (isOwner()) b.push(['🎁 Owner gifts', 'btn', () => setTimeout(() => giftFriend(f), 50)]);
+    b.push(['Remove friend', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['‹ Back', 'btn ghost']);
+    dialog('<h3>' + (x.on ? '🟢 ' : '⚫ ') + esc(f.name) + '</h3><p class="sub">' + (x.on ? 'On right now' : 'Not on right now') + '</p>', b);
   }
   // the owner gives a friend money or stuff; they get it the next time their game checks in (within a minute while it's open)
   function giftFriend(f) {
@@ -1295,6 +1342,13 @@
       else { save(); if (was !== S.acct.owner) paintCoins(); } }).catch(() => {}).finally(() => { cloudChecking = false; });
   }
   setTimeout(cloudPull, 1500);
+  // Android players can play in the app or in the browser: Google sign-in is what makes them the same account, so ask right away in the browser
+  setTimeout(() => { if (!window.BW_WEB || !/android/i.test(navigator.userAgent) || (S.acct && S.acct.tok) || S.webLinkAsked || mode !== 'home' || $('dlg').classList.contains('on')) return;
+    S.webLinkAsked = 1; save();
+    dialog('<h3>📲 Play in the app too?</h3><p>Sign in with the <b>same Google account</b> you use in the app, and your coins and everything you got come with you. Play here or in the app, it’s the same game.</p><p class="sub">New here? Sign in anyway so you never lose your stuff.</p>', [['G  Sign in with Google', 'btn green', googleStart], ['Not now', 'btn ghost']]); }, 3500);
+  setTimeout(() => { if (window.BW_WEB || !window.BWApp || (S.acct && S.acct.tok) || S.appLinkAsked || mode !== 'home' || $('dlg').classList.contains('on')) return;
+    S.appLinkAsked = 1; save();
+    dialog('<h3>☁️ Keep your stuff safe</h3><p>Sign in with Google and your coins and everything you got are saved to your account. Then you can also play in the browser, or on a new phone, and it’s all there.</p>', [['G  Sign in with Google', 'btn green', googleStart], ['Not now', 'btn ghost']]); }, 6000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cloudSave(false); else setTimeout(cloudPull, 800); });
 
   async function gameLoop(run) {
