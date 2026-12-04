@@ -1154,7 +1154,6 @@
       const st = window.P2P ? await P2P.online(F.map(f => 'me:' + f.pid)) : null;
       if (st) { for (const f of F) { const on = (st['me:' + f.pid] || 0) > 0, was = FR.st[f.pid]; FR.st[f.pid] = { pid: f.pid, on, code: on && was ? was.code : '', ago: -1, p2p: true };
           if (on && f.pending && !(FR.retry || (FR.retry = {}))[f.pid]) { FR.retry[f.pid] = 1; friendTell(f.pid, 'freq'); }
-          if (on && (S.coinOut || []).some(c => c.pid === f.pid)) setTimeout(coinsRetry, 500);
           if (on && was && !was.on && !FR.seenOn[f.pid] && mode !== 'game' && !$('dlg').classList.contains('on')) { FR.seenOn[f.pid] = 1; friendHi(f).then(h => friendCameOn(f, h || {})); } } }
       else if (force === true) { const groups = {}; for (const f of F) (groups[homeOf(f.pid)] = groups[homeOf(f.pid)] || []).push(f.pid); const lists = await Promise.all(Object.keys(groups).map(u => callAt(u, 'fstat', { pids: groups[u].join(',') }).then(j => j.list || [], () => []))); const j = { list: [].concat(...lists) };
         for (const x of j.list || []) { FR.st[x.pid] = x; const f = F.find(y => y.pid === x.pid); if (f && x.name) f.name = x.name; } }
@@ -1166,12 +1165,7 @@
       setTimeout(() => C.close(), 20000);
       C.onrequest = async (op, p) => {
         if (op === 'hi') return { ok: true, name: S.set.name || 'Player', code: NET.code && !(NET.table && NET.table.started) ? NET.code : '' };
-        if (op === 'coins') { const pid = String(p.pid || '').toLowerCase(), n = Math.floor(+p.n || 0), id = String(p.id || '').slice(0, 24), name = String(p.name || 'A friend').replace(/[<>]/g, '').slice(0, 14);
-          const f = (S.friends || []).find(y => y.pid === pid && !y.pending); if (!f || !(n > 0) || n > 100000000 || !id) return { ok: false, error: 'Only friends can send coins.' };
-          S.coinIn = S.coinIn || []; if (S.coinIn.includes(id)) return { ok: true, dup: true }; S.coinIn = S.coinIn.concat([id]).slice(-60);
-          if (!S.rich && !isOwner()) S.coins += n; save(); paintCoins();
-          setTimeout(() => { sfx('win'); dialog('<h3>💰 ' + esc(name) + ' sent you coins!</h3><p style="font-size:22px;font-weight:900">' + coinHtml(n, 1) + '</p>', [['Bet 🙏', 'btn green']]); }, 20);
-          return { ok: true }; }
+        if (op === 'poke') { setTimeout(() => friendsTick(true), 300); return { ok: true }; } // the owner sent something: check the server now (nothing of value comes this way)
         if (op === 'freq' || op === 'faccept') { const pid = String(p.pid || '').toLowerCase(), name = String(p.name || 'Player').replace(/[<>]/g, '').slice(0, 14); if (!/^[a-z0-9]{12,32}$/.test(pid) || pid === myPid()) return { ok: false };
           S.friends = S.friends || []; const f = S.friends.find(y => y.pid === pid);
           if (op === 'faccept') { if (f) { f.pending = false; f.name = name; f.last = Date.now(); } else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); save(); paintHomeFriends(); sfx('coin'); toast('👥 ' + esc(name) + ' accepted your friend request!'); return { ok: true }; }
@@ -1249,27 +1243,25 @@
     friendsTick().then(() => { if ($('dlg').classList.contains('on') && $('dlgBox').querySelector('.frRow')) {} });
   }
   // tap a friend: send coins, invite, join, (owner) gifts, remove
-  async function coinsDeliver(x) { if (!window.P2P) return false; try { const C = await P2P.dial('me:' + x.pid, 12000); try { const r = await C.call('coins', { pid: myPid(), name: S.set.name || 'Player', n: x.n, id: x.id }, 6000); return !!(r && r.ok); } finally { C.close(); } } catch (e) { return false; } }
   async function sendCoins(f, n) {
-    const free = isOwner() || S.rich; n = Math.floor(n); if (!(n > 0)) return; if (!free && S.coins < n) { toast('You don’t have that many coins.'); return; }
-    if (!free) { S.coins -= n; paintCoins(); } const x = { pid: f.pid, name: f.name, n, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }; save();
+    if (!isOwner()) return; n = Math.floor(n); if (!(n > 0)) return;
     toast('Sending ' + n.toLocaleString() + ' coins…', 8000);
-    if (await coinsDeliver(x)) { sfx('coin'); toast('💰 ' + esc(f.name) + ' got ' + n.toLocaleString() + ' coins.'); return; }
-    if (isOwner()) { try { await callHome(f.pid, 'fgift', { tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward: 'coins:' + n }); toast('💰 ' + esc(f.name) + ' isn’t on right now. They get the coins next time they open the game.', 4000); return; } catch (e) {} }
-    S.coinOut = (S.coinOut || []).concat([x]); save(); toast('💰 ' + esc(f.name) + ' isn’t on right now. The coins go through as soon as you’re both on.', 4500);
+    try { await callHome(f.pid, 'fgift', { tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward: 'coins:' + n }); }
+    catch (e) { toast('Couldn’t send: ' + esc(e.message), 4000); return; }
+    let now = false; if (window.P2P) { try { const C = await P2P.dial('me:' + f.pid, 10000); try { const r = await C.call('poke', {}, 5000); now = !!(r && r.ok); } finally { C.close(); } } catch (e) {} }
+    sfx('coin'); toast(now ? '💰 ' + esc(f.name) + ' is getting ' + n.toLocaleString() + ' coins right now.' : '💰 Sent. ' + esc(f.name) + ' gets ' + n.toLocaleString() + ' coins next time they open the game.', 4000);
   }
-  async function coinsRetry() { const Q = S.coinOut || []; if (!Q.length) return; for (const x of Q.slice()) { if (!(FR.st[x.pid] || {}).on) continue; if (await coinsDeliver(x)) { S.coinOut = (S.coinOut || []).filter(y => y.id !== x.id); save(); toast('💰 ' + esc(x.name) + ' got your ' + x.n.toLocaleString() + ' coins.'); } } }
   function coinsAsk(f) {
-    const free = isOwner() || S.rich, have = free ? Infinity : S.coins, opts = [1000, 5000, 25000, 100000, 1000000].filter(v => v <= have);
-    dialog('<h3>💰 Send coins to ' + esc(f.name) + '</h3><p class="sub">' + (free ? 'Your money is unlimited.' : 'You have ' + coinHtml(S.coins, 1) + '.') + '</p><input id="cnAmt" type="number" min="1" inputmode="numeric" placeholder="Or type an amount" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:0;margin-top:4px">',
+    if (!isOwner()) return; const opts = [1000, 5000, 25000, 100000, 1000000];
+    dialog('<h3>💰 Send coins to ' + esc(f.name) + '</h3><p class="sub">Only you (the owner) can send coins.</p><input id="cnAmt" type="number" min="1" inputmode="numeric" placeholder="Or type an amount" style="width:100%;font-size:16px;padding:8px;border-radius:10px;border:0;margin-top:4px">',
       opts.map(v => ['💵 ' + v.toLocaleString(), 'btn', () => sendCoins(f, v)]).concat([['Send', 'btn green', null], ['‹ Back', 'btn ghost', () => setTimeout(() => friendMenu(f), 50)]]));
     const send = [...document.querySelectorAll('#dlgBox [data-i]')].find(b => b.textContent === 'Send');
-    if (send) send.onclick = () => { const v = Math.floor(+($('cnAmt').value || 0)); if (!(v > 0)) { toast('Type how many coins.'); return; } if (!free && v > S.coins) { toast('You don’t have that many coins.'); return; } closeDialog(); sendCoins(f, v); };
+    if (send) send.onclick = () => { const v = Math.floor(+($('cnAmt').value || 0)); if (!(v > 0)) { toast('Type how many coins.'); return; } closeDialog(); sendCoins(f, v); };
   }
   function friendMenu(f) {
     if (!f) return; const x = FR.st[f.pid] || {};
     if (f.pending) { dialog('<h3>⏳ ' + esc(f.name) + '</h3><p class="sub">Your friend request hasn’t been accepted yet.</p>', [['Cancel request', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['OK', 'btn']]); return; }
-    const b = [['💰 Send coins', 'btn green', () => setTimeout(() => coinsAsk(f), 50)], ['🃏 Invite to my game', 'btn blue', () => friendInvite(f)]];
+    const b = (isOwner() ? [['💰 Send coins', 'btn green', () => setTimeout(() => coinsAsk(f), 50)]] : []).concat([['🃏 Invite to my game', 'btn blue', () => friendInvite(f)]]);
     if (x.on) b.push(['Join their game', 'btn', async () => { let code = x.code; if (!code) { toast('Checking their table…', 8000); const h = await friendHi(f); code = h && h.code; } if (!code) { toast(esc(f.name) + ' doesn’t have a table open. Invite them to yours instead.', 4000); return; } if (NET.code) netLeave(); netJoin(code); }]);
     if (isOwner()) b.push(['🎁 Owner gifts', 'btn', () => setTimeout(() => giftFriend(f), 50)]);
     b.push(['Remove friend', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['‹ Back', 'btn ghost']);
