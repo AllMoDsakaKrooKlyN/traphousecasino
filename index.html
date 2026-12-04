@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trap House Casino">
 <meta property="og:title" content="Trap House Casino 🃏🎲">
-<meta property="og:description" content="Spades, Bid Whist, Tunk, Pitty Pat, poker, Cee-lo, craps & dominoes. Tap to play.">
+<meta property="og:description" content="Spades, Bid Whist, Tunk, Pitty Pat, poker, Cee-lo, craps & dominoes. Android app or play in your browser on iPhone.">
 <meta property="og:image" content="https://allmodsakakrooklyn.github.io/traphousecasino/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,7 +42,10 @@ var join = (location.search.match(/[?&]join=([A-Za-z0-9]{3,8})/) || [])[1];
 var url = APP + (join ? '&join=' + join.toUpperCase() : '');
 document.getElementById('go').href = url; document.getElementById('go2').href = url;
 if (join) document.getElementById('msg').innerHTML = 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. Tap to open it.';
-if (!/android/i.test(navigator.userAgent)) document.getElementById('msg').textContent = 'Trap House Casino is an Android app. Open this link on an Android phone.';
+// iPhone, iPad and computers: play right in the browser (Add to Home Screen makes it an app)
+if (!/android/i.test(navigator.userAgent)) { var w = 'play/' + (join ? '?join=' + join.toUpperCase() : ''); var g = document.getElementById('go2'); g.href = w; g.textContent = '▶ Play Trap House Casino';
+  document.getElementById('msg').innerHTML = (join ? 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. ' : '') + 'Plays right here in your browser. On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b> to keep it like an app.'; }
+else { var p2 = document.createElement('a'); p2.href = 'play/' + (join ? '?join=' + join.toUpperCase() : ''); p2.textContent = 'or play in the browser'; p2.style.cssText = 'color:#cbbfe6;font-size:14px'; document.getElementById('msg').after(p2); }
 
 </script>
 </body>
