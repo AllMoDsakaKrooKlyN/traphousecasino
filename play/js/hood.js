@@ -215,7 +215,7 @@
   }
   function frame(dt, ctx) {
     if (!ctx.scene) return;
-    DICE3.world = ctx.W3; if (DICE3.scene !== ctx.scene) { DICE3.scene = ctx.scene; DICE3.list = []; } diceFrame(dt); copsFrame(dt, ctx); try { actFrame(dt, ctx); } catch (e) { console.log('act', e); }
+    DICE3.world = ctx.W3; if (DICE3.scene !== ctx.scene) { DICE3.scene = ctx.scene; DICE3.list = []; } diceFrame(dt); copsFrame(dt, ctx); try { carsFrame(dt, ctx); } catch (e) { console.log('cars', e); } try { actFrame(dt, ctx); } catch (e) { console.log('act', e); }
     // on the curb everybody stands up to shoot dice
     if (ctx.players) for (const pl of ctx.players) { const P = pl.P; if (!P || !P.parts || !P.parts.legs) continue;
       const stand = curb && ctx.mode === 'game';
@@ -434,13 +434,41 @@
     return g;
   }
   function copsFrame(dt, ctx) {
-    const street = hoodOf(cur) === 'curb' || hoodOf(cur) === 'street';
+    const street = hoodOf(cur) === 'curb' || hoodOf(cur) === 'street' || hoodOf(cur) === 'lot';
     if (COPS.car && COPS.scene !== ctx.scene) COPS.car = null;
     if (!COPS.car) { if (!street || (ctx.mode !== 'game' && ctx.mode !== 'table')) return; COPS.next -= dt; if (COPS.next > 0) return; COPS.next = 40 + Math.random() * 60; const g = copCar(ctx.W3), dir = Math.random() < 0.5 ? 1 : -1; g.r = 12.6; g.th = -ARC_MAX * dir; g.dir = dir; arcPlace(g, g.r, g.th, dir, true); ctx.scene.kids.push(g); COPS.car = g; COPS.scene = ctx.scene; COPS.t = 0; try { siren(); } catch (e) {} return; }
     const g = COPS.car; COPS.t += dt; g.th += g.dir * (Math.abs(g.th) < 0.5 ? 2.5 : 9) / g.r * dt; arcPlace(g, g.r, g.th, g.dir, true); // slows down to look as it passes, then keeps going
     const on = Math.floor(COPS.t * 6) % 2; g.l1.mat = on ? g.red : g.off; g.l2.mat = on ? g.off : g.blue;
     if (g.th * g.dir > ARC_MAX) { const k = ctx.scene.kids.indexOf(g); if (k >= 0) ctx.scene.kids.splice(k, 1); COPS.car = null; }
   }
+  // ---------- cars: parked around the table outside, and yours pulls up first ----------
+  // On a parking lot everybody's car is out there (plus a couple of strangers'); on the other outside spots only a few.
+  const CARP = { scene: null, list: [], mine: null, t: 0 };
+  const CAR_SPOTS = [[0.28, 10.7], [-0.28, 10.7], [0.85, 10.7], [-0.85, 10.7], [1.45, 10.9], [-1.45, 10.9]]; // far enough apart that no two cars touch
+  function parkCar(g, th, r, dir) { arcPlace(g, r, th, dir, true); const z = g.pos[2]; if (hoodOf(cur) === 'curb' && z < -2.5 && z > -9.9) g.pos[1] = 0.42; } // on the curb maps, it's parked up on the sidewalk
+  function carsFrame(dt, ctx) {
+    const C = root.CARS; if (!C) return;
+    if (CARP.scene !== ctx.scene) {
+      CARP.scene = ctx.scene; CARP.list = []; CARP.mine = null; CARP.t = 0;
+      const kind = hoodOf(cur); if (ctx.mode !== 'game' || !ctx.cars || !['street', 'curb', 'lot'].includes(kind)) return;
+      const lot = kind === 'lot', show = lot ? [0, 1, 2, 3] : [0, 1 + Math.floor(Math.random() * 3)];
+      if (!lot && Math.random() < 0.35) { const x = 1 + Math.floor(Math.random() * 3); if (!show.includes(x)) show.push(x); }
+      const ok = CAR_SPOTS.filter(sp => !(actOf(cur) === 'bum' && Math.abs(sp[0]) > 0.6 && Math.abs(sp[0]) < 1.2)), spots = ok.slice(0, 4).sort(() => Math.random() - 0.5).concat(ok.slice(4)); // keep clear of the bum's box
+      const cfgs = show.map(i => ctx.cars.seats[i]); if (lot) cfgs.push(C.randomCar(), C.randomCar()); cfgs.length = Math.min(cfgs.length, spots.length);
+      cfgs.forEach((cfg, k) => { const g = C.build(ctx.W3, cfg), [th, r] = spots[k], dir = Math.random() < 0.5 ? 1 : -1; ctx.scene.kids.push(g); CARP.list.push(g);
+        if (k === 0) { const d = th >= 0 ? 1 : -1; CARP.mine = { g, th, r, dir: d, t: 0, th0: -ARC_MAX * d, honked: false }; parkCar(g, CARP.mine.th0, 12.4, d); } else parkCar(g, th, r, dir); });
+    }
+    CARP.t += dt;
+    const M = CARP.mine;
+    if (M && M.t < 1) { // you roll up on the street, slow down and pull in
+      M.t = Math.min(1, M.t + dt / 4.6); const k = M.t, e = 1 - Math.pow(1 - Math.min(1, k / 0.8), 2.2), th = M.th0 + (M.th - M.th0) * e, pin = Math.max(0, (k - 0.72) / 0.28), r = 12.4 + (M.r - 12.4) * (pin * pin * (3 - 2 * pin));
+      parkCar(M.g, th, r, M.dir); M.g.rot = [0, M.g.rot[1] + M.dir * Math.sin(pin * Math.PI) * 0.35, 0];
+      if (k >= 0.97 && !M.honked) { M.honked = true; try { honk(); } catch (e) {} }
+    }
+    for (const g of CARP.list) C.tick(g, CARP.t, dt);
+  }
+  function honk() { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const a = siren.ac || (siren.ac = new AC()), t = a.currentTime;
+    for (const [at, d] of [[0, 0.16], [0.24, 0.32]]) for (const f of [415, 523]) { const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(0.03, t + at + 0.02); g.gain.setValueAtTime(0.03, t + at + d - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + at + d); o.connect(g); g.connect(a.destination); o.start(t + at); o.stop(t + at + d + 0.02); } }
   function siren() { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const a = siren.ac || (siren.ac = new AC()), o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth'; g.gain.value = 0.025; o.connect(g); g.connect(a.destination); const t = a.currentTime; for (let i = 0; i < 6; i++) { o.frequency.setValueAtTime(700, t + i * 0.6); o.frequency.linearRampToValueAtTime(1300, t + i * 0.6 + 0.3); o.frequency.linearRampToValueAtTime(700, t + i * 0.6 + 0.6); } g.gain.setValueAtTime(0.025, t + 3.0); g.gain.linearRampToValueAtTime(0, t + 3.6); o.start(t); o.stop(t + 3.7); }
 
     // every place in Trap House Casino is run down: broken glass, empty forties, crushed cans, butts, baggies and stains

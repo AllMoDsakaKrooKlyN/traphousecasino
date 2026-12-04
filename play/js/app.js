@@ -46,7 +46,7 @@
   // everything in the shop costs 10x the base price (players start with $20,000)
   // game payouts: win pays well, a loss pays a little, an instant win (Boston) takes the whole pot
   const WIN_PAY = 250, LOSE_PAY = 50, TABLE_POT = 2500;
-  const PRICE_X = 10, price = (cat, v) => { if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
+  const PRICE_X = 10, price = (cat, v) => { if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; if (/^c_/.test(cat)) return window.CARS ? CARS.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
   // hood stuff (drugs, alcohol, money, jewelry, grills, piercings, watches, hood hangouts) costs $25,000 and up; simple stuff stays cheap
   const CHEAP_ITEMS = { mug: 1, soda: 1, water: 1, lemonade: 1, chips: 1, pizza: 1, wings: 1, donuts: 1, plant: 1, candle: 1, headphones: 1, speaker: 1, dice: 1, pokerchips: 1, phone: 1, trophy: 1, wineglass: 1, redcup: 1, lighter: 1 };
   const LIGHT_BUSTERS = { rock: 1, slingshot: 1, bbgun: 1 };
@@ -64,6 +64,7 @@
     : cat === 'items' && /^x:/.test(String(v)) ? ((window.ITEM_PRICES || {})[v] || 300)
     : (typeof PRICES[cat] === 'function' ? PRICES[cat](v) : (PRICES[cat] && PRICES[cat][v]) || 0);
   const owned = (cat, v) => isOwner() || !!S.vip || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); return JSON.stringify(o); }
   function isOwner() { return !!(S.acct && S.acct.owner); }
   const OWNER_COINS = 99999999; function ownerCoins() { if ((isOwner() || S.rich) && S.coins < OWNER_COINS) { S.coins = OWNER_COINS; save(); } }
   function buy(cat, v, label, done) {
@@ -118,6 +119,7 @@
   const CAMS = {
     home: { pos: [0.7, 3.05, -0.4], at: [0.7, 2.7, -4.3], fov: 36 },
     closet: { pos: [1.4, 2.95, -0.9], at: [1.4, 2.6, -4.3], fov: 40 },
+    garage: { pos: [3.6, 4.4, 12.8], at: [3.6, 1.0, 0], fov: 40 },
     table: { pos: [5.6, 9.8, 8.4], at: [5.6, 0.3, -0.4], fov: 44 },
     game: { pos: [0, 7.6, 9.2], at: [0, 1.15, -0.7], fov: 44 }
   };
@@ -139,7 +141,12 @@
     for (let i = 1; i < 4; i++) { looks[i] = ANIME.randomLook(); let nm; do { nm = ANIME.nameFor(looks[i]); } while (used.has(nm)); used.add(nm); names[i] = nm; const its = CAT.items.map(x => x[0]); aiItems[i] = [its[Math.floor(Math.random() * its.length)], Math.random() < 0.6 ? its[Math.floor(Math.random() * its.length)] : 'none']; }
   }
   newOpponents();
+  let CARINFO = null;
+  function carInfo() { if (!window.CARS) return null; const seed = s => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+    return { mine: CARS.cfgOf(S.car), seats: [0, 1, 2, 3].map(i => i === 0 ? CARS.cfgOf(S.car) : looks[i] && looks[i].car ? CARS.unpack(looks[i].car) : CARS.randomCar(seed(names[i] + i))), names: names.slice() }; }
   function rebuildScene() {
+    if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
+    CARINFO = mode === 'game' ? carInfo() : null;
     scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room });
     players = [];
     for (let i = 0; i < 4; i++) {
@@ -190,7 +197,8 @@
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now; const t = now / 1000;
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (now - w.t0) / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.res(); } }
     if (window.PARTY) PARTY.frame(dt);
-    if (window.HOOD) HOOD.frame(dt, { R, W3, scene, mode, players });
+    if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
+    else if (window.HOOD) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -299,7 +307,7 @@
     if (S.set.openSolo === false || !window.P2P || !(S.game === 'whist' || S.game === 'spades')) return false;
     if (!P2P.readyNow()) { toast('🌍 Getting your table online…', 7000); if (!(await P2P.ready(7000))) { toast('Couldn’t get online right now, so this game is just you and the computer.', 4000); return false; } toast('', 1); }
     try { if (NET.code) netLeave();
-      const r = P2P.hostNew({ pid: myPid(), name: S.set.name || 'You', look: JSON.stringify(S.look), rules: JSON.stringify(tableRules()), solo: true });
+      const r = P2P.hostNew({ pid: myPid(), name: S.set.name || 'You', look: myLookJson(), rules: JSON.stringify(tableRules()), solo: true });
       netReset(r.table.code, r.tok, 0, true, r.table); NET.p2p = true; NET.hostObj = r.H; NET.conn = null;
       const j = await netCall('start'); netTake(j.table); netBegin(); setTimeout(() => toast('🌍 Your table is in the Lobby: people can take a computer’s seat.', 3500), 1500); return true;
     } catch (e) { p2pDrop(); NET.code = ''; return false; }
@@ -318,6 +326,7 @@
   $('hCloset').onclick = () => { sfx('click'); openEditor('closet'); };
   $('hTable').onclick = () => { sfx('click'); openEditor('table'); };
   $('hDecks').onclick = () => { sfx('click'); openEditor('decks'); };
+  if ($('hGarage')) $('hGarage').onclick = () => { sfx('click'); openEditor('garage'); };
   $('hSet').onclick = () => { sfx('click'); openSettings(); };
   $('hRules').onclick = () => { sfx('click'); showRules(); };
 
@@ -325,12 +334,13 @@
   let edKind = 'closet', edTab = 'hair';
   const CLOSET_TABS = [['g', 'Boy / girl'], ['skin', 'Skin (40)'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['eyes', 'Eye color'], ['eyeStyle', 'Eye shape'], ['eyeItem', 'Eyes (500)'], ['eyeSize', 'Eye size'], ['nose', 'Nose'], ['lips', 'Lips'], ['glasses', 'Shades (96)'], ['tats', 'Face tats'], ['mouth', 'Smile'], ['face', 'Mouth & face (500)'], ['outfit', 'Outfit (500)'], ['color', 'Color'], ['color2', 'Accent'], ['hat', 'Hats (500)'], ['earrings', 'Earrings (500)'], ['earSide', 'Earring side'], ['pierce', 'Piercings (100)'], ['necklace', 'Chains (500)'], ['wrist', 'Watches & wrist (500)']];
   const TABLE_TABS = [['gad1', '🎒 Gadget 1'], ['gad2', '🎒 Gadget 2'], ['room', 'Place (50)'], ['item1', 'Left spot'], ['item2', 'Right spot'], ['felt', 'Table color'], ['extras', '🛒 Extras']].concat(window.GEAR ? GEAR.ORDER.map(k => [k, GEAR.G[k].name]) : []);
+  const GARAGE_TABS = window.CARS ? CARS.ORDER.map(k => [k, CARS.G[k].name + (k === 'c_car' ? ' (' + CARS.G[k].list.length + ')' : ' (200)')]) : [];
   function openEditor(kind) {
-    endTry(false); edKind = kind; mode = kind === 'table' ? 'table' : 'closet';
-    rebuildScene(); setCam(kind === 'table' ? 'table' : 'closet');
+    endTry(false); edKind = kind; mode = kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : 'closet';
+    rebuildScene(); setCam(kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : 'closet');
     show('edit'); paintCoins();
-    $('eTitle').textContent = { closet: 'Closet', table: 'Your table', decks: 'Card decks' }[kind];
-    const tabs = kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : [];
+    $('eTitle').textContent = { closet: 'Closet', table: 'Your table', decks: 'Card decks', garage: '🚗 Garage' }[kind];
+    const tabs = kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : [];
     if (!tabs.some(t => t[0] === edTab)) edTab = tabs.length ? tabs[0][0] : '';
     $('eTabs').style.display = tabs.length ? '' : 'none';
     $('eTabs').innerHTML = tabs.map(t => '<button class="tab' + (t[0] === edTab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
@@ -365,10 +375,14 @@
       else if (edTab === 'outfit') html = A.OUTFITS.filter(o => A.fits('outfit', o[0], L.g)).map(([v, nm]) => optHtml(L.outfit === v, !owned('outfit', v), esc(nm), price('outfit', v), 'data-v="' + v + '"')).join('');
       else if (edTab === 'color' || edTab === 'color2') html = A.OUTC.map((c, i) => optHtml(L[edTab] === i, false, sw(c), 0, 'data-v="' + i + '"')).join('');
       else if (edTab === 'hat') html = acc(A.HATS); else if (edTab === 'earrings') html = acc(A.EARRINGS); else if (edTab === 'necklace') html = acc(A.NECKLACES);
+    } else if (edKind === 'garage') {
+      const G = CARS.G[edTab], cur = CARS.cfgOf(S.car)[edTab];
+      const sw = L => edTab === 'c_car' ? '<span style="font-size:22px">' + ((L.junk || 0) > 1 ? '🚙' : L.body === 'truck' ? '🛻' : L.body === 'van' ? '🚐' : L.body === 'limo' ? '🚘' : L.body === 'super' || L.body === 'sports' ? '🏎️' : '🚗') + '</span>' : edTab === 'c_plate' ? '<span class="sw" style="background:' + L.bg + ';border:2px solid ' + L.fg + ';border-radius:4px"></span>' : L.c ? '<span class="sw" style="background:' + L.c + (edTab === 'c_rims' ? ';border-radius:50%;border:4px solid #111' : '') + '"></span>' : '';
+      html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">' + (edTab === 'c_car' ? 'Your whip. It pulls up outside before you sit down, and everybody sees it on the lot maps. Hoopties are cheap; a big body costs real money.' : esc(G.name) + ' for your car. Buy a part once and it goes on any car you own.') + ' Cars only show up outside.</p>' + G.list.map(([v, nm, p, L]) => optHtml(cur === v, !owned(edTab, v), sw(L) + esc(nm), p, 'data-v="' + v + '"')).join('');
     } else {
       if (edTab === 'item1' || edTab === 'item2') { const k = edTab === 'item1' ? 0 : 1; html = [['none', 'Nothing']].concat(CAT.items).map(([v, nm]) => optHtml(S.items[k] === v, !owned('items', v), esc(nm), price('items', v), 'data-v="' + v + '"')).join(''); }
       if (edTab === 'felt') html = CAT.felt.map(([v, nm]) => optHtml(S.felt === v, !owned('felt', v), '<span class="sw" style="background:' + v + '"></span>' + esc(nm), price('felt', v), 'data-v="' + v + '"')).join('');
-      if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => PLACES.byId(v).hood && !['curb', 'prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'curb').map(one).join('') + hd('🌌 Other places (Uno, casino games)') + CAT.room.filter(([v]) => !isH(v)).map(one).join(''); }
+      if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => PLACES.byId(v).hood && !['curb', 'prison', 'cell', 'lot'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🚗 Parking lots & car meets · everybody’s whip is parked out there') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'lot').map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => PLACES.byId(v).hood === 'curb').map(one).join('') + hd('🌌 Other places (Uno, casino games)') + CAT.room.filter(([v]) => !isH(v)).map(one).join(''); }
       if (edTab === 'extras') html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Extras: you can buy these over and over.</p>' + optHtml(false, true, '<span style="font-size:24px">🪪</span> Name Change Card' + (S.nameCards ? ' (you have ' + S.nameCards + ')' : ''), NAME_CARD_PRICE, 'data-v="namecard"');
       if (/^g_/.test(edTab) && window.GEAR) { const cur = (S.gear || {})[edTab] || GEAR.G[edTab].list[0][0];
         const prev = (L) => { const k = edTab; if (k === 'g_dice' || k === 'g_dom') return '<span class="sw" style="background:' + L.bg + ';border:2px solid ' + L.edge + ';border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:' + L.pip + ';font-weight:900">⁙</span>';
@@ -390,6 +404,7 @@
       else if (edKind === 'closet') { const num = ['skin', 'eyes', 'hairColor', 'color', 'color2', 'eyeStyle', 'mouth'].includes(edTab); S.look[edTab] = num ? +v : v; if (edTab === 'g') { S.look.hair = v === 'boy' ? 'spiky' : 'bob'; ANIME.fixLook(S.look); } }
       else if (edTab === 'gad1') S.gad[0] = v; else if (edTab === 'gad2') S.gad[1] = v;
       else if (/^g_/.test(edTab)) { S.gear = S.gear || {}; S.gear[edTab] = v; }
+      else if (/^c_/.test(edTab)) { S.car = S.car || {}; S.car[edTab] = v; }
       else if (edTab === 'item1') S.items[0] = v; else if (edTab === 'item2') S.items[1] = v; else if (edTab === 'felt') S.felt = v; else if (edTab === 'room') S.room = v;
       if (!trial) save(); rebuildScene(); paintGrid();
     };
@@ -402,11 +417,11 @@
   let TRY = null;
   function endTry(keep) {
     if (!TRY) return; const t = TRY; TRY = null; const bar = $('tryBar'); if (bar) bar.remove();
-    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
+    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad', 'car']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
   }
   function tryOn(cat, val, label, apply) {
     endTry(false);
-    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), felt: S.felt, room: S.room, deck: S.deck } };
+    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), car: JSON.stringify(S.car || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), felt: S.felt, room: S.room, deck: S.deck } };
     apply(true);
     const p = price(cat, val), bar = document.createElement('div'); bar.id = 'tryBar';
     bar.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:rgba(12,8,22,.92);border:1px solid rgba(255,211,90,.55);border-radius:14px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:94vw';
@@ -825,8 +840,8 @@
     const rules = tableRules();
     toast('Setting up your table…', 6000);
     try {
-      if (window.P2P && await P2P.ready(5000)) { const r = P2P.hostNew({ pid: myPid(), name: S.set.name || 'Host', look: JSON.stringify(S.look), rules: JSON.stringify(rules) }); netReset(r.table.code, r.tok, 0, true, r.table); NET.p2p = true; NET.hostObj = r.H; NET.conn = null; toast('', 1); lobby(); return; }
-      const j = await netCall('create', { pid: myPid(), name: S.set.name || 'Host', look: JSON.stringify(S.look), rules: JSON.stringify(rules) }); netReset(j.table.code, j.tok, 0, true, j.table); toast('', 1); lobby(); }
+      if (window.P2P && await P2P.ready(5000)) { const r = P2P.hostNew({ pid: myPid(), name: S.set.name || 'Host', look: myLookJson(), rules: JSON.stringify(rules) }); netReset(r.table.code, r.tok, 0, true, r.table); NET.p2p = true; NET.hostObj = r.H; NET.conn = null; toast('', 1); lobby(); return; }
+      const j = await netCall('create', { pid: myPid(), name: S.set.name || 'Host', look: myLookJson(), rules: JSON.stringify(rules) }); netReset(j.table.code, j.tok, 0, true, j.table); toast('', 1); lobby(); }
     catch (e) { dialog('<h3>Couldn’t start a table</h3><p>' + esc(e.message) + '</p>'); }
   }
   async function netJoin(codeIn, quiet) {
@@ -838,12 +853,12 @@
       try {
         if (H) { const tok = H.t.seats[0].tok, j = H.handle('join', { tok }); netReset(code, tok, 0, true, JSON.parse(JSON.stringify(j.table))); NET.p2p = true; NET.hostObj = H; toast('', 1); if (j.table.started) netBegin(); else lobby(); return; }
         NET.code = code; NET.p2p = true; NET.tok = (S.net && S.net.code === code && S.net.tok) || ''; NET.conn = null;
-        const j = await netCall('join', { code, pid: myPid(), name: S.set.name || 'Player', look: JSON.stringify(S.look) }); netReset(code, j.tok, j.table.me, j.table.me === 0, j.table); NET.p2p = true; NET.lastOk = Date.now(); toast('', 1);
+        const j = await netCall('join', { code, pid: myPid(), name: S.set.name || 'Player', look: myLookJson() }); netReset(code, j.tok, j.table.me, j.table.me === 0, j.table); NET.p2p = true; NET.lastOk = Date.now(); toast('', 1);
         if (j.table.started) netBegin(); else lobby(); return true;
       } catch (e) { p2pDrop(); NET.code = ''; if (!quiet) dialog('<h3>Couldn’t join</h3><p>' + esc(e.message) + '</p>'); }
       return false;
     }
-    try { p2pDrop(); NET.code = ''; NET.tok = (S.net && S.net.code === code && S.net.tok) || ''; const j = await netCall('join', { code, pid: myPid(), name: S.set.name || 'Player', look: JSON.stringify(S.look), tok: NET.tok }); netReset(code, j.tok, j.table.me, j.table.me === 0, j.table); toast('', 1);
+    try { p2pDrop(); NET.code = ''; NET.tok = (S.net && S.net.code === code && S.net.tok) || ''; const j = await netCall('join', { code, pid: myPid(), name: S.set.name || 'Player', look: myLookJson(), tok: NET.tok }); netReset(code, j.tok, j.table.me, j.table.me === 0, j.table); toast('', 1);
       if (j.table.started) netBegin(); else lobby(); }
     catch (e) { dialog('<h3>Couldn’t join</h3><p>' + esc(e.message) + '</p>'); }
   }
@@ -1463,5 +1478,5 @@
   if (window.MAYA && S.set.quality !== 'low') setTimeout(() => MAYA.whenReady(() => { try { upgradePlayers(); } catch (e) { console.log('model', e); } }), 0);
   try { init3D(); } catch (e) { $('err3d').style.display = 'flex'; $('err3d').innerHTML = '<div><h2>3D isn’t available</h2><p class="sub">' + esc(e.message) + '</p></div>'; }
   setTimeout(() => { $('loading').style.display = 'none'; goHome(); paintHomeGame(); paintAcct(); }, 400);
-  window.__BW = { publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
+  window.__BW = { openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
 })();

@@ -186,6 +186,8 @@
     concrete: (x, w, h) => { x.fillStyle = '#7b7d80'; x.fillRect(0, 0, w, h); const r = R(9); for (let i = 0; i < 4000; i++) { x.fillStyle = 'rgba(0,0,0,' + r() * 0.08 + ')'; x.fillRect(r() * w, r() * h, 2, 2); } x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < w; i += 96) { x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); } for (let i = 0; i < 12; i++) { x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.arc(r() * w, r() * h, 3 + r() * 4, 0, 7); x.fill(); } }, // old gum spots
     linoleum: (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.fillStyle = (i + j) % 2 ? '#cfc6b0' : '#4a3f35'; x.fillRect(i * 32, j * 32, 32, 32); } const r = R(5); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,40,20,' + (0.1 + r() * 0.2) + ')'; x.beginPath(); x.ellipse(r() * w, r() * h, 10 + r() * 40, 6 + r() * 20, r() * 3, 0, 7); x.fill(); } x.fillStyle = '#3a3026'; x.fillRect(w * 0.6, h * 0.3, 60, 40); },
     carpet: (x, w, h) => { x.fillStyle = '#6b5a45'; x.fillRect(0, 0, w, h); const r = R(7); for (let i = 0; i < 9000; i++) { x.fillStyle = 'rgba(' + (r() < 0.5 ? '0,0,0' : '255,255,255') + ',' + r() * 0.06 + ')'; x.fillRect(r() * w, r() * h, 1, 2); } for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(40,25,10,.3)'; x.beginPath(); x.ellipse(r() * w, r() * h, 14 + r() * 30, 10 + r() * 16, 0, 0, 7); x.fill(); } },
+    lot: (x, w, h) => { x.fillStyle = '#2e2f33'; x.fillRect(0, 0, w, h); const r = R(17); for (let i = 0; i < 7000; i++) { x.fillStyle = 'rgba(255,255,255,' + r() * 0.05 + ')'; x.fillRect(r() * w, r() * h, 2, 2); } for (let i = 0; i < 18; i++) { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(r() * w, r() * h, 12 + r() * 36, 8 + r() * 18, r() * 3, 0, 7); x.fill(); }
+      x.fillStyle = 'rgba(240,240,235,.75)'; for (let i = 0; i < w; i += 64) { x.fillRect(i, 0, 5, h * 0.22); x.fillRect(i, h * 0.78, 5, h * 0.22); } x.fillStyle = 'rgba(255,214,0,.6)'; for (let i = 0; i < 6; i++) x.fillRect(r() * w, h * 0.3 + r() * h * 0.4, 30, 8); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 2; for (let i = 0; i < 10; i++) { x.beginPath(); let px = r() * w, py = r() * h; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 50; py += (r() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); } },
     yard: (x, w, h) => { x.fillStyle = '#5a4a32'; x.fillRect(0, 0, w, h); const r = R(13); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,110,40,' + (0.3 + r() * 0.4) + ')'; x.beginPath(); x.ellipse(r() * w, r() * h, 20 + r() * 50, 12 + r() * 30, 0, 0, 7); x.fill(); } }
   };
   const oldFloor = PL.floorPaint; PL.floorPaint = id => { const p = PL.byId(id); return p.hood && FL[p.floor] ? (x, w, h) => FL[p.floor](x, w, h) : oldFloor(id); };
@@ -240,6 +242,15 @@
     ['p_angola', 'State pen day room (Angola)', 1800, 'prison', 'jail', dayroom({ wall: '#d6cfb8', steel: '#8a6d4b', pod: 'A', booth: true, rail: '#1f2937', mural: 'ANGOLA', muralCol: '#7f1d1d' })],
     ['p_fed', 'Federal pen day room', 2000, 'prison', 'jail', dayroom({ wall: '#c3cbd6', steel: '#475569', pod: 'F', rail: '#e5b800', mural: 'U.S.P.', muralCol: '#1e3a8a' })],
     ['p_cell', 'In the cell (bunks & the toilet)', 1500, 'cell', 'cellfloor', cellwall({ wall: '#b9b3a2', cell: 'C-14', scratch: 'FREE ME' })],
+    // parking lots & car meets: everybody's car is parked around the table
+    ['l_meet', 'Car meet in the supercenter lot (Atlanta)', 1200, 'lot', 'lot', street({ style: 'bungalow', store: 'SUPERCENTER', cars: 6, sky: '#140a28', sky2: '#7a2a5a' })],
+    ['l_gas', 'Gas station at 2 AM (Houston)', 1000, 'lot', 'lot', street({ style: 'other', store: 'GAS · LOTTO · BEER', cars: 3 })],
+    ['l_wash', 'Hand car wash (Memphis)', 1000, 'lot', 'lot', street({ style: 'bungalow', store: 'HAND CAR WASH $10', cars: 4 })],
+    ['l_rims', 'Rim shop lot (Miami)', 1300, 'lot', 'lot', street({ style: 'bungalow', store: 'RIMS & TIRES', cars: 5, sky2: '#c04a7a' })],
+    ['l_chicken', 'Chicken spot parking lot (Detroit)', 900, 'lot', 'lot', street({ style: 'other', store: 'CHICKEN & FISH', cars: 3 })],
+    ['l_liquor', 'Liquor store lot (Oakland)', 900, 'lot', 'lot', street({ style: 'bungalow', store: 'LIQUOR & DELI', cars: 4 })],
+    ['l_slab', 'Slab parade lot (Houston Southside)', 1500, 'lot', 'lot', street({ style: 'shotgun', store: 'SWANGIN & BANGIN', cars: 6, sky2: '#5a2a7a' })],
+    ['l_park', 'Projects parking lot (Chicago)', 900, 'lot', 'lot', street({ style: 'projects', fence: true, cars: 4 })],
     // the curb (dice)
     ['c_bk', 'Curb by the bodega (Brooklyn)', 0, 'curb', 'asphalt', street({ style: 'brownstone', store: 'BODEGA 24HR', cars: 4 })],
     ['c_sc', 'Curb by the liquor store (South Central)', 900, 'curb', 'asphalt', street({ style: 'bungalow', store: 'LIQUOR', sky2: '#7a3050' })],
