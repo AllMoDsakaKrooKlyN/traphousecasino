@@ -1,0 +1,447 @@
+/* Bid Whist online tables.
+   A tiny free relay: it keeps each table's list of moves for 6 hours so the phones at the table
+   can follow the same game. Every phone runs the game itself.
+   Optional Google sign-in saves a player's coins and things (their email + saved progress) in the owner's Drive. */
+const TTL_ = 21600, AWAY_MS_ = 90000;
+const AI_NAMES_ = ['Big Mike', 'Aunt Pat', 'Uncle Ray', 'Keisha', 'Jerome', 'Tasha', 'Cedric', 'Brianna', 'Marcus', 'Dee Dee', 'Pops', 'Lil Tony'];
+
+function doGet(e) { const p = (e && e.parameter) || {}; if (p.get === 'app') return appPage_(p); if (p.get === 'appver') { let a = {}; try { a = appApk_(); } catch (x) {} const m = String(a.file || '').match(/(\d+)\.apk$/i); return ContentService.createTextOutput(JSON.stringify({ ok: true, id: a.id || '', file: a.file || '', n: m ? +m[1] : 0, url: a.id ? 'https://drive.google.com/uc?export=download&id=' + a.id : '' })).setMimeType(ContentService.MimeType.JSON); } if (p.get === 'paid') return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:system-ui;text-align:center;padding:40px"><h2>Thanks!</h2><p>Go back to Bid Whist. Your coins show up as soon as the payment clears.</p></div>').setTitle('Bid Whist'); return out_(handle_(p)); }
+function doPost(e) { let p = {}; try { p = JSON.parse(e.postData.contents); } catch (x) {} return out_(handle_(p)); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function load_(c) { const s = CacheService.getScriptCache().get('bw_' + c); return s ? JSON.parse(s) : null; }
+function put_(t) { CacheService.getScriptCache().put('bw_' + t.code, JSON.stringify(t), TTL_); }
+function lock_(fn) { const l = LockService.getScriptLock(); l.waitLock(10000); try { return fn(); } finally { l.releaseLock(); } }
+function tok_() { return Utilities.getUuid().replace(/-/g, ''); }
+function newCode_() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+function seatOf_(t, tok) { tok = String(tok || ''); if (!tok) return -1; for (let i = 0; i < 4; i++) if (t.seats[i] && t.seats[i].tok === tok) return i; return -1; }
+function clean_(s, n) { return String(s || '').replace(/[<>]/g, '').trim().slice(0, n); }
+function look_(p) { if (!p.look) return null; try { const s = typeof p.look === 'string' ? p.look : JSON.stringify(p.look); return s.length <= 1500 ? JSON.parse(s) : null; } catch (e) { return null; } }
+
+function view_(t, me, since, chatSince) {
+  const now = Date.now();
+  return { code: t.code, started: t.started, ended: !!t.ended, seed: t.seed, rules: t.rules, me: me,
+    seats: t.seats.map(function (s) { return s ? { name: s.name, look: s.look || null, ai: !!s.ai, pid: s.pid || '', away: !s.ai && now - s.seen > AWAY_MS_, ago: s.ai ? 0 : now - s.seen } : null; }),
+    n: t.log.length, log: t.log.slice(Math.max(0, +since || 0)), chat: t.chat.filter(function (m) { return m.i >= (+chatSince || 0); }), ci: t.ci };
+}
+
+function handle_(p) {
+  try {
+    const op = String(p.op || '');
+    if (op === 'ping') return { ok: true };
+    if (op === 'gtake') return gTake_(p);
+    if (op === 'pload') { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; return { ok: true, email: pr.email, data: pr.data, owner: isOwner_(pr.email) }; }
+    if (op === 'mkcode') return mkCode_(p);
+    if (op === 'codes') return listCodes_(p);
+    if (op === 'redeem') return redeem_(p);
+    if (op === 'sig') return sig_(p);
+    if (op === 'payCfg') return payPublic_();
+    if (op === 'payAdmin') return payAdmin_(p);
+    if (op === 'paySave') return paySave_(p);
+    if (op === 'payStart') return payStart_(p);
+    if (op === 'payCheck') return payCheck_(p);
+    if (op === 'payManual') return payManual_(p);
+    if (op === 'payInbox') return payInbox_(p);
+    if (op === 'payDecide') return payDecide_(p);
+    if (op === 'psave') { const s = String(p.data || ''); if (s.length > 45000) return { ok: false, error: 'Too much to save.' }; return lock_(function () { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; pr.sh.getRange(pr.row, 3, 1, 2).setValues([[s, new Date()]]); return { ok: true }; }); }
+    if (op === 'hi') return friendHi_(p);
+    if (op === 'srvList') return srvList_();
+    if (op === 'srvSet') return srvSet_(p);
+    if (op === 'srvClaim') return srvClaim_(p);
+    if (op === 'srvStat') return srvStat_();
+    if (op === 'fstat') return friendStat_(p);
+    if (op === 'finv') return friendInv_(p);
+    if (op === 'fgift') return friendGift_(p);
+    if (op === 'create') return lock_(function () {
+      let c; do { c = newCode_(); } while (load_(c));
+      let rules = {}; try { rules = typeof p.rules === 'string' ? JSON.parse(p.rules) : (p.rules || {}); } catch (e) {}
+      const t = { code: c, at: Date.now(), started: false, seed: 0, rules: rules, log: [], chat: [], ci: 0,
+        seats: [{ name: clean_(p.name, 14) || 'Host', look: look_(p), tok: tok_(), seen: Date.now(), pid: pid_(p.pid) }, null, null, null] };
+      put_(t); return { ok: true, tok: t.seats[0].tok, table: view_(t, 0, 0, 0) };
+    });
+    const code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!code) return { ok: false, error: 'Type the table code.' };
+    return lock_(function () {
+      const t = load_(code); if (!t) return { ok: false, error: 'No table with the code ' + code + '. Check the code, or ask for a new one.' };
+      let me = seatOf_(t, p.tok);
+      if (op === 'join') {
+        if (me >= 0) { t.seats[me].seen = Date.now(); put_(t); return { ok: true, tok: t.seats[me].tok, table: view_(t, me, 0, 0) }; }
+        if (t.ended) return { ok: false, error: 'That game is over.' };
+        if (t.started) return { ok: false, error: 'That game already started. Ask the host to start a new table.' };
+        const want = +p.seat, order = [want, 2, 1, 3].filter(function (s) { return s >= 1 && s <= 3; });
+        const s = order.filter(function (i) { return !t.seats[i]; })[0]; if (s === undefined) return { ok: false, error: 'That table is full.' };
+        t.seats[s] = { name: clean_(p.name, 14) || 'Player', look: look_(p), tok: tok_(), seen: Date.now(), pid: pid_(p.pid) };
+        put_(t); return { ok: true, tok: t.seats[s].tok, table: view_(t, s, 0, 0) };
+      }
+      if (me < 0) return { ok: false, error: 'You’re not at this table.' };
+      t.seats[me].seen = Date.now();
+      if (op === 'get') { put_(t); return { ok: true, table: view_(t, me, p.since, p.chatSince) }; }
+      if (op === 'seat') { // host moves a player to another empty seat before the game starts
+        if (me !== 0 || t.started) return { ok: false, error: 'Only the host can move seats before the game.' };
+        const from = +p.from, to = +p.to; if (!(from >= 1 && from <= 3 && to >= 1 && to <= 3) || !t.seats[from] || t.seats[to]) return { ok: false, error: 'Pick an empty seat.' };
+        t.seats[to] = t.seats[from]; t.seats[from] = null; put_(t); return { ok: true, table: view_(t, me, 0, 0) };
+      }
+      if (op === 'start') {
+        if (me !== 0) return { ok: false, error: 'Only the host can start.' };
+        if (!t.started) {
+          t.started = true; t.seed = Math.floor(Math.random() * 2147483646) + 1;
+          const used = t.seats.filter(Boolean).map(function (s) { return s.name; }), pool = AI_NAMES_.filter(function (n) { return used.indexOf(n) < 0; });
+          for (let i = 1; i < 4; i++) if (!t.seats[i]) t.seats[i] = { name: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], ai: true, tok: tok_(), seen: Date.now() };
+        }
+        put_(t); return { ok: true, table: view_(t, me, 0, 0) };
+      }
+      if (op === 'act') {
+        if (!t.started || t.ended) return { ok: false, error: 'The game isn’t running.' };
+        let a = p.a; try { if (typeof a === 'string') a = JSON.parse(a); } catch (e) { a = null; }
+        if (!a || typeof a !== 'object' || JSON.stringify(a).length > 600) return { ok: false, error: 'Bad move.' };
+        const n = +p.n; if (n !== t.log.length) { put_(t); return { ok: false, stale: true, table: view_(t, me, n, 1e9) }; }
+        const s = +a.s; if (!(s >= 0 && s < 4)) return { ok: false, error: 'Bad seat.' };
+        const kind = String(a.t || '');
+        if (kind === 'ai') { if (me !== 0) return { ok: false, error: 'Only the host can do that.' }; t.seats[s].ai = true; }
+        else if (kind === 'human') { if (s !== me) return { ok: false, error: 'That’s not your seat.' }; t.seats[s].ai = false; }
+        else if (s !== me && !(me === 0 && t.seats[s].ai)) return { ok: false, error: 'It’s not your seat.' };
+        a.i = n; t.log.push(a); put_(t); return { ok: true, n: t.log.length };
+      }
+      if (op === 'chat') {
+        const text = clean_(p.text, 200); if (!text) return { ok: false, error: 'Type a message.' };
+        t.chat.push({ i: t.ci++, s: me, name: t.seats[me].name, text: text, at: Date.now() }); t.chat = t.chat.slice(-40);
+        put_(t); return { ok: true, table: view_(t, me, 1e9, p.chatSince) };
+      }
+      if (op === 'end') { if (me === 0) t.ended = true; put_(t); return { ok: true }; }
+      if (op === 'leave') {
+        if (!t.started) { if (me === 0) t.ended = true; else t.seats[me] = null; }
+        else t.seats[me].seen = 0;
+        put_(t); return { ok: true };
+      }
+      return { ok: false, error: 'Unknown request.' };
+    });
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+
+/* ---------- Google sign-in: keep a player's coins and things on any phone ----------
+   The Google part runs on the developer's Findrova sign-in relay, which only hands back the person's confirmed email.
+   Saved progress lives in one sheet ("Bid Whist players") in this script owner's Google Drive. */
+const RELAY_ = 'https://script.google.com/macros/s/AKfycbxlyAqB-oaa_smm6arYZm3LGl31tfnIRVx_ujgwhjTfMV97Lniij5p-vQLf37UK6toH/exec';
+function book_() {
+  const props = PropertiesService.getScriptProperties(); let id = props.getProperty('PLAYERS_SHEET'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) { ss = SpreadsheetApp.create('Bid Whist players'); ss.getSheets()[0].getRange(1, 1, 1, 5).setValues([['Email', 'Sign-in key', 'Saved progress', 'Saved at', 'Joined']]); props.setProperty('PLAYERS_SHEET', ss.getId()); }
+  return ss.getSheets()[0];
+}
+function prof_(tok) {
+  tok = String(tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return null;
+  const sh = book_(), n = sh.getLastRow(); if (n < 2) return null;
+  const v = sh.getRange(2, 1, n - 1, 3).getValues();
+  for (let i = 0; i < v.length; i++) if (v[i][1] === tok) { let data = null; try { data = v[i][2] ? JSON.parse(v[i][2]) : null; } catch (e) {} return { sh: sh, row: i + 2, email: v[i][0], data: data }; }
+  return null;
+}
+function gTake_(p) {
+  const n = String(p.n || ''); if (!/^[a-f0-9]{32}$/.test(n)) return { ok: false, error: 'Bad sign-in request.' };
+  let got = null; try { const r = UrlFetchApp.fetch(RELAY_ + '?sso=take&n=' + n, { muteHttpExceptions: true, followRedirects: true }); const j = JSON.parse(r.getContentText()); got = j && j.email ? j : null; } catch (e) {}
+  if (!got) return { ok: true, waiting: true };
+  const email = String(got.email).toLowerCase();
+  return lock_(function () {
+    const sh = book_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(2, 1, last - 1, 3).getValues() : [];
+    for (let i = 0; i < v.length; i++) if (String(v[i][0]).toLowerCase() === email) { let data = null; try { data = v[i][2] ? JSON.parse(v[i][2]) : null; } catch (e) {} return { ok: true, email: email, tok: v[i][1], data: data, owner: isOwner_(email) }; }
+    const tok = tok_(); sh.appendRow([email, tok, '', '', new Date()]); return { ok: true, email: email, tok: tok, data: null, owner: isOwner_(email) };
+  });
+}
+
+/* ---------- The game's QR code / invite link ----------
+   One link for everyone: Android phones get the newest Bid Whist app stored with this server
+   (Google Drive > "Bid Whist app"; a new BidWhist….apk anywhere in this Drive is copied in), and a table code
+   in the link opens that table in the app. Other phones see how to get it. */
+function appFolder_() { const it = DriveApp.getRootFolder().getFoldersByName('Bid Whist app'); return it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder('Bid Whist app'); }
+function appApk_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('APP_APK'); if (hit) return JSON.parse(hit);
+  const dir = appFolder_(), dirId = dir.getId(), props = PropertiesService.getScriptProperties();
+  try { let done = []; try { done = JSON.parse(props.getProperty('APP_COPIED') || '[]'); } catch (e) {}
+    const fresh = [], found = DriveApp.searchFiles("title contains 'BidWhist' and trashed = false");
+    while (found.hasNext()) { const f = found.next(); if (/\.apk$/i.test(f.getName()) && done.indexOf(f.getId()) < 0) fresh.push(f); }
+    fresh.sort(function (x, y) { return x.getDateCreated() - y.getDateCreated(); });
+    fresh.forEach(function (f) { let inDir = false; const ps = f.getParents(); while (ps.hasNext()) if (ps.next().getId() === dirId) inDir = true; if (!inDir) { try { f.makeCopy(f.getName(), dir); } catch (e) {} } done.push(f.getId()); });
+    props.setProperty('APP_COPIED', JSON.stringify(done.slice(-200)));
+  } catch (e) {}
+  const all = [], it = dir.getFiles(); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && /\.apk$/i.test(f.getName())) all.push(f); }
+  all.sort(function (x, y) { return y.getDateCreated() - x.getDateCreated(); });
+  let out = { id: '' };
+  if (all.length) { const f = all[0]; out = { id: f.getId(), file: f.getName(), created: f.getDateCreated().getTime() };
+    try { if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+    all.slice(1).forEach(function (o) { try { o.setTrashed(true); } catch (e) {} }); }
+  cache.put('APP_APK', JSON.stringify(out), 120); return out;
+}
+function appPage_(p) {
+  let a = {}; try { a = appApk_(); } catch (e) {}
+  const dl = a.id ? 'https://drive.google.com/uc?export=download&id=' + a.id : '', code = String(p.join || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const h = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const open = code ? 'intent://join/' + code + '#Intent;scheme=bidwhist;package=com.allmods.bidwhist;' + (dl ? 'S.browser_fallback_url=' + encodeURIComponent(dl) + ';' : '') + 'end' : '';
+  const html = '<!doctype html><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:28px 18px;background:#140d22;color:#f4efff}' +
+    'p{color:#cbbfe6;max-width:360px;margin:8px auto}a.b{display:block;margin:14px auto;max-width:330px;padding:16px;border-radius:14px;color:#1b1030;text-decoration:none;font-weight:800;font-size:18px;background:#ffd35a}a.g{background:#7ee0a1}small{color:#9d8fc0}</style>' +
+    '<h2>🎲 Trap House Casino</h2>' + (code ? '<p>You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + h(code) + '</b></p>' : '') +
+    '<div id="an">' + (open ? '<a class="b g" target="_top" href="' + h(open) + '">Open the table in Trap House Casino</a>' : '') +
+    (dl ? '<a class="b" target="_top" href="' + h(dl) + '">Download Trap House Casino for Android</a><p><small>After it downloads, open the file and tap <b>Install</b>. The first time, Android asks you to allow installs from your browser.' + (code ? ' Then open the app, tap <b>Play with friends</b> and type the code <b>' + h(code) + '</b>.' : '') + '</small></p>' : '<p>The app isn’t uploaded yet. Ask the person who sent this.</p>') + '</div>' +
+    '<div id="other" style="display:none"><p>Trap House Casino is an Android app. Open this link on an Android phone to get it.</p></div>' +
+    '<script>if(!/android/i.test(navigator.userAgent)){document.getElementById("other").style.display="block";}<\/script>';
+  return HtmlService.createHtmlOutput(html).setTitle('Trap House Casino').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+// Run once from the editor so Google asks for everything the server needs (sign-in, the players sheet, the app folder).
+function setUpEverything() { book_(); UrlFetchApp.fetch(RELAY_ + '?sso=list', { muteHttpExceptions: true }); appFolder_(); try { GmailApp.search('from:@cash.app', 0, 1); mailTrigger_(); } catch (e) { Logger.log('Gmail check not set up: ' + e); } }
+
+/* ---------- The owner: whoever owns this server gets everything ----------
+   No email is written down anywhere: the person who signs in with the same Google account
+   that runs this script is the owner (unlimited coins, everything unlocked, the code maker). */
+function ownerEmail_() { const C = CacheService.getScriptCache(); let me = C.get('OWNER_ID') || ''; if (!me) { try { me = String(Session.getEffectiveUser().getEmail() || ''); } catch (e) {} if (!me) { try { me = String(DriveApp.getRootFolder().getOwner().getEmail() || ''); } catch (e) {} } if (me) C.put('OWNER_ID', me.toLowerCase(), 21600); } return me.toLowerCase(); }
+function isOwner_(email) { const me = ownerEmail_(); return !!me && me === String(email || '').toLowerCase(); }
+
+/* ---------- Gift codes: the owner makes short codes, players type them in to get coins or things ---------- */
+function codeSheet_() {
+  const ss = book_().getParent(); let sh = ss.getSheetByName('Codes');
+  if (!sh) { sh = ss.insertSheet('Codes', ss.getNumSheets()); sh.getRange(1, 1, 1, 6).setValues([['Code', 'Gives', 'Uses left', 'Made', 'Note', 'Used by']]); }
+  return sh;
+}
+function ownerOk_(tok) { const pr = prof_(tok); return pr && isOwner_(pr.email) ? pr : null; }
+function mkCode_(p) {
+  if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can make codes.' };
+  const reward = String(p.reward || ''); if (!/^[a-zA-Z0-9:#_.\-]{1,80}$/.test(reward)) return { ok: false, error: 'Pick what the code gives.' };
+  const uses = Math.max(1, Math.min(1000, Math.floor(+p.uses || 1))), note = clean_(p.note, 60);
+  return lock_(function () {
+    const sh = codeSheet_(), last = sh.getLastRow(), have = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
+    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c;
+    do { c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; } while (have.indexOf(c) >= 0);
+    sh.appendRow([c, reward, uses, new Date(), note, '']); return { ok: true, code: c, reward: reward, uses: uses };
+  });
+}
+function listCodes_(p) {
+  if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can see codes.' };
+  const sh = codeSheet_(), last = sh.getLastRow(); if (last < 2) return { ok: true, codes: [] };
+  const v = sh.getRange(Math.max(2, last - 39), 1, Math.min(40, last - 1), 5).getValues();
+  return { ok: true, codes: v.reverse().map(function (r) { return { code: r[0], reward: r[1], uses: r[2], note: r[4] }; }) };
+}
+function redeem_(p) {
+  const code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), who = String(p.who || '').slice(0, 40);
+  if (code.length < 4 || !who) return { ok: false, error: 'Type the code.' };
+  return lock_(function () {
+    const sh = codeSheet_(), last = sh.getLastRow(); if (last < 2) return { ok: false, error: 'That code doesn’t work.' };
+    const v = sh.getRange(2, 1, last - 1, 6).getValues();
+    for (let i = 0; i < v.length; i++) if (v[i][0] === code) {
+      const used = String(v[i][5] || '').split(',').filter(String);
+      if (used.indexOf(who) >= 0) return { ok: false, error: 'You already used this code.' };
+      if (+v[i][2] <= 0) return { ok: false, error: 'That code is all used up.' };
+      used.push(who); sh.getRange(i + 2, 3).setValue(+v[i][2] - 1); sh.getRange(i + 2, 6).setValue(used.join(',').slice(-45000));
+      return { ok: true, reward: v[i][1] };
+    }
+    return { ok: false, error: 'That code doesn’t work.' };
+  });
+}
+
+/* ---------- Voice & video chat: phones at a table find each other through here, then talk directly ---------- */
+function sig_(p) {
+  const c = String(p.code || '').toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) return { ok: false, error: 'No table.' };
+  const t = load_(c); if (!t) return { ok: false, error: 'That table is gone.' };
+  const me = seatOf_(t, p.tok); if (me < 0) return { ok: false, error: 'Not at this table.' };
+  const C = CacheService.getScriptCache(), key = function (s) { return 'bwsig_' + c + '_' + s; };
+  return lock_(function () {
+    if (p.to !== undefined && p.data) {
+      const to = +p.to; if (!(to >= 0 && to < 4) || to === me) return { ok: false, error: 'Bad seat.' };
+      const d = String(p.data); if (d.length > 20000) return { ok: false, error: 'Too big.' };
+      let q = []; try { q = JSON.parse(C.get(key(to)) || '[]'); } catch (e) {}
+      q.push({ f: me, d: d }); while (JSON.stringify(q).length > 90000) q.shift();
+      C.put(key(to), JSON.stringify(q), 600);
+    }
+    let mine = []; try { mine = JSON.parse(C.get(key(me)) || '[]'); } catch (e) {}
+    if (mine.length) C.remove(key(me));
+    return { ok: true, me: me, msgs: mine };
+  });
+}
+
+/* ---------- Selling coins with the owner's own payment accounts ----------
+   The owner fills in their payment methods in Developer settings (in the game). Only methods that have something
+   filled in are offered to players. Stripe and PayPal are checked automatically through their own APIs: coins are
+   given only when Stripe/PayPal says the money was paid. Every other method (Cash App, Venmo, Zelle…) is a
+   person-to-person payment the game can't see, so the owner gets a notice and approves it with one tap.
+   Secret keys live only in this script's private properties: they're never sent to phones or written in code. */
+const PAY_METHODS_ = [
+  ['stripe', 'Card, Apple Pay or Google Pay (Stripe)', 'auto'], ['paypal', 'PayPal (checkout)', 'auto'],
+  ['cashapp', 'Cash App', 'manual', 'email'], ['venmo', 'Venmo', 'manual', 'email'], ['zelle', 'Zelle', 'manual'], ['paypalme', 'PayPal.me', 'manual', 'email'],
+  ['applecash', 'Apple Cash', 'manual'], ['chime', 'Chime', 'manual'], ['square', 'Square payment link', 'manual'], ['stripelink', 'Stripe payment link', 'manual'],
+  ['kofi', 'Ko-fi', 'manual'], ['bmc', 'Buy Me a Coffee', 'manual'], ['patreon', 'Patreon', 'manual'], ['gofundme', 'Other link', 'manual'],
+  ['btc', 'Bitcoin', 'manual'], ['eth', 'Ethereum', 'manual'], ['usdt', 'USDT', 'manual'], ['ltc', 'Litecoin', 'manual'], ['sol', 'Solana', 'manual'], ['doge', 'Dogecoin', 'manual']
+];
+const PAY_SECRETS_ = ['stripeSecret', 'paypalSecret'];
+const PACKS_DEFAULT_ = [{ usd: 1, coins: 25000 }, { usd: 2.99, coins: 80000 }, { usd: 4.99, coins: 150000 }, { usd: 9.99, coins: 350000 }, { usd: 29.99, coins: 1200000 }, { usd: 49.99, coins: 2200000 }, { usd: 99, coins: 5000000 }];
+function payCfg_() { let c = {}; try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('PAY_CFG') || '{}'); } catch (e) {} c.packs = Array.isArray(c.packs) && c.packs.length ? c.packs : PACKS_DEFAULT_; c.m = c.m || {}; return c; }
+function paySecret_(k) { return PropertiesService.getScriptProperties().getProperty('PAY_' + k) || ''; }
+function payPublic_() {
+  const c = payCfg_(), out = [];
+  PAY_METHODS_.forEach(function (m) {
+    if (m[0] === 'stripe' && paySecret_('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto' });
+    else if (m[0] === 'paypal' && paySecret_('paypalSecret') && c.m.paypalId) out.push({ id: 'paypal', label: m[1], kind: 'auto' });
+    else if (m[2] === 'manual' && (m[3] === 'email' || !c.m.manualOff) && c.m[m[0]]) out.push({ id: m[0], label: m[1], kind: 'manual', value: String(c.m[m[0]]) });
+  });
+  return { ok: true, methods: out, packs: c.packs };
+}
+function paySave_(p) {
+  if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can change payments.' };
+  const c = payCfg_(); let m = p.methods; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { m = {}; } }
+  m = m || {}; const props = PropertiesService.getScriptProperties();
+  PAY_METHODS_.forEach(function (x) { if (x[2] === 'manual' && m[x[0]] !== undefined) c.m[x[0]] = clean_(m[x[0]], 200); });
+  if (m.paypalId !== undefined) c.m.paypalId = clean_(m.paypalId, 120); if (m.paypalLive !== undefined) c.m.paypalLive = !!m.paypalLive; if (m.manualOff !== undefined) c.m.manualOff = !!m.manualOff;
+  PAY_SECRETS_.forEach(function (k) { if (m[k] === '__clear__') props.deleteProperty('PAY_' + k); else if (m[k]) props.setProperty('PAY_' + k, String(m[k]).trim().slice(0, 300)); });
+  let packs = p.packs; if (typeof packs === 'string') { try { packs = JSON.parse(packs); } catch (e) { packs = null; } }
+  if (Array.isArray(packs)) c.packs = packs.slice(0, 12).map(function (x) { return { usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), coins: Math.max(1, Math.floor(+x.coins)) }; });
+  props.setProperty('PAY_CFG', JSON.stringify(c));
+  return { ok: true, saved: true, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, cfg: c };
+}
+// Money made from coin packs: every order whose money came in (paid, or paid and delivered)
+function payStats_() {
+  const sh = orderSheet_(), last = sh.getLastRow(), out = { total: 0, month: 0, today: 0, orders: 0, byMethod: {} }; if (last < 2) return out;
+  const v = sh.getRange(2, 1, last - 1, 9).getValues(), now = new Date(), tz = Session.getScriptTimeZone(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), mon = day.slice(0, 7);
+  v.forEach(function (r) { if (r[6] !== 'paid' && r[6] !== 'delivered') return; const usd = +r[3] || 0, d = r[8] instanceof Date ? Utilities.formatDate(r[8], tz, 'yyyy-MM-dd') : '';
+    out.total += usd; out.orders++; if (d.slice(0, 7) === mon) out.month += usd; if (d === day) out.today += usd; out.byMethod[r[5]] = Math.round(((out.byMethod[r[5]] || 0) + usd) * 100) / 100; });
+  out.total = Math.round(out.total * 100) / 100; out.month = Math.round(out.month * 100) / 100; out.today = Math.round(out.today * 100) / 100; return out;
+}
+function payAdmin_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const c = payCfg_(); return { ok: true, stats: payStats_(), cfg: c, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, methods: PAY_METHODS_ }; }
+function orderSheet_() { const ss = book_().getParent(); let sh = ss.getSheetByName('Coin orders'); if (!sh) { sh = ss.insertSheet('Coin orders', ss.getNumSheets()); sh.getRange(1, 1, 1, 11).setValues([['Order', 'Player', 'Name', 'USD', 'Coins', 'Method', 'Status', 'Their note', 'Made', 'Payment ID', 'Seen by owner']]); } return sh; }
+function orderFind_(id) { const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return null; const v = sh.getRange(2, 1, last - 1, 11).getValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) return { sh: sh, row: i + 2, v: v[i] }; return null; }
+function payUrl_() { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } }
+function payStart_(p) {
+  const who = String(p.who || '').slice(0, 40), c = payCfg_(), pack = c.packs[+p.pack], method = String(p.method || '');
+  if (!who || !pack) return { ok: false, error: 'Pick a coin pack.' };
+  const pub = payPublic_().methods.filter(function (m) { return m.id === method; })[0]; if (!pub) return { ok: false, error: 'That way to pay isn’t set up.' };
+  const id = 'BW' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+  let url = '', ext = '';
+  const back = payUrl_() + '?get=paid&o=' + id;
+  if (method === 'stripe') {
+    const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('stripeSecret') },
+      payload: { 'mode': 'payment', 'success_url': back, 'cancel_url': back, 'client_reference_id': id, 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(Math.round(pack.usd * 100)), 'line_items[0][price_data][product_data][name]': pack.coins.toLocaleString() + ' Bid Whist coins' } });
+    const j = JSON.parse(r.getContentText() || '{}'); if (!j.url) return { ok: false, error: 'Stripe said: ' + ((j.error && j.error.message) || 'no checkout') }; url = j.url; ext = j.id;
+  } else if (method === 'paypal') {
+    const tok = paypalToken_(); if (!tok) return { ok: false, error: 'PayPal isn’t answering. Check the keys.' };
+    const r = UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
+      payload: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ reference_id: id, description: pack.coins + ' Bid Whist coins', amount: { currency_code: 'USD', value: pack.usd.toFixed(2) } }], application_context: { return_url: back, cancel_url: back, user_action: 'PAY_NOW' } }) });
+    const j = JSON.parse(r.getContentText() || '{}'); const a = (j.links || []).filter(function (l) { return l.rel === 'approve' || l.rel === 'payer-action'; })[0]; if (!a) return { ok: false, error: 'PayPal didn’t make a checkout.' }; url = a.href; ext = j.id;
+  }
+  lock_(function () { orderSheet_().appendRow([id, who, clean_(p.name, 20), pack.usd, pack.coins, method, method === 'stripe' || method === 'paypal' ? 'started' : 'manual', '', new Date(), ext, '']); });
+  return { ok: true, order: id, url: url, value: pub.value || '', kind: pub.kind, usd: pack.usd, coins: pack.coins };
+}
+function paypalBase_() { return payCfg_().m.paypalLive ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com'; }
+function paypalToken_() { try { const r = UrlFetchApp.fetch(paypalBase_() + '/v1/oauth2/token', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Basic ' + Utilities.base64Encode(payCfg_().m.paypalId + ':' + paySecret_('paypalSecret')) }, payload: { grant_type: 'client_credentials' } }); return JSON.parse(r.getContentText()).access_token || ''; } catch (e) { return ''; } }
+// Checks with Stripe/PayPal whether the money arrived; hands the coins out once.
+function payCheck_(p) {
+  const o = orderFind_(String(p.order || '')); if (!o || o.v[1] !== String(p.who || '')) return { ok: false, error: 'No such order.' };
+  let st = o.v[6];
+  if (st === 'started') {
+    try {
+      if (o.v[5] === 'stripe') { const j = JSON.parse(UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(o.v[9]), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('stripeSecret') } }).getContentText()); if (j.payment_status === 'paid') st = 'paid'; }
+      if (o.v[5] === 'paypal') { const tok = paypalToken_(); let j = JSON.parse(UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders/' + encodeURIComponent(o.v[9]), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } }).getContentText());
+        if (j.status === 'APPROVED') j = JSON.parse(UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders/' + encodeURIComponent(o.v[9]) + '/capture', { method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } }).getContentText());
+        if (j.status === 'COMPLETED') st = 'paid'; }
+    } catch (e) {}
+    if (st === 'paid') o.sh.getRange(o.row, 7).setValue('paid');
+  }
+  if ((st === 'waiting' || st === 'manual') && MAIL_SOURCES_.some(function (x) { return x.m === o.v[5]; })) { const C = CacheService.getScriptCache(); if (!C.get('mailchk')) { C.put('mailchk', '1', 60); try { lock_(mailCheck_); } catch (e) {} const n = orderFind_(o.v[0]); if (n) st = n.v[6]; } }
+  if (st === 'paid') return lock_(function () { const n = orderFind_(o.v[0]); if (n.v[6] !== 'paid') return { ok: true, status: n.v[6] }; n.sh.getRange(n.row, 7).setValue('delivered'); return { ok: true, status: 'delivered', coins: +n.v[4] }; });
+  return { ok: true, status: st };
+}
+function payManual_(p) { const o = orderFind_(String(p.order || '')); if (!o || o.v[1] !== String(p.who || '')) return { ok: false, error: 'No such order.' }; if (o.v[6] !== 'manual') return { ok: true, status: o.v[6] }; o.sh.getRange(o.row, 7, 1, 2).setValues([['waiting', clean_(p.note, 120)]]); return { ok: true, status: 'waiting' }; }
+function payInbox_(p) {
+  if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' };
+  const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return { ok: true, orders: [] };
+  const v = sh.getRange(Math.max(2, last - 59), 1, Math.min(60, last - 1), 11).getValues();
+  return { ok: true, orders: v.reverse().filter(function (r) { return r[6] !== 'started' && r[6] !== 'manual'; }).map(function (r) { return { id: r[0], name: r[2], usd: r[3], coins: r[4], method: r[5], status: r[6], note: r[7], at: r[8] instanceof Date ? r[8].getTime() : 0 }; }) };
+}
+function payDecide_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const o = orderFind_(String(p.order || '')); if (!o) return { ok: false, error: 'No such order.' }; if (o.v[6] !== 'waiting') return { ok: false, error: 'This one is already ' + o.v[6] + '.' }; o.sh.getRange(o.row, 7).setValue(p.ok === true || p.ok === 'true' ? 'paid' : 'denied'); return { ok: true }; }
+
+/* ---------- Cash App, Venmo and PayPal.me confirmed from the owner's own email ----------
+   The owner's Gmail (the account this server runs under) gets a payment email from Cash App/Venmo/PayPal.
+   Every few minutes this reads only those emails, trusts only ones that pass the sender's security signature (DKIM),
+   and when an email has the order code (BW…) and the exact amount, that order is paid. Each email counts once.
+   It never sends, moves or deletes email. Zelle, Apple Cash and crypto stay manual (no usable email). */
+const MAIL_SOURCES_ = [
+  { m: 'cashapp', q: 'from:(cash@square.com OR @cash.app OR @square.com)', dk: ['square.com', 'squareup.com', 'cash.app'] },
+  { m: 'venmo', q: 'from:@venmo.com', dk: ['venmo.com'] },
+  { m: 'paypalme', q: 'from:@paypal.com', dk: ['paypal.com'] }
+];
+function mailCheck_() {
+  const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return 0;
+  const v = sh.getRange(2, 1, last - 1, 11).getValues(), open = {};
+  v.forEach(function (r, i) { if ((r[6] === 'manual' || r[6] === 'waiting') && MAIL_SOURCES_.some(function (x) { return x.m === r[5]; })) open[String(r[0]).toUpperCase()] = { row: i + 2, usd: +r[3], m: r[5] }; });
+  if (!Object.keys(open).length) return 0;
+  const props = PropertiesService.getScriptProperties(); let used = []; try { used = JSON.parse(props.getProperty('MAIL_USED') || '[]'); } catch (e) {}
+  let hits = 0;
+  MAIL_SOURCES_.forEach(function (src) {
+    if (!Object.keys(open).some(function (k) { return open[k].m === src.m; })) return;
+    GmailApp.search(src.q + ' newer_than:3d', 0, 40).forEach(function (th) { th.getMessages().forEach(function (msg) {
+      const id = msg.getId(); if (used.indexOf(id) >= 0) return;
+      const raw = msg.getRawContent(), head = raw.slice(0, raw.search(/\r?\n\r?\n/) + 1);
+      const auth = (head.match(/^(ARC-)?Authentication-Results:[^\n]*(\n[ \t][^\n]*)*/gmi) || []).join(' ');
+      const signed = src.dk.some(function (d) { return new RegExp('dkim=pass[^;]*header\\.[di]=@?([a-z0-9-]+\\.)*' + d.replace(/\./g, '\\.') + '\\b', 'i').test(auth); });
+      if (!signed) return;
+      const body = msg.getSubject() + '\n' + msg.getPlainBody();
+      if (/\byou (sent|paid)\b/i.test(body) && !/\b(sent you|paid you)\b/i.test(body)) return; // money going out, not coming in
+      const amts = (body.match(/\$\s?[0-9][0-9,]*(\.[0-9]{1,2})?/g) || []).map(function (a) { return +a.replace(/[^0-9.]/g, ''); });
+      (body.toUpperCase().match(/BW[A-Z0-9]{10}/g) || []).forEach(function (c) {
+        const o = open[c]; if (!o || o.m !== src.m) return;
+        if (!amts.some(function (a) { return Math.abs(a - o.usd) < 0.005; })) return;
+        sh.getRange(o.row, 7).setValue('paid'); sh.getRange(o.row, 11).setValue('Confirmed by ' + src.m + ' email ' + new Date().toISOString());
+        delete open[c]; if (used.indexOf(id) < 0) used.push(id); hits++;
+      });
+    }); });
+  });
+  props.setProperty('MAIL_USED', JSON.stringify(used.slice(-500)));
+  return hits;
+}
+// runs every 5 minutes (set up by setUpEverything)
+function mailCheckRun() { try { lock_(mailCheck_); } catch (e) {} }
+function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(5).create(); }
+
+
+/* ---------- Friends: who's on right now, their open table, and invites (kept a short while, nothing stored for good) ---------- */
+function pid_(v) { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }
+const FRIEND_ON_MS_ = 75000;
+/* ---------- more servers: the owner adds extra copies of this script (each in its own Google account) and the
+   players split up between them. The main server keeps the list; every extra server only needs to be claimed once. ---------- */
+const SRV_RE_ = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,120}\/exec$/;
+function srvList_() { const c = CacheService.getScriptCache(); let v = c.get('SRV_LIST'); if (v === null) { v = PropertiesService.getScriptProperties().getProperty('SERVERS') || '[]'; c.put('SRV_LIST', v, 21600); }
+  let L = []; try { L = JSON.parse(v); } catch (e) {} return { ok: true, servers: L }; }
+function srvSet_(p) {
+  if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can change the servers.' };
+  let L = []; try { L = JSON.parse(String(p.list || '[]')); } catch (e) { return { ok: false, error: 'Bad list.' }; }
+  L = L.map(String).filter(function (u) { return SRV_RE_.test(u); }); L = L.filter(function (u, i) { return L.indexOf(u) === i; });
+  const props = PropertiesService.getScriptProperties(); props.setProperty('SERVERS', JSON.stringify(L)); CacheService.getScriptCache().put('SRV_LIST', JSON.stringify(L), 21600);
+  let key = props.getProperty('SRV_KEY'); if (!key) { key = tok_() + tok_(); props.setProperty('SRV_KEY', key); }
+  return { ok: true, servers: L, key: key }; }
+// an extra server: the first owner key it's given is the only one it takes (so nobody else can use it to send gifts)
+function srvClaim_(p) { const key = String(p.key || ''); if (key.length < 32) return { ok: false, error: 'Bad key.' };
+  return lock_(function () { const props = PropertiesService.getScriptProperties(), have = props.getProperty('SRV_KEY');
+    if (!have) { props.setProperty('SRV_KEY', key); return { ok: true, claimed: true }; } return have === key ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }; }); }
+function srvKeyOk_(k) { if (!k) return false; const c = CacheService.getScriptCache(); let have = c.get('SRV_KEY'); if (have === null) { have = PropertiesService.getScriptProperties().getProperty('SRV_KEY') || ''; c.put('SRV_KEY', have, 21600); } return !!have && have === String(k); }
+function srvHit_() { try { const c = CacheService.getScriptCache(), k = 'hits_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd'); c.put(k, String((+c.get(k) || 0) + 1), 90000); } catch (e) {} }
+function srvStat_() { const c = CacheService.getScriptCache(), k = 'hits_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd'); return { ok: true, hits: +c.get(k) || 0 }; }
+function friendHi_(p) {
+  const me = pid_(p.pid); if (!me) return { ok: false, error: 'Bad player id.' }; srvHit_();
+  const c = CacheService.getScriptCache(), code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  c.put('fp_' + me, JSON.stringify({ name: clean_(p.name, 14) || 'Player', at: Date.now(), code: code, open: String(p.open) === '1' }), 21600);
+  const box = c.get('fi_' + me); let inv = []; try { inv = box ? JSON.parse(box) : []; } catch (e) {} if (inv.length) c.remove('fi_' + me);
+  let gifts = []; try { const props = PropertiesService.getScriptProperties(), g = props.getProperty('fg_' + me); if (g) { gifts = JSON.parse(g); props.deleteProperty('fg_' + me); } } catch (e) {}
+  return { ok: true, gifts: gifts, invites: inv.filter(function (x) { return Date.now() - x.at < 15 * 60000; }) };
+}
+function friendStat_(p) {
+  const ids = String(p.pids || '').split(',').map(pid_).filter(String).slice(0, 100), c = CacheService.getScriptCache(), got = ids.length ? c.getAll(ids.map(function (x) { return 'fp_' + x; })) : {};
+  return { ok: true, list: ids.map(function (x) { let v = null; try { v = JSON.parse(got['fp_' + x] || 'null'); } catch (e) {} const on = !!v && Date.now() - v.at < FRIEND_ON_MS_;
+    return { pid: x, on: on, name: v ? v.name : '', ago: v ? Date.now() - v.at : -1, code: on && v.open ? v.code : '' }; }) };
+}
+// The owner gives a friend something from the friends list (unlimited money, everything unlocked, coins…). Kept until they next open the game.
+function friendGift_(p) {
+  if (!srvKeyOk_(p.key) && !ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can give gifts.' };
+  const to = pid_(p.to), reward = String(p.reward || ''); if (!to) return { ok: false, error: 'Bad player.' };
+  if (!/^[a-zA-Z0-9:#_.\-]{1,80}$/.test(reward)) return { ok: false, error: 'Pick what to give.' };
+  return lock_(function () { const props = PropertiesService.getScriptProperties(); let L = []; try { L = JSON.parse(props.getProperty('fg_' + to) || '[]'); } catch (e) {}
+    L.push({ reward: reward, at: Date.now() }); props.setProperty('fg_' + to, JSON.stringify(L.slice(-20))); return { ok: true }; });
+}
+function friendInv_(p) {
+  const me = pid_(p.pid), to = pid_(p.to), code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (!me || !to || !code) return { ok: false, error: 'Couldn’t send that invite.' };
+  return lock_(function () { const c = CacheService.getScriptCache(); let inv = []; try { inv = JSON.parse(c.get('fi_' + to) || '[]'); } catch (e) {}
+    inv = inv.filter(function (x) { return x.from !== me; }); inv.push({ from: me, name: clean_(p.name, 14) || 'A friend', code: code, at: Date.now() }); c.put('fi_' + to, JSON.stringify(inv.slice(-10)), 3600); return { ok: true }; });
+}
