@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3'], TH_CAP = { pl1: 40, cv1: 30 };
 
 export default {
@@ -168,11 +168,15 @@ export class Hub {
       const k = await this.devKey(), priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
       return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
     // a light 'still here' ping every 3 minutes from every open game: that's what "playing right now" counts
+    if (op === 'srvWho') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
+      const L = new Map(); for (const [k, v] of this.on.entries()) if (now - v.at < 10 * 60000) L.set(k, { pid: k, name: v.name, at: v.at, where: v.code ? 'table ' + v.code : '' }); for (const r of TH_ROOMS) for (const w of this.state.getWebSockets(r)) { const x = w.deserializeAttachment(); if (x && x.pid) L.set(x.pid, Object.assign(L.get(x.pid) || { pid: x.pid, name: x.name, at: now }, { where: r })); }
+      return json({ ok: true, list: [...L.values()].sort((a, b) => b.at - a.at).slice(0, 500) }); }
+    if (op === 'dvPost') { const tok = String(p.tok || ''), to = pid(p.to); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' }); if (!to) return json({ ok: false, error: 'Bad player.' }); const k = 'dv_' + to, L = ((await this.state.storage.get(k)) || []).slice(-9); L.push(String(p.body || '').slice(0, 600)); await this.state.storage.put(k, L); return json({ ok: true }); }
     if (op === 'here') { const me = pid(p.pid); if (!me) return json({ ok: false }); const o = this.on.get(me) || { name: clean(p.name, 14) || 'Player', code: '', open: false }; o.at = now; this.on.set(me, o);
       // counting people, not visits: each player is counted once a day and once ever, no matter how many times they come and go
       const day = new Date(now - 5 * 3600e3).toISOString().slice(0, 10); if (this.cday !== day) { this.cday = day; this.today = new Set((await this.state.storage.get('today_' + day)) || []); }
       if (!this.today.has(me)) { this.today.add(me); await this.state.storage.put('today_' + day, [...this.today]); if (!(await this.state.storage.get('seen_' + me))) { await this.state.storage.put('seen_' + me, now); await this.state.storage.put('seenN', ((await this.state.storage.get('seenN')) || 0) + 1); } }
-      return json({ ok: true }); }
+      const dv = await this.state.storage.get('dv_' + me); if (dv && dv.length) await this.state.storage.delete('dv_' + me); return json({ ok: true, dv: dv || [] }); }
     // reports from players (something illegal, someone's stuff posted without permission, a takedown notice). Only the owner can read them.
     if (op === 'rpt') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); const L = (await this.state.storage.get('rpt')) || []; if (L.filter(x => x.by === me && now - x.at < 3600e3).length >= 5) return json({ ok: false, error: 'Slow down, we got your reports.' });
       L.push({ at: now, by: me, name: clean(p.name, 14), about: pid(p.about) || '', aboutName: clean(p.aboutName, 14), where: clean(p.where, 40), text: clean(p.text, 600) }); await this.state.storage.put('rpt', L.slice(-300)); return json({ ok: true }); }

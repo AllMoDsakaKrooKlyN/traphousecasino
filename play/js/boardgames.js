@@ -304,7 +304,7 @@
     ['The feds kicked in the door. Go straight to County.', 'jail'], ['Bail money from your grandma. Keep this to get out of County free.', 'free'], ['Go back 3 spaces. You forgot your stash.', 'back', 3], ['Ride to the Jitney Stand.', 'to', 'Jitney Stand'], ['Won the dice game. Collect 🪙100 from each player.', 'each', 100], ['Paid for everybody’s food. Pay each player 🪙50.', 'eachpay', 50],
     ['Your EBT card reloaded early. Collect 🪙150.', 'get', 150], ['Got jumped walking home. Lose 10% of your cash.', 'robbed', 10], ['Catch the next bus. Go to the nearest stop; if somebody owns it, pay them double.', 'bus'],
     ['The plug fronted you. Collect 🪙250.', 'get', 250], ['Lost your re-up in a raid. Pay 🪙150.', 'pay', 150], ['Ran a block party. Collect 🪙20 for every building you own.', 'perb', 20],
-    ['Bootleg DVDs sold out. Collect 🪙60.', 'get', 60], ['Sold fake J’s and got caught. Go straight to County.', 'jail'], ['Hit the scratch-off. Collect 🪙300.', 'get', 300],
+    ['Bootleg DVDs sold out. Collect 🪙60.', 'get', 60], ['Sold fake sneakers and got caught. Go straight to County.', 'jail'], ['Hit the scratch-off. Collect 🪙300.', 'get', 300],
     ['Your homie needs a ride. Go to Gypsy Cab.', 'to', 'Gypsy Cab'], ['Shortcut through the alley. Move up 4 spaces.', 'fwd', 4], ['Trap phone got tapped. Pay 🪙25 per trap house, 🪙100 per dope boy’s or supplier’s house.', 'repair'],
     ['Took a plea deal. Keep this to get out of County free.', 'free'], ['Got caught with no license. Pay 🪙100.', 'pay', 100], ['Made it rain at the strip club. Pay 🪙40 to each player.', 'eachpay', 40]];
   const NEWS = [['Tax refund hit. Collect 🪙100.', 'get', 100], ['Doctor bill. Pay 🪙100.', 'pay', 100], ['Sold a plate at the cookout. Collect 🪙25.', 'get', 25], ['Found 🪙50 in your old jeans.', 'get', 50], ['Phone got cut off. Pay 🪙40 to turn it back on.', 'pay', 40], ['Your block raised your rent. Pay 🪙25 per trap house, 🪙100 per dope boy’s or supplier’s house.', 'repair'],
@@ -317,7 +317,7 @@
     ['Repo man is coming. Go back 3 spaces.', 'back', 3], ['Pawned your chain. Collect 🪙120.', 'get', 120]];
   const TOK0 = ['🧢', '💰', '🐕', '🛒'], TNAME = ['You', 'Big Mike', 'Pooh', 'Lil Ray'];
   // the pieces you pick from: all hood
-  const PIECES = [['🥾', 'Work boots'], ['🛒', 'Shopping cart'], ['💳', 'EBT card'], ['🎫', 'Bus pass'], ['🚲', 'Stolen bike'], ['🍺', 'Forty in a bag'], ['🐕', 'Pit bull'], ['🧢', 'Fitted cap'], ['👟', 'J’s'], ['📻', 'Boombox'],
+  const PIECES = [['🥾', 'Work boots'], ['🛒', 'Shopping cart'], ['💳', 'EBT card'], ['🎫', 'Bus pass'], ['🚲', 'Stolen bike'], ['🍺', 'Forty in a bag'], ['🐕', 'Pit bull'], ['🧢', 'Fitted cap'], ['👟', 'Fresh kicks'], ['📻', 'Boombox'],
     ['🍗', 'Chicken box'], ['🎲', 'Dice'], ['⛓️', 'Gold chain'], ['💵', 'Knot of cash'], ['📱', 'Burner phone'], ['🚗', 'Old-school coupe'], ['🧃', 'Quarter water'], ['🌶️', 'Hot chips'], ['💈', 'Barber pole'], ['🍬', 'Candy lady bag']];
   // Run the Block's own mascot "Big Homie": fitted cap, gold grill, Cuban link, fan of cash, Timbs
   function bigHomie(h) { return '<svg viewBox="0 0 120 200" style="height:' + h + 'px;width:auto;filter:drop-shadow(3px 4px 0 #000)">' +

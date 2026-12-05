@@ -24,7 +24,7 @@
   const POOLS = { ph1: ['#2a1a10', '#22c55e', 'SLIM JIMMY’S BILLIARDS · CASH GAMES DAILY'], ph2: ['#1a0d20', '#a855f7', 'THE VELVET CUE LOUNGE · DRESS NICE'], ph3: ['#2a2418', '#f59e0b', 'OLD MAN POCKETS’ POOL HALL · EST. LONG AGO'] };
   const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
-  const DRINKS = [['🥃', 'Henny on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
+  const DRINKS = [['🥃', 'Brown liquor on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';

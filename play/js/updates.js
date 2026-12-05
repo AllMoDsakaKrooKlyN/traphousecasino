@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [162, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [161, 'Showroom car', ['🚗 On your profile your car is full size, sitting on a lit, spinning showroom platform.', '🔧 Bug fixes and maintenance.']],
     [160, 'The real cast', ['🌟 The Cast and the posters on the walls now show the real people from the game, not drawings.', '⛓️ Nobody sits in County long: after a few minutes somebody bonds you out.', '🔧 Bug fixes and maintenance.']],
     [159, 'Real driving', ['🚗 Drive your car on the crew block for real: put your left thumb on the wheel and slide it to steer, hold GAS on the right to go. Let go of the gas and you slow down and stop.', '⌨️ On a computer: arrow keys or W A S D.']],

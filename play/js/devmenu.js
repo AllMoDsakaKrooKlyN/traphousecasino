@@ -94,12 +94,13 @@
     if (LOB.gear && root.EXCLUSIVE && EXCLUSIVE.giveGear) { const r = Math.floor(t / 12e5); if (S.lobGR !== r) { S.lobGR = r; A.save(); if (Math.random() < 0.2) { const g = EXCLUSIVE.giveGear(S); A.save(); if (g) { A.sfx('win'); big('🎖️', 'Drop from the boss: ' + g + '! Nobody can buy this.'); } } } }
   } catch (e) {} }, 60000);
 
-  function actions(who) {
+  function actions(who, backTo) {
     if (!who) return;
     const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS) + (who.ai ? '' : '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🚫 Kick & timeout</div>' + PUNISH.map(a => btn('data-pu="' + a[0] + '"', a[1])).join('') + '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🛡️ Moderator</div>' + btn('data-mod="1"', '🛡️ Make them a moderator') + btn('data-mod="0"', '✖️ Take moderator away')));
-    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = backTo || list;
+    if (who.remote && A.friendRequest) { const fb = document.createElement('div'); fb.innerHTML = btn('data-fr="1"', '➕ Send a friend request'); p.insertBefore(fb.firstChild, p.children[1]); p.querySelector('[data-fr]').onclick = () => { A.friendRequest(who.pid, who.name); A.toast('➕ Friend request sent to ' + esc(who.name) + '.'); }; }
     p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const k = b.dataset.a, a = (k[0] === 'g' ? GIVE : MESS)[+k.slice(1)]; if (!a) return; if (a[0] === 'U') { unlockAsk(who); return; } send(who, a); });
     p.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => howLong(who, b.dataset.pu, false));
     p.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => send(who, ['M', b.dataset.mod]));
@@ -117,6 +118,7 @@
     try { const G = (A.state().modGrant || {}), j = asMod ? await fast('modSign', { grant: G.msg, gsig: G.sig, pid: A.myPid(), msg }) : await fast('devSign', { tok: A.tok(), msg }); if (!j.ok) throw new Error(j.error || 'No.'); sig = j.sig; } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); return; }
     A.toast('👑 Sent to ' + esc(who.name) + '.', 2000);
     const body = op + '|' + who.pid + '|' + arg + '|' + ts + '|' + sig;
+    if (who.remote) { try { const j = await fast('dvPost', { tok: A.tok(), to: who.pid, body }); if (!j.ok) throw new Error(j.error); } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); } return; }
     if (A.online()) A.send('dv.' + body); else onMsg(A.mySeat(), body); // by yourself: it plays out right here
   }
 
@@ -171,6 +173,18 @@
     tick(); const iv = setInterval(tick, 1000);
   }
   // ---------- everybody's side ----------
+  // owner commands for somebody who isn't at your table: they ride the server and land on their next check-in
+  async function remote(body) { const [op, toPid, arg, ts, sig] = String(body).split('|'); if (!op || !sig) return; const msg = 'dv|' + op + '|' + toPid + '|' + arg + '|' + ts;
+    if (USED.has(sig) || Math.abs(now() - +ts) > 60 * 60000) return; USED.add(sig); if (!(await verify(msg, sig))) return; if (toPid !== A.myPid()) return; MSGNOW = msg; SIGNOW = sig; apply(op, arg); }
+  // the owner's list of everybody online: search it, tap a name for the same menu you get at the table (works on anybody)
+  async function onlineList(q) { let L = []; try { const j = await fast('srvWho', { tok: A.tok() }); if (!j.ok) throw new Error(j.error); L = j.list || []; } catch (e) { A.toast('Couldn’t get the list: ' + esc(e.message)); return; }
+    const draw = () => { const qq = (q || '').toLowerCase(), F = L.filter(x => !qq || String(x.name || '').toLowerCase().includes(qq) || String(x.pid).includes(qq)).filter(x => x.pid !== A.myPid());
+      const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#7cff9a">🟢 Online now · ' + L.length + '<span style="font:600 11px system-ui;color:#ccc"> · today ' + ((A.counts && A.counts().today) || 0) + ' · ever ' + ((A.counts && A.counts().ever) || 0) + '</span></b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
+        '<input id="dvQ" placeholder="🔍 Search a name…" value="' + esc(q || '') + '" style="width:100%;box-sizing:border-box;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid #555;background:#111;color:#fff">' +
+        (F.length ? F.slice(0, 80).map(x => btn('data-w="' + esc(x.pid) + '"', '🧑🏾 ' + esc(x.name || 'Player') + (x.where ? ' <span style="opacity:.6;font-size:11px">· ' + esc(x.where) + '</span>' : ''))).join('') : '<p>Nobody matches.</p>'));
+      p.querySelector('[data-x]').onclick = () => p.remove(); const qi = p.querySelector('#dvQ'); qi.oninput = () => { q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { draw(); const n = document.getElementById('dvQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+      p.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { A.sfx('click'); const x = L.find(y => y.pid === b.dataset.w); actions({ name: x.name || 'Player', pid: x.pid, remote: 1 }, () => draw()); }); };
+    draw(); }
   async function onMsg(seat, body) {
     const [op, toPid, arg, ts, sig] = String(body).split('|'); if (!op || !sig) return;
     const msg = 'dv|' + op + '|' + toPid + '|' + arg + '|' + ts;
@@ -243,5 +257,5 @@
   setTimeout(() => { if (!A) return; const S = A.state(); if (S.updBack && now() <= S.updBack && now() - (S.updBackFrom || 0) > 30000 && root.EXCLUSIVE) { const got = EXCLUSIVE.give(S); delete S.updBack; A.save(); if (got) big('🏆', 'You came back for the update. Exclusive reward: ' + got + '!'); } else if (S.updBack && now() > S.updBack) { delete S.updBack; A.save(); } }, 5000);
   const muted = () => !!A && (A.state().muteUntil || 0) > now(), banned = () => !!A && (A.state().banUntil || 0) > now();
   const left = k => { const t = A.state()[k] || 0, m = Math.ceil((t - now()) / 60000); return m >= 60 ? Math.ceil(m / 60) + ' hr' : m + ' min'; };
-  root.DEV = { attach(a) { A = a; }, onMsg, muted, banned, why: () => banned() ? '🚫 You’re kicked out for ' + left('banUntil') + ' more.' : muted() ? '🔇 You’re in a timeout for ' + left('muteUntil') + ' more. You can watch, but you can’t talk or play.' : '' };
+  root.DEV = { attach(a) { A = a; }, onMsg, remote, onlineList, muted, banned, why: () => banned() ? '🚫 You’re kicked out for ' + left('banUntil') + ' more.' : muted() ? '🔇 You’re in a timeout for ' + left('muteUntil') + ' more. You can watch, but you can’t talk or play.' : '' };
 })(window);
