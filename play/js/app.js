@@ -149,6 +149,7 @@
   const SPOT = [[0, 1.02, 1.25], [-2.0, 1.02, 0.05], [0, 1.02, -1.25], [2.0, 1.02, 0.05]]; const CARD_SC = 1.45; // bigger cards on the table, easy to read // where each seat's card lands
   const CAMS = {
     home: { pos: [0.7, 3.05, -0.4], at: [0.7, 2.7, -4.3], fov: 36 },
+    homeL: { pos: [0.7, 3.1, -0.4], at: [-3.6, 2.55, -2.9], fov: 40 }, homeR: { pos: [0.7, 3.1, -0.4], at: [5.0, 2.55, -2.9], fov: 40 },
     closet: { pos: [1.4, 2.95, -0.9], at: [1.4, 2.6, -4.3], fov: 40 },
     garage: { pos: [3.6, 4.4, 12.8], at: [3.6, 1.0, 0], fov: 40 },
     pets: { pos: [1.9, 2.6, 6.0], at: [1.9, 1.15, 0], fov: 40 },
@@ -282,7 +283,7 @@
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
     if (window.PROFILE && PROFILE.active()) PROFILE.close();
-    presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
+    presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); try { homePage(HPAGE); } catch (e) {} show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
     if (false && S.lastDaily !== today) { S.lastDaily = today; S.coins += 150; save(); paintCoins(); setTimeout(() => { sfx('coin'); dialog('<h3>Daily bonus!</h3><p>Here’s ' + coinHtml(150, 1) + ' for showing up today.<br>Come back tomorrow for more.</p>', [['Thanks!', 'btn']]); }, 600); }
@@ -381,6 +382,18 @@
   if ($('hPets')) $('hPets').onclick = () => { sfx('click'); openEditor('pets'); };
   if ($('hHang')) $('hHang').onclick = () => { sfx('click'); HANG.menu(); };
   if ($('hMovies')) $('hMovies').onclick = () => { sfx('click'); THEATER.menu(); };
+  // the main menu has three sides: hang-out spots on the left, playing in the middle, your stuff on the right (the camera turns)
+  let HPAGE = 0;
+  function homePage(n) { HPAGE = n; const show2 = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+    show2('hPageL', n === -1); show2('hPageR', n === 1); const mid = document.querySelector('#home .menu:not(.hPage)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
+    const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
+    if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
+    const lg = document.querySelector('#home .lvl'); if (lg) lg.style.display = n === 0 ? '' : 'none';
+    if (mode === 'home') setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); }
+  if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
+  if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
+  if ($('hCast2')) $('hCast2').onclick = () => { if ($('hCast')) $('hCast').click(); };
+  { let sx = null; const h = $('home'); if (h) { h.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); h.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 90) homePage(Math.max(-1, Math.min(1, HPAGE + (dx > 0 ? -1 : 1)))); }, { passive: true }); } }
   $('hSet').onclick = () => { sfx('click'); openSettings(); };
   $('hRules').onclick = () => { sfx('click'); showRules(); };
 
