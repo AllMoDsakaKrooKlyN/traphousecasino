@@ -13,7 +13,7 @@
   let S;
   // the save is locked on the phone (secure key store): nobody can read it or edit coins in it
   const LOCK = window.BWApp && BWApp.seal ? BWApp : null;
-  try { let raw = localStorage.getItem('bidwhist') || 'null'; if (raw.startsWith('bwv1:')) { const o = LOCK ? LOCK.open(raw.slice(5)) : ''; if (!o) localStorage.setItem('bidwhist_locked_' + Date.now(), raw); raw = o || 'null'; } S = JSON.parse(raw); } catch (e) { S = null; }
+  try { let raw = localStorage.getItem('bidwhist') || (window.BWApp && BWApp.kept ? BWApp.kept() : '') || 'null'; if (raw.startsWith('bwv1:')) { const o = LOCK ? LOCK.open(raw.slice(5)) : ''; if (!o) localStorage.setItem('bidwhist_locked_' + Date.now(), raw); raw = o || 'null'; } S = JSON.parse(raw); } catch (e) { S = null; }
   if (!S) S = { coins: 20000, start20k: 1, own: {}, look: Object.assign({}, DEFAULT_LOOK), items: ['mug', 'none'], deck: 0, felt: '#0f6b3f', room: 'lounge', stats: { games: 0, wins: 0, hands: 0, bids: 0, made: 0, bostons: 0 }, lastDaily: '' };
   S.set = Object.assign({}, DEF_SET, S.set || {});
   // the first person you see: braids, gold grill, gold chain, iced watch, smoking a joint
@@ -23,7 +23,7 @@
   if (S.look.face === 'f1_0' && /braids/.test(S.look.hair || '') && !S.look.face2) S.look.face2 = 'f5_0'; // people who dressed themselves keep their look
   if (!S.game) S.game = 'whist'; if (!Array.isArray(S.gad)) S.gad = ['watergun', 'laser']; S.gad = S.gad.map((id, k) => GADGETS.byId(id) ? id : (k ? 'laser' : 'watergun')); if (!S.dev) S.dev = Math.random().toString(36).slice(2, 12); if (!S.set.spTarget) S.set.spTarget = 500;
   if (!S.start20k) { S.start20k = 1; if (S.coins < 20000) S.coins = 20000; }  // everyone starts with $20,000
-  const save = () => { try { const j = JSON.stringify(S), sealed = LOCK ? LOCK.seal(j) : ''; localStorage.setItem('bidwhist', sealed ? 'bwv1:' + sealed : j); } catch (e) {} };
+  const save = () => { try { const j = JSON.stringify(S), sealed = LOCK ? LOCK.seal(j) : ''; localStorage.setItem('bidwhist', sealed ? 'bwv1:' + sealed : j); if (sealed && window.BWApp && BWApp.keep) BWApp.keep('bwv1:' + sealed); } catch (e) {} };
 
   // ---------- prices ----------
   const PRICES = {
@@ -804,7 +804,7 @@
   }
   // Game files update by themselves: the app downloads them on open and tells us here. Reload when it's safe.
   const HOT = { v: 0 };
-  function tryHot() { if (!HOT.v) return; const busy = mode !== 'home' || NET.code || $('dlg').classList.contains('on') || ($('bgp') && $('bgp').style.display === 'flex'); if (busy) return; HOT.v = 0; toast('⬆️ Got the newest version. Loading it…', 2500); setTimeout(() => location.reload(), 1200); }
+  function tryHot() { if (!HOT.v) return; const busy = mode !== 'home' || NET.code || $('dlg').classList.contains('on') || ($('bgp') && $('bgp').style.display === 'flex'); if (busy) return; HOT.v = 0; toast('⬆️ Got the newest version. Loading it…', 2500); setTimeout(() => { const u = window.BWApp && BWApp.startUrl ? BWApp.startUrl() : ''; if (u && u !== location.href.split(/[?#]/)[0]) location.replace(u); else location.reload(); }, 1200); }
   window.__hotReady = v => { HOT.v = v; tryHot(); }; setInterval(tryHot, 3000);
   // Older game files? Before you play, check what's online and offer the update (with a download of the app if the files alone can't do it).
   const NEWEST = { at: 0, v: 0, minApp: 0, asked: 0 };
