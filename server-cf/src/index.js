@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim']);
 
 export default {
   async fetch(req, env) {
@@ -46,8 +46,27 @@ export class Hub {
     if (op === 'ping') return json({ ok: true, fast: true });
     // the owner's table menu: the owner's game asks for a signature on each thing he sends; every game checks it with the public key
     if (op === 'devPub') return json({ ok: true, key: (await this.devKey()).pub });
-    if (op === 'devSign') { const tok = String(p.tok || ''), msg = String(p.msg || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !/^dv\|[a-z]\|[a-z0-9]{1,32}\|[a-z0-9:_.\-]{0,40}\|\d{13}$/.test(msg)) return json({ ok: false, error: 'Bad request.' });
+    // a moderator (the owner signed them in as one) can get timeouts and temporary bans signed, nothing else
+    if (op === 'modSign') { const g = String(p.grant || ''), gs = String(p.gsig || ''), msg = String(p.msg || ''), gm = g.split('|'), mm = msg.split('|');
+      if (gm[0] !== 'dv' || gm[1] !== 'M' || gm[3] !== '1' || !/^dv\|[TK]\|[a-z0-9]{1,32}\|\d{1,5}\|\d{13}$/.test(msg) || Math.abs(Date.now() - +mm[4]) > 120000) return json({ ok: false, error: 'Bad request.' });
+      const k = await this.devKey(), pub = await crypto.subtle.importKey('jwk', k.pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      let okG = false; try { okG = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, unb64(gs), te.encode(g)); } catch (e) {}
+      if (!okG || ((await this.state.storage.get('modRevoked')) || []).includes(gm[2]) || String(p.pid || '') !== gm[2]) return json({ ok: false, error: 'You’re not a moderator.' });
+      if (+mm[3] > 1440) return json({ ok: false, error: 'Moderators can do up to a day.' });
+      const priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+      return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
+    // the owner's announcements: a message to everybody online, or a seat at his table (first one to tap Join gets it)
+    if (op === 'bcPost') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
+      const kind = p.kind === 'inv' ? 'inv' : 'msg', b = { id: now.toString(36), kind, text: clean(p.text, 200), code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), game: clean(p.game, 30), at: now, taken: '' };
+      if (kind === 'inv' && !b.code) return json({ ok: false, error: 'Start a table first.' }); if (kind === 'msg' && !b.text) return json({ ok: false, error: 'Type a message.' });
+      const L = ((await this.state.storage.get('bc')) || []).filter(x => now - x.at < 3600e3); L.push(b); await this.state.storage.put('bc', L.slice(-10)); this.bc = L.slice(-10); return json({ ok: true, id: b.id }); }
+    if (op === 'bcGet') { if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; return json({ ok: true, list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
+    if (op === 'bcClaim') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); if (!this.bc) this.bc = (await this.state.storage.get('bc')) || [];
+      const b = this.bc.find(x => x.id === String(p.id || '') && x.kind === 'inv'); if (!b || now - b.at > 15 * 60000) return json({ ok: false, error: 'That invite is over.' });
+      if (b.taken && b.taken !== me) return json({ ok: false, error: 'Somebody already took that seat.' }); b.taken = me; await this.state.storage.put('bc', this.bc); return json({ ok: true, code: b.code }); }
+    if (op === 'devSign') { const tok = String(p.tok || ''), msg = String(p.msg || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !/^dv\|[a-zA-Z]\|[a-z0-9]{1,32}\|[a-z0-9:_.\-]{0,40}\|\d{13}$/.test(msg)) return json({ ok: false, error: 'Bad request.' });
       if (!(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
+      { const m = msg.split('|'); if (m[1] === 'M') { const rv = new Set((await this.state.storage.get('modRevoked')) || []); if (m[3] === '0') rv.add(m[2]); else rv.delete(m[2]); await this.state.storage.put('modRevoked', [...rv].slice(-500)); } }
       const k = await this.devKey(), priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
       return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
     if (op === 'srvStat') return json({ ok: true, hits: this.hits, online: [...this.on.values()].filter(v => now - v.at < 75000).length });
