@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign']);
 
 export default {
   async fetch(req, env) {
@@ -34,12 +34,22 @@ export class Hub {
   constructor(state, env) { this.state = state; this.env = env; this.on = new Map(); this.inv = new Map(); this.day = ''; this.hits = 0; }
   // the owner key is kept only as a fingerprint (an old plain copy is swapped for one the first time it's used)
   async keyOk(key) { const have = await this.state.storage.get('key'); if (!have || !key) return false; if (have === key) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return true; } return have === 'h:' + await sha('owner:' + key); }
+  async devKey() { let k = await this.state.storage.get('devkey'); if (!k) { const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); k = { pub: await crypto.subtle.exportKey('jwk', kp.publicKey), priv: await crypto.subtle.exportKey('jwk', kp.privateKey) }; await this.state.storage.put('devkey', k); } return k; }
+  async isOwner(tok) { this.own = this.own || new Map(); const c = this.own.get(tok); if (c && Date.now() - c.at < 10 * 60000) return c.owner;
+    let owner = false; try { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); const g = await r.json(); owner = !!(g.ok && g.owner); } catch (e) {}
+    this.own.set(tok, { owner, at: Date.now() }); return owner; }
   async fetch(req) {
     const p = await req.json().catch(() => ({})), op = String(p.op || ''), now = Date.now(), d = new Date().toISOString().slice(0, 10);
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
     if (this.hits > (+this.env.DAILY_LIMIT || 90000) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (op === 'ping') return json({ ok: true, fast: true });
+    // the owner's table menu: the owner's game asks for a signature on each thing he sends; every game checks it with the public key
+    if (op === 'devPub') return json({ ok: true, key: (await this.devKey()).pub });
+    if (op === 'devSign') { const tok = String(p.tok || ''), msg = String(p.msg || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !/^dv\|[a-z]\|[a-z0-9]{1,32}\|[a-z0-9:_.\-]{0,40}\|\d{13}$/.test(msg)) return json({ ok: false, error: 'Bad request.' });
+      if (!(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
+      const k = await this.devKey(), priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+      return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
     if (op === 'srvStat') return json({ ok: true, hits: this.hits, online: [...this.on.values()].filter(v => now - v.at < 75000).length });
     if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
     if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' });
