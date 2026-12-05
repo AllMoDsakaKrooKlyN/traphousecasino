@@ -1,0 +1,138 @@
+/* The owner's table menu (👑): pick somebody at the table, then give them something or mess with them.
+   Everybody at the table sees it happen over that player's head. Only the owner can send these: each one is signed by the
+   fast server for the owner's account, and every game checks the signature before doing anything. */
+(function (root) {
+  'use strict';
+  let A = null; const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], money = n => '$' + Math.round(n).toLocaleString();
+  const te = new TextEncoder(), NO_GAMES = ['hoodopoly', 'hoops', 'chess', 'checkers', 'scrabble'];
+
+  // ---------- what the owner can do ----------
+  const GIVE = [
+    ['c', '10000', '💰 $10,000'], ['c', '50000', '💰 $50,000'], ['c', '250000', '💰 $250,000'], ['c', '1000000', '💰 $1,000,000'],
+    ['b', '1', '👜 1 bag'], ['b', '5', '👜 5 bags'], ['b', '20', '👜 20 bags'],
+    ['u', 'set', '🧥 A full hustle set'], ['u', 'lux', '💎 A top-tier item'], ['u', 'car', '🚗 A car'],
+    ['x', '', '🧥 Send the bootleg man']];
+  const MESS = [
+    ['r', '', '🔫 Stickup kid robs them'], ['p', '', '🚓 Cops roll up on them'], ['k', '', '🧟 Crackhead tries to sell them junk'],
+    ['s', '', '👋 Random slap + gibberish'], ['d', '', '🍺 Somebody spills a forty on them'], ['m', '', '💨 Unc blows smoke in their face'],
+    ['g', '', '🐦 Pigeon gets them'], ['w', '', '📱 Wrong-number baby mama call']];
+  const CAPTION = { c: '💰 got spotted ', b: '👜 got bags', u: '🎁 got hooked up', x: '🧥 the bootleg man pulled up', r: '🔫 GOT ROBBED', p: '🚓 cops on them', k: '🧟 crackhead in their face', s: '👋 GOT SLAPPED', d: '🍺 got a forty spilled on them', m: '💨 got smoked out', g: '🐦 pigeon got them', w: '📱 baby mama on the phone' };
+
+  // ---------- signatures ----------
+  let PUB = null;
+  const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function fast(op, params) { const u = A.fast(); if (!u) throw new Error('The fast server isn’t set up.'); const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op }, params || {})) }); return r.json(); }
+  async function pubKey() {
+    if (PUB) return PUB; let jwk = null; try { jwk = JSON.parse(localStorage.getItem('bw_devpub') || 'null'); } catch (e) {}
+    if (!jwk) { const j = await fast('devPub'); if (!j.ok) throw new Error('no key'); jwk = j.key; try { localStorage.setItem('bw_devpub', JSON.stringify(jwk)); } catch (e) {} }
+    PUB = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); return PUB;
+  }
+  const USED = new Set();
+  async function verify(msg, sig) { try { return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await pubKey(), b64d(sig), te.encode(msg)); } catch (e) { return false; } }
+
+  // ---------- who's at the table ----------
+  function people() {
+    const t = A.table(); if (!t || !t.seats) return [];
+    return t.seats.map((s, i) => s ? { seat: i, name: s.name || 'Player', pid: s.ai ? 'ai' + i : (s.pid || ''), ai: !!s.ai, me: i === A.mySeat() } : null).filter(Boolean);
+  }
+  const usable = () => A && A.isOwner() && A.inGame() && !NO_GAMES.includes(A.game());
+
+  // ---------- the owner's side ----------
+  function paintBtn() {
+    let b = $('dvBtn'); if (!usable()) { if (b) b.remove(); const p = $('dvPanel'); if (p) p.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'dvBtn'; b.className = 'btn'; b.textContent = '👑'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 118px);z-index:41;width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:rgba(40,28,4,.92);border:2px solid #ffcc33;box-shadow:0 0 12px rgba(255,204,51,.5)'; b.onclick = () => { A.sfx('click'); const p = $('dvPanel'); if (p) p.remove(); else list(); }; document.body.appendChild(b); }
+  }
+  function panel(html) {
+    let p = $('dvPanel'); if (!p) { p = document.createElement('div'); p.id = 'dvPanel'; document.body.appendChild(p); }
+    p.style.cssText = 'position:fixed;left:64px;top:calc(40% - 118px);z-index:43;width:min(280px,72vw);max-height:62vh;overflow:auto;background:rgba(14,10,4,.97);border:1px solid #ffcc33;border-radius:14px;padding:8px;color:#fff;font:600 13px system-ui;box-shadow:0 10px 34px rgba(0,0,0,.7)';
+    p.innerHTML = html; return p;
+  }
+  const btn = (attr, label) => '<button class="btn" ' + attr + ' style="display:block;width:100%;text-align:left;margin:3px 0;padding:7px 9px;font-size:13px">' + label + '</button>';
+  function list() {
+    const P = people();
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:2px 0 6px">Tap somebody at the table.</div>' +
+      (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
+    p.querySelector('[data-x]').onclick = () => p.remove();
+    p.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { A.sfx('click'); actions(P.find(x => x.seat === +b.dataset.p)); });
+  }
+  function actions(who) {
+    if (!who) return;
+    const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
+      (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS));
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
+    p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const k = b.dataset.a, a = (k[0] === 'g' ? GIVE : MESS)[+k.slice(1)]; if (a) send(who, a); });
+  }
+  async function send(who, a) {
+    const [op, arg] = a, ts = now(), msg = 'dv|' + op + '|' + who.pid + '|' + arg + '|' + ts;
+    if (!who.pid) { A.toast('That player’s game is too old for this. They need to update.'); return; }
+    let sig = '';
+    try { const j = await fast('devSign', { tok: A.tok(), msg }); if (!j.ok) throw new Error(j.error || 'No.'); sig = j.sig; } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); return; }
+    A.toast('👑 Sent to ' + esc(who.name) + '.', 2000);
+    const body = op + '|' + who.pid + '|' + arg + '|' + ts + '|' + sig;
+    if (A.online()) A.send('dv.' + body); else onMsg(A.mySeat(), body); // by yourself: it plays out right here
+  }
+
+  // ---------- everybody's side ----------
+  async function onMsg(seat, body) {
+    const [op, toPid, arg, ts, sig] = String(body).split('|'); if (!op || !sig) return;
+    const msg = 'dv|' + op + '|' + toPid + '|' + arg + '|' + ts;
+    if (USED.has(sig) || Math.abs(now() - +ts) > 5 * 60000) return; USED.add(sig);
+    if (!(await verify(msg, sig))) return; // not from the owner: ignore it
+    const P = people(), who = P.find(x => x.pid === toPid); if (!who) return;
+    const cap = CAPTION[op] || '👑'; try { A.bubble(who.seat, cap + (op === 'c' ? money(+arg) : ''), 4500); } catch (e) {}
+    if (!who.me || toPid.startsWith('ai')) return; // only the one it's for gets the real thing
+    apply(op, arg);
+  }
+  function apply(op, arg) {
+    const S = A.state(), H = root.HUSTLE;
+    if (op === 'c') { const n = Math.min(5000000, +arg || 0); A.addCoins(n); A.sfx('win'); big('💰', 'The owner spotted you ' + money(n) + '!'); }
+    if (op === 'b') { const n = Math.min(100, +arg || 0); S.bags = (S.bags || 0) + n; A.save(); A.paintCoins(); A.sfx('win'); big('👜', 'The owner gave you ' + n + ' Suspicious Bag' + (n === 1 ? '' : 's') + '!'); }
+    if (op === 'u') { let got = '';
+      if (arg === 'set' && H && H.giveSet) got = H.giveSet();
+      if (arg === 'lux' || arg === 'car') { const cats = A.catalog().filter(c => arg === 'car' ? c[0] === 'c_car' : true), pool = [];
+        for (const c of cats) for (const it of c[2]) { const pr = A.price(c[0], it[0]); if ((arg === 'car' || pr < 0) && !A.owned(c[0], it[0]) && !(root.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(c[0], it[0]))) pool.push([c[0], it[0], it[1]]); }
+        if (pool.length) { const g = pick(pool); S.own[g[0] + ':' + g[1]] = 1; A.save(); got = g[2]; } }
+      A.sfx('win'); big('🎁', got ? 'The owner hooked you up: ' + got + '!' : 'The owner tried to hook you up, but you already got it all.'); }
+    if (op === 'x' && H && H.showBootleg) { H.showBootleg(); }
+    if (op === 'r') {
+      if (H && H.enforced && H.enforced()) { big('🔫', 'A stickup kid ran up on you… and your muscle handled it. He left with nothing.'); return; }
+      const took = Math.min(25000, Math.round(S.coins * 0.1)); A.addCoins(-took); A.sfx('lose'); shake();
+      big('🔫', 'A stickup kid ran up on you! He took ' + money(took) + '.' + ((S.trunk || 0) > 0 ? ' Good thing you had ' + money(S.trunk) + ' in the trunk.' : ''));
+    }
+    if (op === 'p') { if (H) { H.copsRoll && H.copsRoll(); H.heatUp && H.heatUp(30); } big('🚓', 'The cops are circling you. Your heat just went up.'); }
+    if (op === 'k') crackhead();
+    if (op === 's') { shake(); slapFx(); A.sfx('lose'); walkBy(pick(['🧔🏾', '👩🏾', '👨🏿', '👴🏿']), pick(GIBBERISH)); }
+    if (op === 'd') { splash('rgba(150,96,20,.55)'); walkBy('🧑🏿', pick(['My bad, my bad… nah, that was on purpose.', 'Oop! That was a full forty too.', 'You owe me a forty now.'])); }
+    if (op === 'm') { if (root.PARTY && PARTY.exhale) try { PARTY.exhale(0, true); } catch (e) {} splash('rgba(200,200,200,.45)'); walkBy('👴🏿', pick(['*cough* That’s that good good, nephew.', 'Hold your breath, it’s free.', 'Whew. You smell like the function now.'])); }
+    if (op === 'g') { splash('rgba(255,255,255,.35)'); big('🐦', pick(['A pigeon got you. Dead on the shoulder. That’s good luck… allegedly.', 'Pigeon bombed your fit. Somebody hand you a napkin.'])); }
+    if (op === 'w') { ring(); walkBy('📱', pick(['“I KNOW you see me calling. Where my child support at?”', '“Don’t be acting brand new. You know who this is.”', '“So you just gonna sit at that table all night?”'])); }
+  }
+  const GIBBERISH = ['“Bloop-a-doop, the eagle flies at noon, cuzzo!”', '“Skrrrt… mama said the moon owe me five dollars!”', '“That’s for what you did in 2009!”', '“Snickerdoodle! SNICKERDOODLE!”', '“Wrong one. My bad. Still deserved it.”', '“Ya’ll got any more of them Tuesdays?”'];
+  const JUNK = [['a toaster that only works on one side', 20], ['half a PlayStation controller', 35], ['a VCR with a tape still stuck in it', 40], ['one Jordan, left foot', 50], ['a flat screen with a crack down the middle', 120], ['a cable box, “all the channels, trust me”', 60], ['a microwave with no door', 25], ['a bike with no seat', 75]];
+  function crackhead() {
+    const [what, p] = pick(JUNK), d = slide('🧟', '“Ay, ay… I got ' + what + '. It work, it work. ' + money(p) + ', that’s it.”', [['💵 Buy it', () => { if (A.state().coins < p) { A.toast('You ain’t even got it.'); return; } A.addCoins(-p); A.sfx('coin'); setTimeout(() => big('🧟', pick(['It did not work.', 'It caught on fire. He was already gone.', 'Turns out it was yours. He took it out your car earlier.', 'It actually works. Somehow.'])), 900); }], ['Nah', null]]);
+    return d;
+  }
+
+  // ---------- effects ----------
+  function slide(face, text, buttons) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;right:-330px;top:26%;z-index:47;width:min(300px,80vw);background:rgba(12,8,22,.95);border:1px solid rgba(255,211,90,.55);border-radius:16px;padding:10px 12px;color:#fff;font:600 14px system-ui;transition:right .5s;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+    d.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><span style="font-size:42px">' + face + '</span><span>' + esc(text) + '</span></div>' + (buttons ? '<div style="display:flex;gap:8px;margin-top:8px">' + buttons.map((b, i) => '<button class="btn' + (b[1] ? ' green' : ' ghost') + '" data-i="' + i + '" style="padding:6px 12px">' + b[0] + '</button>').join('') + '</div>' : '');
+    document.body.appendChild(d); requestAnimationFrame(() => d.style.right = '12px');
+    const go = () => { d.style.right = '-340px'; setTimeout(() => d.remove(), 600); };
+    d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const f = buttons[+b.dataset.i][1]; if (f) f(); go(); });
+    setTimeout(go, buttons ? 14000 : 5200); return d;
+  }
+  const walkBy = (face, text) => slide(face, text, null);
+  function big(icon, text) { slide(icon, text, null); }
+  function shake() { const b = document.body; b.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,4px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,2px)' }, { transform: 'translate(0,0)' }], { duration: 420 }); }
+  function splash(color) { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:46;pointer-events:none;background:radial-gradient(circle at 50% 60%,' + color + ',transparent 70%);opacity:1;transition:opacity 2.5s'; document.body.appendChild(o); setTimeout(() => o.style.opacity = '0', 900); setTimeout(() => o.remove(), 3600); }
+  function slapFx() { const o = document.createElement('div'); o.textContent = '👋💥'; o.style.cssText = 'position:fixed;left:50%;top:45%;z-index:48;font-size:120px;transform:translate(-50%,-50%) scale(.3);transition:transform .18s,opacity .6s .5s;pointer-events:none'; document.body.appendChild(o); requestAnimationFrame(() => o.style.transform = 'translate(-50%,-50%) scale(1.3)'); setTimeout(() => o.style.opacity = '0', 300); setTimeout(() => o.remove(), 1300); try { const AC = root.AudioContext || root.webkitAudioContext, a = new AC(), n = a.createBufferSource(), b = a.createBuffer(1, 4000, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 500); n.buffer = b; n.connect(a.destination); n.start(); } catch (e) {} }
+  function ring() { try { const AC = root.AudioContext || root.webkitAudioContext, a = new AC(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(a.destination); const t = a.currentTime; for (let i = 0; i < 6; i++) { g.gain.setValueAtTime(0.04, t + i * 0.4); g.gain.setValueAtTime(0, t + i * 0.4 + 0.2); } o.start(t); o.stop(t + 2.4); } catch (e) {} }
+
+  setInterval(() => { try { paintBtn(); } catch (e) {} }, 1500);
+  root.DEV = { attach(a) { A = a; }, onMsg };
+})(window);

@@ -474,12 +474,13 @@
     root.__diceLook = A && A.gear ? A.gear('g_dice') : null; if (root.HOOD && HOOD.isCurb && HOOD.isCurb() && HOOD.throwDice) { center(''); await HOOD.throwDice(seat, d, col); alive(run); } else await shake(run, d.length, col); }
   // a table bankroll in front of you, paid out when you get up
   async function bankroll(run, want) { const b = A.buyIn(want); if (b <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); } return b; }
-  async function cashOut(run, start, have) { A.coins(have); const net = have - start; try { if (root.HUSTLE) HUSTLE.onCashOut(root.__BW && root.__BW.S ? root.__BW.S.game : '', net); if (root.HUSTLE) HUSTLE.onGameEnd(0); } catch (e) {} return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
+  let CUR = null; root.TG_CUR = () => CUR; // the money on the table right now (for the car trunk)
+  async function cashOut(run, start, have) { CUR = null; A.coins(have); const net = have - start; try { if (root.HUSTLE) HUSTLE.onCashOut(root.__BW && root.__BW.S ? root.__BW.S.game : '', net); if (root.HUSTLE) HUSTLE.onGameEnd(0); } catch (e) {} return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
   async function betSize(run, bank, label) { const opts = [25, 100, 500, 1000, 2500, 5000].filter(v => v <= bank); if (!opts.length) return 0; const r = await ask([], x => x, { buttons: opts.map(v => ['b' + v, label + ' ' + v]).concat([['leave', 'Get up', 'g']]) }); alive(run); return r.b === 'leave' ? -1 : +r.b.slice(1); }
 
   async function craps(run, mode) {
     const hood = mode !== 'regular';
-    const start = await bankroll(run, 5000); let bank = start, point = 0;
+    const start = await bankroll(run, 5000); let bank = start, point = 0; CUR = { get: () => bank, take: x => { x = Math.max(0, Math.min(Math.floor(x), bank)); bank -= x; return x; } }; // the trunk can take from this
     const bets = { pass: 0, dont: 0, field: 0, seven: 0 };
     try {
       while (true) {
@@ -501,12 +502,12 @@
         await sleep(900, run);
         if (bank <= 0 && !Object.values(bets).some(Boolean)) break;
       }
-    } catch (e) { if (e.message === 'quit') A.coins(bank + Object.values(bets).reduce((a, b) => a + b, 0)); throw e; }
+    } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank + Object.values(bets).reduce((a, b) => a + b, 0)); throw e; }
     return cashOut(run, start, bank);
   }
 
   async function sicbo(run) {
-    const start = await bankroll(run, 5000); let bank = start;
+    const start = await bankroll(run, 5000); let bank = start; CUR = { get: () => bank, take: x => { x = Math.max(0, Math.min(Math.floor(x), bank)); bank -= x; return x; } }; // the trunk can take from this
     try {
       while (true) {
         alive(run); info('Sic Bo · Bankroll <b>' + bank + '</b> · three dice');
@@ -523,7 +524,7 @@
         bank += win; A.bubble(0, win ? '💰 +' + (win - amt) : '💸 −' + amt, 1300); A.sfx(win ? 'win' : 'no'); await sleep(900, run);
         if (bank <= 0) break;
       }
-    } catch (e) { if (e.message === 'quit') A.coins(bank); throw e; }
+    } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank); throw e; }
     return cashOut(run, start, bank);
   }
 
@@ -535,7 +536,7 @@
     if (s[1] === s[2]) return s[0] === 6 ? [5, 0, 'Head crack 6!'] : s[0] === 1 ? [0, 0, 'Point 1, lose'] : [2, s[0], 'Point ' + s[0]];
     return null; }
   async function ceelo(run) {
-    const start = await bankroll(run, 5000); let bank = start;
+    const start = await bankroll(run, 5000); let bank = start; CUR = { get: () => bank, take: x => { x = Math.max(0, Math.min(Math.floor(x), bank)); bank -= x; return x; } }; // the trunk can take from this
     try {
       while (true) {
         alive(run); info('Cee-lo · Bankroll <b>' + bank + '</b> · everyone puts in, best roll takes it');
@@ -550,13 +551,13 @@
         A.hop(w); if (w === 0) { bank += pot; A.sfx('win'); } info((w === 0 ? '🎉 You take the pot of ' : esc(A.name(w)) + ' takes the pot of ') + pot);
         await sleep(1400, run); if (bank <= 0) break;
       }
-    } catch (e) { if (e.message === 'quit') A.coins(bank); throw e; }
+    } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank); throw e; }
     return cashOut(run, start, bank);
   }
 
   async function blackjack(run, mode) {
     const hood = mode !== 'regular';
-    const start = await bankroll(run, 5000); let bank = start, D = shuffle([].concat(deck52(), deck52(), deck52(), deck52()));
+    const start = await bankroll(run, 5000); let bank = start, D = shuffle([].concat(deck52(), deck52(), deck52(), deck52())); CUR = { get: () => bank, take: x => { x = Math.max(0, Math.min(Math.floor(x), bank)); bank -= x; return x; } }; // the trunk can take from this
     const val = h => { let t = 0, a = 0; for (const c of h) { t += c.r === 14 ? 11 : Math.min(10, c.r); if (c.r === 14) a++; } while (t > 21 && a) { t -= 10; a--; } return t; };
     try {
       while (true) {
@@ -575,7 +576,7 @@
         if (hood && me.length >= 5 && m <= 21) { win = amt * 2; msg = '🖐️ Five-card Charlie! +' + amt; } else if (m > 21) msg = 'Bust 💸'; else if (d > 21 || m > d) { win = amt * 2; msg = 'You win +' + amt; } else if (m === d) { win = amt; msg = 'Push'; } else msg = 'Dealer wins 💸';
         bank += win; A.bubble(0, msg, 1400); A.sfx(win > amt ? 'win' : 'no'); await sleep(1300, run); if (bank <= 0) break;
       }
-    } catch (e) { if (e.message === 'quit') A.coins(bank); throw e; }
+    } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank); throw e; }
     return cashOut(run, start, bank);
   }
 
@@ -588,7 +589,7 @@
     const opts = t => { if (t[0] === 0 && t[1] === 0) return [0, 7, 14]; if (hood) return [t[0] + t[1]]; const o = new Set(); const half = x => x === 0 ? [0, 7] : [x]; for (const a of half(t[0])) for (const b of half(t[1])) { o.add(a + b); if (t[0] === t[1]) o.add((a + b) / 2); } return [...o]; };
     const val = h => { let tot = [0]; for (const t of h) { const n = new Set(); for (const x of tot) for (const y of opts(t)) n.add(x + y); tot = [...n]; } const ok = tot.filter(x => x <= 21); return ok.length ? Math.max(...ok) : Math.min(...tot); };
     const isBig = h => h.length === 3 && val(h) === 21 && h.some(t => t[0] === 0 && t[1] === 0);
-    const start = await bankroll(run, 5000); let bank = start;
+    const start = await bankroll(run, 5000); let bank = start; CUR = { get: () => bank, take: x => { x = Math.max(0, Math.min(Math.floor(x), bank)); bank -= x; return x; } }; // the trunk can take from this
     const back = h => '<span class="tgCard" style="display:inline-block;width:' + h + 'px;height:' + h * 2 + 'px;border-radius:6px;background:#1f2937;border:2px solid #9ca3af"></span>';
     try {
       while (true) {
@@ -611,7 +612,7 @@
         else msg = m === d ? 'Tie goes to the house 💸' : 'Banker wins 💸';
         bank += win; A.bubble(0, msg, 1500); A.sfx(win > amt ? 'win' : 'no'); await sleep(1400, run); if (bank <= 0) break;
       }
-    } catch (e) { if (e.message === 'quit') A.coins(bank); throw e; }
+    } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank); throw e; }
     return cashOut(run, start, bank);
   }
 

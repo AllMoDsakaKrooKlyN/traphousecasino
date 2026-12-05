@@ -236,6 +236,9 @@
   function bootlegMaybe() {
     if (!A || A.mode() !== 'home' || $('bootMan') || $('dlg').classList.contains('on')) return; if (now() < bmT) return;
     bmT = now() + rnd(60000, 240000); if (Math.random() > 0.55) return; // he doesn't come by every time
+    showBootleg();
+  }
+  function showBootleg() { if ($('bootMan')) return;
     const m = document.createElement('div'); m.id = 'bootMan';
     m.style.cssText = 'position:fixed;bottom:calc(env(safe-area-inset-bottom) + 70px);left:-140px;z-index:35;width:110px;height:170px;cursor:pointer;transition:left 7s linear';
     m.innerHTML = '<svg viewBox="0 0 110 170" width="110" height="170"><ellipse cx="55" cy="165" rx="34" ry="5" fill="rgba(0,0,0,.35)"/><g class="bmBob"><rect x="38" y="118" width="12" height="44" rx="5" fill="#1f2937"/><rect x="60" y="118" width="12" height="44" rx="5" fill="#1f2937"/><rect x="34" y="158" width="18" height="8" rx="3" fill="#f4f4f2"/><rect x="58" y="158" width="18" height="8" rx="3" fill="#f4f4f2"/>' +
@@ -385,6 +388,10 @@
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },
     vipMult() { return A && hood() && unlocked('roller') && H().vip ? (iced('roller') ? 2.5 : 1.75) : 1; },
     loadedDice(n) { if (!A || !cheating() || loaded <= 0) return null; loaded--; return n === 3 ? [4, 5, 6] : n === 2 ? [3, 4] : Array.from({ length: n }, () => 6); },
-    SETS, SETP, HUSTLES, unlocked
+    SETS, SETP, HUSTLES, unlocked, copsRoll, showBootleg, siren,
+    // the owner's gifts and pranks (see devmenu.js)
+    giveSet() { const ids = SETS.map(x => x[0]).filter(id => !ownsSet(id)); if (!ids.length) return ''; const id = ids[Math.floor(Math.random() * ids.length)], S = A.state(); for (const [c, v] of SETP[id]) S.own[c + ':' + v] = 1; A.save(); return SETS.find(x => x[0] === id)[1]; },
+    heatUp(n) { if (A) { H().heat = Math.min(100, H().heat + n); A.save(); } },
+    enforced() { return !!A && unlocked('enforcer'); }
   };
 })(window);
