@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [134, 'See your house from outside', ['🏠 Inside your house you now see the whole place from outside too: the walls, the roof pulled back, the yard and the block around it. Crackhead spots get the weeds and the busted streetlight, dope boy spots sit between the neighbors, the plug and kingpin get the lawn, the trees and the pool, and the lord’s place is on the beach.', '📏 Pricier houses have bigger rooms.']],
     [133, 'Go inside your house', ['🏠 Your house shows on the Your stuff ▶ side. Tap 🚪 Enter and you’re inside, looking down on the whole room.', '🛋️ Decorate it: couches, TVs, rugs, wall art, lights, plants, the bar, speakers, walls and floors. 500 pieces, half of them Suspicious Bag only, including a projector and a MEGA wall TV for the big houses.', '📺 Play a video from your own phone on your TV (it plays on your phone only).', '🔤 Some names changed: Uno is now Last Card, Hood Scrabble is now Hood Word Up, and the cars and drinks have new street names. Same games, same stuff.']],
     [132, 'Grown folks only', ['🔞 New opening screen. Free speech lives here: don’t like what somebody’s saying, mute ’em or log off. Game coins are just for fun, no real money gets won.']],
     [131, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],

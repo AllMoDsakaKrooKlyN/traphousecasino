@@ -36,14 +36,15 @@
   const RUNG = { crack: { w: 13, d: 8.5, h: 6.5, wall: '#4a4438', floor: '#4a3a2a', busted: 2 }, corner: { w: 15, d: 9, h: 7, wall: '#6a5e4a', floor: '#5a4a38', busted: 1 }, dope: { w: 17, d: 9.5, h: 7.5, wall: '#5e5040', floor: '#3a2a1e', busted: 0 },
     supplier: { w: 19, d: 10, h: 8, wall: '#4a4a44', floor: '#2a2a2e' }, plug: { w: 21, d: 11, h: 9, wall: '#2a3a4a', floor: '#d8d4c8' }, king: { w: 24, d: 12, h: 10, wall: '#3a2a10', floor: '#e8e2d0' }, lord: { w: 26, d: 13, h: 11, wall: '#1a2a3a', floor: '#f0ece0' } };
 
-  let SCR = null;
+  let SCR = null, SKY = null;
   function build(W3, scene, place, dec) {
     SCR = null;
     const m = W3.m, R = RUNG[place.home] || RUNG.dope, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.4, shin: 40, outline: 0.01 }, o || {}));
     // take out the round painted wall and the painted floor: this is a real room now
     scene.kids = scene.kids.filter(k => !(k.mesh && (k.mesh === m('wallsP') || k.mesh === m('walls') || k.mesh === m('plane40'))));
     const n = (mesh, mat, p, r, s) => { const x = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(x); return x; }, bx = (mat, p, s, r) => n(m('box', box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => n(m('cyl', cylinder(1, 1, 1, 20)), mat, p, r, s);
-    const W = R.w, D = R.d, H = R.h, back = -D - 1, rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(String(place.id).length * 977 + 7);
+    const hi = +(String(place.id).match(/(\d+)$/) || [0, 0])[1], grow = 1 + 0.22 * Math.min(17, hi) / 17; // inside a rung, the pricier the house, the bigger the room
+    const W = Math.round(R.w * grow * 10) / 10, D = Math.round(R.d * grow * 10) / 10, H = R.h, back = -D - 1, rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(String(place.id).length * 977 + 7);
     // walls and floor
     const wI = byId('d_wall', dec.d_wall), fI = byId('d_floor', dec.d_floor);
     const wallTex = W3.canvasTex('h3w_' + (wI ? wI[0] : place.home) + (R.busted || 0), 512, 256, (x, w, h) => { const st = wI ? wI[2] : 0, c = wI ? wI[3] : R.wall, c2 = wI ? wI[4] : '#000';
@@ -63,7 +64,6 @@
       if (st === 4) for (let i = 0; i < 60; i++) { x.strokeStyle = i % 5 ? 'rgba(120,120,120,.25)' : 'rgba(201,162,39,.5)'; x.lineWidth = 1.5; x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (Math.random() - 0.5) * 140; py += (Math.random() - 0.5) * 140; x.lineTo(px, py); } x.stroke(); }
       if (!fI && R.busted) for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(30,20,10,.35)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 30, 6 + Math.random() * 20, 0, 0, 7); x.fill(); } });
     n(m('h3floor', plane(1, 1)), W3.mat([1, 1, 1], { tex: floorTex, spec: fI && fI[2] === 4 ? 1.2 : 0.2, shin: 60 }), [0, 0.005, (back + 8.2) / 2], [0, 0, 0], [W, 1, 8.2 - back]);
-    n(m('h3yard', plane(1, 1)), W3.mat(place.home === 'lord' ? '#0e7490' : place.home === 'king' || place.home === 'plug' ? '#3f6b2a' : '#3a3a3e', { spec: 0.1 }), [0, -0.01, 0], [0, 0, 0], [140, 1, 140]); // outside the walls: the yard (the lord's places sit on the water)
     const wm = W3.mat([1, 1, 1], { tex: wallTex, spec: 0.05 });
     bx(wm, [0, H / 2, back], [W, H, 0.3]); bx(wm, [-W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8]); bx(wm, [W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8]); bx(wm, [0, 0.6, 8.2], [W, 1.2, 0.3]); // the front wall is cut down low (a doll-house view): you see over it into the room
     for (const sx of [-1, 1]) bx(toon('#1a1a1e', { spec: 0.2 }), [sx * W / 2, H + 0.08, back / 2 + 4], [0.45, 0.16, -back + 8]); bx(toon('#1a1a1e', { spec: 0.2 }), [0, H + 0.08, back], [W + 0.4, 0.16, 0.45]); // wall tops
@@ -142,11 +142,48 @@
       else if (st === 3) k(x0 + 2.7, 1.8, 1.1);
       else for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) bx(toon(c, { spec: 0.8 }), [x0 + sx * 2.8, 0.7 + j * 1.35, back + 0.8], [1.4, 1.3, 1.0]); } }
     // busted spots: trash on the floor, a bucket under the leak
+    // ---------- the outside: you see the house from outside, cut open like a doll house, with its own yard and street ----------
+    { const k = place.home, seed = [...String(place.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), pr = (i) => ((seed * (i + 3) * 2654435761) >>> 0) / 4294967296;
+      const z0 = back - 0.3, z1 = 8.35, xw = W / 2 + 0.3, Hh = H;
+      // the outside skin of the walls: siding, brick, stucco or stone (the inside stays how you decorated it)
+      const skinC = { crack: ['#6b6256', '#5a5048', '#7a6a52'], corner: ['#8a7a5a', '#6a7a8a', '#9a8a6a'], dope: ['#7a3a2a', '#8a7a6a', '#5a5a60'], supplier: ['#4a4a50', '#6a5a4a', '#3a3a40'], plug: ['#e8e4da', '#d8cfb8', '#c9d4dc'], king: ['#f2ead8', '#e8dcc0', '#f4f1ea'], lord: ['#f6f2e6', '#e9e4d6', '#fff8e8'] }[k] || ['#8a7a6a'];
+      const skin = toon(skinC[Math.floor(pr(1) * skinC.length)], { spec: k === 'king' || k === 'lord' ? 0.8 : 0.1 });
+      bx(skin, [0, Hh / 2, z0 - 0.2], [W + 1.0, Hh + 0.3, 0.3]); bx(skin, [-xw - 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]); bx(skin, [xw + 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]);
+      // the roof, pulled back off the house so you can see in (it sits behind, tipped up)
+      const roofC = k === 'crack' ? '#3a2a1a' : k === 'king' || k === 'lord' ? '#7a3a1a' : k === 'plug' ? '#2a2d33' : '#3d3a36';
+      if (k !== 'lord' || pr(2) < 0.6) { const rg = W3.group([0, Hh + 0.2, z0 - 1.6], [-1.1, 0, 0]); rg.kids.push(W3.node(m('box', box(1, 1, 1)), toon(roofC, { spec: 0.3 }), [0, 0, -1.8], [0, 0, 0], [W + 2, 0.25, 4.2])); if (k === 'crack') rg.kids.push(W3.node(m('box', box(1, 1, 1)), W3.mat('#111', {}), [W * 0.2, 0.14, -1.6], [2, 0.02, 1.4])); scene.kids.push(rg); }
+      // the ground around the house
+      const ground = { crack: '#4a4a3a', corner: '#3e4a2e', dope: '#3a3a3e', supplier: '#3a3a3e', plug: '#3f6b2a', king: '#467a2e', lord: '#d8c79a' }[k] || '#3a3a3e';
+      n(m('h3yard', plane(1, 1)), W3.mat(ground, { spec: 0.1 }), [0, -0.02, 0], [0, 0, 0], [170, 1, 170]);
+      const street = (z) => { n(m('h3road', plane(1, 1)), W3.mat('#2a2b2e', { spec: 0.1 }), [0, -0.01, z], [0, 0, 0], [170, 1, 9]); for (let i = -8; i <= 8; i++) bx(W3.mat('#e8d44a', { unlit: true }), [i * 9, 0.005, z], [3, 0.01, 0.25]); bx(toon('#8a8a86'), [0, 0.1, z - 5], [170, 0.2, 1.6]); };
+      if (k === 'crack' || k === 'corner') { street(z1 + 12);
+        for (let i = 0; i < 26; i++) bx(W3.mat('#8a9099', { alpha: 0.4, blend: true }), [-xw - 6 + i * ((2 * xw + 12) / 25), 1.2, z0 - 6], [0.08, 2.4, 0.08]); bx(W3.mat('#8a9099', { alpha: 0.22, blend: true }), [0, 1.2, z0 - 6], [2 * xw + 12, 2.4, 0.04]);
+        for (let i = 0; i < 18; i++) cy(toon(['#5a6a2a', '#4a5a20', '#6a7a3a'][i % 3]), [(pr(i + 10) - 0.5) * 50, 0.5, z0 - 3 - pr(i + 40) * 8], [0.3 + pr(i) * 0.4, 1 + pr(i + 5), 0.3 + pr(i) * 0.4]); // weeds
+        cy(toon('#2a2d33'), [xw + 5, 4, z1 + 6], [0.15, 8, 0.15]); n(m('sph', sphere(10)), W3.mat(pr(3) < 0.5 ? '#ffd28a' : '#444', { unlit: true }), [xw + 4, 7.9, z1 + 6], [0, 0, 0], [0.35, 0.2, 0.35]); // streetlight (half of them out)
+        bx(toon('#6a6a6a'), [-xw - 4, 0.6, z1 + 3], [2.2, 1.2, 1.4], [0, 0.3, 0]); for (let i = 0; i < 4; i++) n(m('h3tire', torus(1, 0.35, 14, 6)), toon('#141414'), [xw + 3 + i * 0.3, 0.3 + i * 0.5, z0 + 2], [1.57, 0, 0], [0.7, 0.7, 0.7]);
+        if (k === 'crack') { bx(toon('#4a2a1e'), [-xw - 5, 0.5, z0 + 4], [3, 1, 1.4], [0, 0.4, 0]); bx(toon('#b8102e'), [0, 0.6, z1 + 2.5], [2.6, 1.2, 0.08]); } }
+      else if (k === 'dope' || k === 'supplier') { street(z1 + 11);
+        for (const sx of [-1, 1]) { const nx = sx * (xw + 9 + pr(sx + 4) * 2); bx(toon(skinC[(sx + 2) % skinC.length]), [nx, Hh * 0.6, (z0 + z1) / 2], [12, Hh * 1.2, z1 - z0]); for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) bx(W3.mat(pr(r * 3 + i + sx * 7) < 0.5 ? '#ffe08a' : '#2a3a5a', { unlit: true }), [nx + (i - 1) * 3.4, 2 + r * 3, z1 + 0.02], [1.6, 1.6, 0.05]); }
+        bx(toon('#2a2d33'), [0, 0.8, z1 + 1.5], [W + 2, 1.6, 0.1]); for (let i = 0; i < 4; i++) bx(toon('#8a8a86'), [-1.5 + i, 0.15 + i * 0.3, z1 + 3.2 - i * 0.5], [3, 0.3, 0.5]); // the stoop
+        if (k === 'supplier' && root.CARS) try { const c = root.CARS.build(W3, root.CARS.randomCar(seed)); const g = W3.group([xw - 3, 0, z1 + 8.5], [0, Math.PI, 0]); g.kids.push(c); scene.kids.push(g); } catch (e) {} }
+      else if (k === 'plug' || k === 'king') { street(z1 + 18);
+        n(m('h3drive', plane(1, 1)), W3.mat('#bcb8ae', { spec: 0.2 }), [xw - 3, 0, z1 + 9], [0, 0, 0], [5, 1, 18]);
+        for (let i = 0; i < 10; i++) { const tx = (i < 5 ? -1 : 1) * (xw + 4 + (i % 5) * 3.5), tz = z0 + (i % 5) * 4; cy(toon('#5a3a1a'), [tx, 1.6, tz], [0.3, 3.2, 0.3]); n(m('sph', sphere(10)), toon('#2f6a1a'), [tx, 4, tz], [0, 0, 0], [1.8, 1.6, 1.8]); }
+        for (let i = 0; i < 24; i++) n(m('sph', sphere(8)), toon('#3a7a2a'), [-xw - 0.8 + (i % 12) * 0.2 * 0, 0.6, z0 + i * ((z1 - z0) / 23)], [0, 0, 0], [0.7, 0.6, 0.7]); // hedge
+        if (k === 'king') { n(m('h3pool', plane(1, 1)), W3.mat('#22b8e6', { spec: 3, shin: 200 }), [xw + 9, 0.02, (z0 + z1) / 2], [0, 0, 0], [8, 1, 12]); bx(toon('#f4f1ea'), [xw + 9, 0.05, (z0 + z1) / 2], [9, 0.08, 13]); n(m('h3pool2', plane(1, 1)), W3.mat('#22b8e6', { spec: 3, shin: 200 }), [xw + 9, 0.1, (z0 + z1) / 2], [0, 0, 0], [8, 1, 12]);
+          for (const sx of [-1, 1]) { cy(toon('#c9a227', { spec: 2.4 }), [sx * 4, 2.2, z1 + 16], [0.3, 4.4, 0.3]); for (let i = 0; i < 6; i++) bx(toon('#c9a227', { spec: 2.4 }), [sx * (0.6 + i * 0.6), 2, z1 + 16], [0.08, 3.6, 0.08]); } } // the gold gates
+        if (root.CARS) try { const c = root.CARS.build(W3, root.CARS.randomCar(seed + 5)); const g = W3.group([xw - 3, 0, z1 + 6], [0, Math.PI / 2, 0]); g.kids.push(c); scene.kids.push(g); } catch (e) {} }
+      else { // the lord: sand, the water all around, palm trees, a boat at the dock
+        n(m('h3sea', plane(1, 1)), W3.mat('#0e7490', { spec: 2.6, shin: 180 }), [0, -0.05, 0], [0, 0, 0], [400, 1, 400]); n(m('h3sand', cylinder(1, 1, 1, 40)), toon('#e2cf98', { spec: 0.1 }), [0, -0.04, (z0 + z1) / 2], [0, 0, 0], [W * 0.9 + 14, 0.08, (z1 - z0) / 2 + 14]);
+        for (let i = 0; i < 10; i++) { const a2 = i / 10 * 6.283 + pr(i), rx = Math.sin(a2) * (W / 2 + 10), rz = (z0 + z1) / 2 + Math.cos(a2) * ((z1 - z0) / 2 + 9); cy(toon('#8a6a3a'), [rx, 2.6, rz], [0.22, 5.2, 0.22], [0, 0, (pr(i + 3) - 0.5) * 0.3]); for (let j = 0; j < 6; j++) n(m('sph', sphere(8)), toon('#2f7a2a'), [rx + Math.sin(j) * 1.2, 5.3, rz + Math.cos(j) * 1.2], [0, j, 0.5], [1.4, 0.12, 0.45]); }
+        bx(toon('#8a6a3a'), [xw + 9, 0.2, z1 + 4], [3, 0.2, 12]); bx(toon('#f8fafc', { spec: 1.6 }), [xw + 13, 0.8, z1 + 6], [3.2, 1.4, 10]); bx(toon('#1e293b', { spec: 2 }), [xw + 13, 1.9, z1 + 5], [2.6, 0.9, 4]); }
+      // the sky / background color goes with the place
+      SKY = { crack: '#120f14', corner: '#141822', dope: '#101626', supplier: '#0f1218', plug: '#1a2440', king: '#243a6a', lord: '#2a6a9a' }[k]; }
     if (R.busted && !dec.d_floor) { for (let i = 0; i < 12 * R.busted; i++) cy(toon(['#e11d48', '#f8fafc', '#facc15', '#7a5a3a'][i % 4]), [(rnd() - 0.5) * (W - 3), 0.08, back + 1 + rnd() * (-back + 4)], [0.12, 0.2, 0.12], [1.57, rnd() * 3, 0]);
       cy(toon('#6b7280', { spec: 0.8 }), [W / 2 - 2.5, 0.35, -1.5], [0.4, 0.7, 0.4]); }
   }
   // hook into the room builder: houses get the real room when you're not at the card table
   const P = root.WORLD.World.prototype, old = P.buildRoom;
   P.buildRoom = function (opts) { const scene = old.call(this, opts); try { const pl = root.PLACES && opts && opts.house3d && root.PLACES.byId(opts.room); if (pl && pl.home) build(this, scene, pl, opts.house3d || {}); } catch (e) { console.log('house3d', e); } return scene; };
-  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR };
+  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR, sky: () => SKY, size: id => { const p = root.PLACES && root.PLACES.byId(id); if (!p || !p.home) return null; const R0 = RUNG[p.home], i = +(String(id).match(/(\d+)$/) || [0, 0])[1], g = 1 + 0.22 * Math.min(17, i) / 17; return { w: R0.w * g, d: R0.d * g, h: R0.h }; } };
 })(window);

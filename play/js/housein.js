@@ -29,10 +29,11 @@
   // ---------- inside ----------
   function enter() { const S = A.state(); if (!myHouse()) { S.room = START; S.own = S.own || {}; S.own['room:' + START] = 1; A.save(); A.toast('🏠 Here go your first spot. Buy a better one under House.', 3500); }
     H.on = true; A.enterHouse(); ui(); }
-  function leave(quiet) { const was = H.on; H.on = false; stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) delete R.cam.far; } catch (e) {} if (was && !quiet) A.goHome(); }
-  function cam() { const p = myHouse(), R0 = root.HOUSE3D && root.HOUSE3D.RUNG[p ? p.home : 'crack'] || { w: 15, d: 9, h: 7 }; const D = R0.d + 1, back = -D;
-    return { pos: [0, R0.h * 1.7 + R0.w * 0.3, 9.5 + R0.w * 0.3], at: [0, 0.6, back * 0.4], fov: 56 }; }
-  function frame() { if (!H.on) return; const R = A.R(); if (R) { R.cam.far = 160; } const c = cam(); A.camTo(c.pos, c.at, c.fov); placeVideo(R); }
+  function leave(quiet) { const was = H.on; H.on = false; stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } } catch (e) {} if (was && !quiet) A.goHome(); }
+  function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const D = R0.d + 1, back = -D;
+    return { pos: [0, R0.h * 1.8 + R0.w * 0.35, 10.5 + R0.w * 0.38], at: [0, 0.6, back * 0.4], fov: 56 }; }
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  function frame() { if (!H.on) return; const R = A.R(); if (R) { R.cam.far = 220; const sk = root.HOUSE3D && root.HOUSE3D.sky(); if (sk) { if (!H.bg0) H.bg0 = R.bg.slice(); R.bg = hex(sk); } } const c = cam(); A.camTo(c.pos, c.at, c.fov); placeVideo(R); }
   function ui() {
     let u = document.getElementById('hiUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'hiUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
     const p = myHouse();
