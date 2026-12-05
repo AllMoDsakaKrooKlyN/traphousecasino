@@ -25,10 +25,17 @@
       const B = g.B !== undefined ? arr(Float32Array, g.B, g.nv) : null, P = d.P;
       for (let i = 0; i < g.nv; i++) {
         const x = P[i * 3], y = P[i * 3 + 1];
-        if (B && B[i] > 0) { const z = P[i * 3 + 2], z0 = 0.04; if (z > z0) P[i * 3 + 2] = z0 + (z - z0) * (1 - Math.min(1, B[i] * 1.6)); }
+        { const z = P[i * 3 + 2], ax = Math.abs(x); if (z > 0 && y > 0.82 && y < 1.0 && ax < 0.14) { const zp = 0.086 - (y - 0.82) * 0.2, w = Math.min(1, (y - 0.82) / 0.03, (1.0 - y) / 0.03) * Math.min(1, (0.14 - ax) / 0.03); if (z > zp) P[i * 3 + 2] = z - (z - zp) * w; } }
         if (y > 0.93 && y < 1.15) P[i * 3] = x * (1 + 0.1 * Math.min(1, (y - 0.93) / 0.1));   // broader chest and shoulders
         if (y > 0.55 && y < 0.85) P[i * 3] = P[i * 3] * (1 - 0.07 * Math.sin((y - 0.55) / 0.3 * Math.PI)); // straighter hips
       }
+      // boys get a flat chest: the bust lighting comes from the normals too, so work them out again over the flattened part
+      { const N = d.N, I = d.I, acc = new Float32Array(g.nv * 3);
+        for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          for (const k of [a, b, c]) { acc[k] += nx; acc[k + 1] += ny; acc[k + 2] += nz; } }
+        for (let i = 0; i < g.nv; i++) { const k = i * 3, yy = P[k + 1]; if (!(P[k + 2] > 0 && yy > 0.8 && yy < 1.02 && Math.abs(P[k]) < 0.15)) continue; const l = Math.hypot(acc[k], acc[k + 1], acc[k + 2]) || 1, f = 1;
+          let nx = acc[k] / l, ny = acc[k + 1] / l, nz = acc[k + 2] / l; if (nx * N[k] + ny * N[k + 1] + nz * N[k + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          const mx = N[k] + (nx - N[k]) * f, my = N[k + 1] + (ny - N[k + 1]) * f, mz = N[k + 2] + (nz - N[k + 2]) * f, ml = Math.hypot(mx, my, mz) || 1; N[k] = mx / ml; N[k + 1] = my / ml; N[k + 2] = mz / ml; } }
     }
     // boys: smaller, narrower eyes (the eye parts shrink toward each eye's middle)
     if (boy && EYE_RX.test(g.mat)) {

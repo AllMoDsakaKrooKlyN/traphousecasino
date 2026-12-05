@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [145, 'Guys look like guys', ['👦 Boy avatars have a flat, broad chest now.']],
     [144, 'Decorate your real room', ['🛋️ Decorate now shows your actual room, the same one you see from out front of your house, so you see every piece land right where it goes.', '↩️ Backing out without buying puts your old stuff right back.']],
     [143, 'Out front of the Trap House Casino', ['🏚️ The main screen now puts you right out front of the Trap House Casino, neon sign and all.', '➡️ Swipe right: your house on the block.', '⬅️ Swipe left: the casino parking lot. Hang out live with up to 40 people, tap anybody to see their profile. When it’s full, you wait outside.', '🚓 Cops roll through the lot every now and then.']],
     [142, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
