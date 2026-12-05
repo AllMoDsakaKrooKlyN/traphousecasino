@@ -21,15 +21,22 @@
       if (k === 'lord') { x.fillStyle = '#0ea5e9'; x.fillRect(0, h * 0.86, w, h * 0.14); } x.fillStyle = '#ffcc33'; x.font = '900 16px Impact'; x.fillText(k === 'lord' ? 'WORLDWIDE' : 'KINGPIN', 225, 62); }
     return c.toDataURL('image/png');
   }
+  // the picture on the Your stuff side is a real snapshot of your house (taken while you're in it), so it always matches
+  const snapKey = () => { const S = A.state(); return S.room + '|' + JSON.stringify(S.decor || {}); };
+  let snapWant = 0;
+  function after(R) { if (!H.on || !snapWant || --snapWant > 0) return; try { const c = R.canvas || document.getElementById('gl'), t = document.createElement('canvas'), w = 480, h = Math.round(w * c.height / c.width); t.width = w; t.height = h;
+      t.getContext('2d').drawImage(c, 0, 0, w, h); const url = t.toDataURL('image/jpeg', 0.72); if (url.length > 2000) { localStorage.setItem('bw_housePic', JSON.stringify({ k: snapKey(), url })); } } catch (e) {} }
+  const snapSoon = () => { snapWant = 40; }; // about a second after the room is built and the camera has settled
   function paintCard() {
     const box = document.getElementById('hHouseCard'); if (!box || !A) return; const p = myHouse();
-    box.innerHTML = '<img src="' + outside(p) + '" style="width:100%;height:min(19vh,120px);object-fit:cover;border-radius:12px;display:block;border:2px solid rgba(255,204,51,.6)"><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div style="flex:1;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000">' + (p ? '🏠 ' + esc(p.name) : '🏠 No house yet · the starter spot is on us') + '</div><button class="btn green" id="hEnter" style="padding:8px 14px;font-size:15px;width:auto">🚪 Enter</button></div>';
+    let pic = ''; try { const j = JSON.parse(localStorage.getItem('bw_housePic') || 'null'); if (j && j.k === snapKey()) pic = j.url; } catch (e) {}
+    box.innerHTML = '<img src="' + (pic || outside(p)) + '" style="width:100%;height:min(19vh,120px);object-fit:cover;border-radius:12px;display:block;border:2px solid rgba(255,204,51,.6)"><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div style="flex:1;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000">' + (p ? '🏠 ' + esc(p.name) + (pic ? '' : '<br><span style="opacity:.8">📸 Go inside once and this turns into your real house.</span>') : '🏠 No house yet · the starter spot is on us') + '</div><button class="btn green" id="hEnter" style="padding:8px 14px;font-size:15px;width:auto">🚪 Enter</button></div>';
     document.getElementById('hEnter').onclick = () => { A.sfx('click'); enter(); };
   }
   // ---------- inside ----------
   function enter() { const S = A.state(); if (!myHouse()) { S.room = START; S.own = S.own || {}; S.own['room:' + START] = 1; A.save(); A.toast('🏠 Here go your first spot. Buy a better one under House.', 3500); }
-    H.on = true; document.body.classList.add('inHouse'); A.enterHouse(); ui(); }
-  function leave(quiet) { const was = H.on; H.on = false; document.body.classList.remove('inHouse'); stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } } catch (e) {} if (was && !quiet) A.goHome(); }
+    H.on = true; document.body.classList.add('inHouse'); A.enterHouse(); ui(); snapSoon(); }
+  function leave(quiet) { const was = H.on; try { if (was) setTimeout(paintCard, 50); } catch (e) {} H.on = false; document.body.classList.remove('inHouse'); stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } } catch (e) {} if (was && !quiet) A.goHome(); }
   function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const D = R0.d + 1, back = -D;
     return { pos: [R0.w * 0.55 + 4, R0.h * 1.8 + R0.w * 0.35, 11 + R0.w * 0.4], at: [-R0.w * 0.08, 0.6, back * 0.35], fov: 58 }; }
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -56,5 +63,5 @@
     const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.project([S2.c[0] + a * S2.w / 2, S2.c[1] + b * S2.h / 2, S2.c[2]])), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys); if (!(r - l > 20) || !isFinite(l)) { v.style.visibility = 'hidden'; return; }
     Object.assign(v.style, { visibility: document.getElementById('dlg') && document.getElementById('dlg').classList.contains('on') ? 'hidden' : 'visible', left: Math.round(l) + 'px', top: Math.round(t) + 'px', width: Math.round(r - l) + 'px', height: Math.round(b - t) + 'px' }); }
-  root.HOUSEIN = { attach(a) { A = a; paintCard(); }, paintCard, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
+  root.HOUSEIN = { attach(a) { A = a; paintCard(); }, paintCard, after, snapSoon, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
 })(window);

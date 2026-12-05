@@ -193,7 +193,7 @@
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
-    scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room });
+    scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room, house3d: mode === 'home' || mode === 'closet' ? (S.decor || {}) : null }); // at home your real house is around you
     players = [];
     for (let i = 0; i < 4; i++) {
       const seat = W3.group(SEAT[i].pos, [0, SEAT[i].ry, 0]);
@@ -282,7 +282,7 @@
       if (window.EMOTES) EMOTES.animate(pl, i, t, dt);
       if (mode === 'closet' || mode === 'home') pl.seat.rot = [0, SEAT[i].ry + Math.sin(t * 0.45) * 0.35, 0]; else pl.seat.rot = [0, SEAT[i].ry, 0];
     });
-    R.render(scene);
+    R.render(scene); if (mode === 'housein' && window.HOUSEIN) HOUSEIN.after(R);
     if (mode === 'game') paintPlates();
   }
 
@@ -554,7 +554,7 @@
     $('tryOff').onclick = () => { sfx('click'); endTry(false); };
     $('tryBuy').onclick = () => { if (p < 0) { buy(cat, val, label, () => { endTry(true); paintGrid(); }); return; } if (S.coins < p) { buy(cat, val, label); return; } S.coins -= p; S.own[cat + ':' + val] = 1; endTry(true); save(); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); paintGrid(); };
   }
-  $('eBack').onclick = () => { sfx('click'); endTry(false); if (edKind === 'decor' && window.HOUSEIN && HOUSEIN.active()) { mode = 'housein'; show('hangScr'); HOUSEIN.hideUI(false); rebuildScene(); return; } goHome(); };
+  $('eBack').onclick = () => { sfx('click'); endTry(false); if (edKind === 'decor' && window.HOUSEIN && HOUSEIN.active()) { mode = 'housein'; show('hangScr'); HOUSEIN.hideUI(false); rebuildScene(); HOUSEIN.snapSoon(); return; } goHome(); };
 
   // ---------- SETTINGS ----------
   const SETTINGS = [
