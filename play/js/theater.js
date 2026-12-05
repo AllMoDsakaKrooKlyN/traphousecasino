@@ -11,10 +11,14 @@
     ['in1', '🎬 The Rialto', 'inside', 'Old movie house on the avenue. Half the seats are busted, the floor’s sticky, the exit sign flickers.'],
     ['in2', '🎬 Uptown Twin', 'inside', 'Two-screen joint that’s down to one screen. Bring your own snacks.'],
     ['dr1', '🚗 Lot 41 Drive-In', 'drive', 'Big lot, bedsheet screen, crooked light poles. Pull up in your car.'],
-    ['dr2', '🚗 Eastside Drive-In', 'drive', 'Behind the old plant. Chain-link, potholes and a snack shack that’s always out of everything.']];
+    ['dr2', '🚗 Eastside Drive-In', 'drive', 'Behind the old plant. Chain-link, potholes and a snack shack that’s always out of everything.'],
+    ['bb1', '💈 Uncle Rell’s Cuts', 'spot', 'The barbershop. Four chairs, one TV, everybody got an opinion.'],
+    ['lm1', '🧺 Suds City 24-Hour Laundromat', 'spot', 'Half the machines eat quarters. Everybody posts up anyway.'],
+    ['ck1', '🔥 Pine Street Court Cookout', 'spot', 'Grill going, music up, somebody always on the court.']];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
-  const isDrive = () => T.room && T.room[2] === 'drive';
+  const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -24,7 +28,7 @@
     try { const j = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'bcGet' }) }).then(r => r.json()); if (j.lob) T.lob = j.lob; } catch (e) {}
     const playing = T.lob.movie && T.lob.movie.yt ? '▶️ Now showing: <b>' + esc(T.lob.movie.title || 'something good') + '</b>' : '⬛ Nothing on the screen yet. Hang out and chat till it starts.';
     A.dialog('<h3>🎬 Movies</h3><p class="sub">No mics, no cameras, just the movie and the chat. Up to 100 people in each one. Tap anybody to see who they are and add them.</p><p>' + playing + '</p>',
-      ROOMS.map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
+      ROOMS.filter(r => r[2] !== 'spot').map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
         .concat(A.isOwner() ? [['📺 Put something on the screen', 'btn purple', () => setTimeout(ownerScreen, 40)]] : []).concat([['Close', 'btn ghost']]));
   }
   function ownerScreen() {
@@ -43,13 +47,13 @@
 
   // ---------- joining a room ----------
   function enter(id) {
-    const r = roomOf(id); if (!r || !A.fast()) { A.toast('Movies need the internet.'); return; }
+    const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
-    T.yaw = 0; T.pitch = isDrive() ? 0.3 : 0.2; T.dist = isDrive() ? 46 : 19; T.focus = isDrive() ? [0, 2, 10] : [0, 3.5, -5];
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus();
     A.enter(); buildUI(); connect();
   }
   function connect() {
-    if (!T.on) return; const u = A.fast().replace(/^http/, 'ws') + '?room=' + T.room[0];
+    if (!T.on) return; const u = (A.fast() || T.testFast).replace(/^http/, 'ws') + '?room=' + T.room[0];
     let ws; try { ws = new WebSocket(u); } catch (e) { A.toast('Couldn’t get in.'); return; } T.ws = ws;
     ws.onopen = () => { T.retry = 0; ws.send(JSON.stringify({ t: 'join', pid: A.pid(), name: A.name(), car: JSON.stringify(A.carPack()), look: A.lookJson() })); };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onMsg(m); };
@@ -63,6 +67,7 @@
     if (m.t === 'chat') { T.chat.push(m.c); if (T.chat.length > 40) T.chat.shift(); paintChat(); }
     if (m.t === 'lob') lob(m.lob);
   }
+  function homeFocus() { return isDrive() ? [0, 2, 10] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
   function leave(quiet) {
     const was = T.on; T.on = false; clearInterval(T.ping); if (T.ws) { const w = T.ws; T.ws = null; try { w.close(); } catch (e) {} }
     const ui = document.getElementById('thUI'); if (ui) ui.remove(); killScreen(); T.nodes = []; T.picks = []; try { const R = A.R(); if (R) { delete R.cam.far; delete R.cam.near; } } catch (e) {}
@@ -77,7 +82,8 @@
     const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cyl', G.cylinder(1, 1, 1, 16)), mat, p, r, s);
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
     T.nodes = []; T.picks = [];
-    if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
+    T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : null) : SCREEN_IN; T.screen = null;
+    if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else if (isSpot()) spot(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
   }
@@ -86,7 +92,7 @@
     const key = 'thName_' + (mine ? '!' : '') + name;
     return W3.canvasTex(key, 256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = mine ? 'rgba(255,204,51,.92)' : 'rgba(0,0,0,.72)'; x.fillRect(0, 0, w, h); x.font = '800 38px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = mine ? '#1a1000' : '#ffe08a'; x.fillText(String(name).slice(0, 14), w / 2, h / 2 + 2); });
   }
-  const SCREEN_DRIVE = { c: [0, 11, -34], w: 34, h: 15 }, SCREEN_IN = { c: [0, 6.2, -14.5], w: 19, h: 8.6 };
+  const SCREEN_DRIVE = { c: [0, 11, -34], w: 34, h: 15 }, SCREEN_IN = { c: [0, 6.2, -14.5], w: 19, h: 8.6 }, SCREEN_BB = { c: [0, 5.6, -9.6], w: 4.2, h: 2.4 };
   function driveIn(W3, scene, m, G, toon, add, bx, cy, rnd) {
     const asphalt = W3.canvasTex('thAsphalt', 512, 512, (x, w, h) => { x.fillStyle = '#3a3b3e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.07 + ')'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       x.strokeStyle = 'rgba(15,15,15,.6)'; x.lineWidth = 2; for (let i = 0; i < 26; i++) { x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (Math.random() - 0.5) * 50; py += (Math.random() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); }
@@ -158,12 +164,70 @@
       } }
   }
 
+  // ---------- the hood hangout spots: the barbershop, the laundromat, the cookout ----------
+  function spot(W3, scene, m, G, toon, add, bx, cy, rnd) {
+    const id = T.room[0], spots = [];
+    const tile = (key, a, b2) => W3.canvasTex(key, 256, 256, (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? a : b2; x.fillRect(i * 32, j * 32, 32, 32); } for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.15 + ')'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 12, 2 + Math.random() * 8, 0, 0, 7); x.fill(); } });
+    const wallT = (key, base, sign, col) => W3.canvasTex(key, 512, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < 10; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.05 + Math.random() * 0.12) + ')'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 40, 8 + Math.random() * 30, 0, 0, 7); x.fill(); }
+      if (sign) { x.font = '900 30px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = col || '#ffcc33'; x.fillText(sign, w / 2, 50); } });
+    const room = (key, base, sign, col, floorTex) => { add(m('spFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floorTex, spec: 0.2 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 });
+      bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#1a1a1e'), [0, 8, 0], [30, 0.3, 22]); };
+    if (id === 'bb1') {
+      room('spWallBB', '#e8e1cf', 'UNCLE RELL’S CUTS · NO CUSSIN (WE CUSS)', '#b8102e', tile('spTileBB', '#111', '#eee'));
+      // the TV up on the wall (it shows whatever is on in the theaters), the mirror, the chairs, the waiting bench
+      T.screen = bx(toon('#0b0b10', { spec: 1.6 }), [0, 5.6, -9.75], [4.6, 2.8, 0.2]);
+      bx(W3.mat('#cfe3f0', { spec: 3, shin: 200 }), [0, 3.0, -9.8], [22, 1.6, 0.05]);
+      for (let i = 0; i < 4; i++) { const x = -7.5 + i * 5; const g = W3.group([x, 0, -7.2], [0, 0, 0]), k = (mt, p, s2) => g.kids.push(W3.node(m('box', G.box(1, 1, 1)), mt, p, [0, 0, 0], s2));
+        k(toon('#9ca3af', { spec: 2 }), [0, 0.6, 0], [0.4, 1.2, 0.4]); k(toon('#b8102e', { spec: 1.2 }), [0, 1.3, 0], [1.4, 0.3, 1.3]); k(toon('#b8102e', { spec: 1.2 }), [0, 2.1, -0.6], [1.4, 1.4, 0.25]); k(toon('#d1d5db', { spec: 2 }), [0, 1.0, 0.7], [1.0, 0.1, 0.4]); scene.kids.push(g);
+        spots.push([x, 1.45, -7.0, 0, 'sit']); }
+      bx(toon('#3b2a1a'), [0, 0.9, 6.5], [16, 0.35, 1.4]); bx(toon('#3b2a1a'), [0, 1.8, 7.3], [16, 1.6, 0.3]);
+      for (let i = 0; i < 7; i++) spots.push([-6.6 + i * 2.2, 1.05, 6.4, Math.PI, 'sit']);
+      for (let i = 0; i < 4; i++) spots.push([-10 + i * 6.5, 0, -1 + (i % 2) * 2, (i - 1.5) * 0.5, 'stand']);
+      cy(toon('#f8fafc', { spec: 2 }), [12.5, 2.2, 8.5], [0.35, 3, 0.35]); for (let i = 0; i < 6; i++) cy(toon(i % 2 ? '#b8102e' : '#1d4ed8'), [12.5, 1.0 + i * 0.5, 8.5], [0.37, 0.18, 0.37]);
+      for (let i = 0; i < 30; i++) add(m('sph', G.sphere(5)), toon('#1a1208'), [(rnd() - 0.5) * 18, 0.03, -6 + rnd() * 2.5], [0, 0, 0], [0.25, 0.02, 0.18]); // hair on the floor
+    } else if (id === 'lm1') {
+      room('spWallLM', '#9fd3c7', 'SUDS CITY · OPEN 24 HRS · ATTENDANT ON DUTY (SOMETIMES)', '#0b5c66', tile('spTileLM', '#d8d4c8', '#bdb8a8'));
+      for (let i = 0; i < 9; i++) { const x = -12 + i * 3; bx(toon('#e5e7eb', { spec: 1.4 }), [x, 1.3, -8.6], [2.6, 2.6, 2.2]); cy(toon('#1f2937', { spec: 2 }), [x, 1.5, -7.48], [0.8, 0.06, 0.8], [Math.PI / 2, 0, 0]); cy(W3.mat('#8ab4c8', { alpha: 0.6, blend: true, spec: 2 }), [x, 1.5, -7.44], [0.65, 0.06, 0.65], [Math.PI / 2, 0, 0]);
+        if (i % 4 === 2) bx(toon('#b8102e'), [x, 2.4, -7.48], [1.4, 0.3, 0.05]); } // out of order
+      for (let i = 0; i < 7; i++) { const x = -9 + i * 3; bx(toon('#cbd5e1', { spec: 1.2 }), [x, 1.6, 9.0], [2.6, 3.2, 1.8]); }
+      bx(toon('#6b7280'), [0, 1.1, 0.5], [9, 0.25, 2.4]); for (const sx of [-4, 4]) bx(toon('#4b5563'), [sx, 0.5, 0.5], [0.3, 1, 2.2]);
+      bx(toon('#1d4ed8', { spec: 1 }), [13.6, 2, -4], [1.4, 4, 1.8]); bx(W3.mat('#fff2c0', { unlit: true }), [12.88, 2.6, -4], [0.05, 2, 1.2]); // vending machine
+      for (let i = 0; i < 8; i++) { const x = -10.5 + i * 3; const g = W3.group([x, 0, -4.6], [0, 0, 0]); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon(['#f59e0b', '#2563eb', '#16a34a', '#dc2626'][i % 4]), [0, 0.42, 0], [1.1, 0.12, 1.1])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon(['#f59e0b', '#2563eb', '#16a34a', '#dc2626'][i % 4]), [0, 1.1, -1.05], [1.1, 1.1, 0.12])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon('#9ca3af'), [0, 0.2, 0], [0.12, 0.4, 0.12])); scene.kids.push(g); spots.push([x, 1.0, -4.3, 0, 'sit']); }
+      for (let i = 0; i < 6; i++) spots.push([-7 + i * 2.8, 0, 3.5 + (i % 2) * 1.6, Math.PI * (i % 2), 'stand']);
+      for (let i = 0; i < 5; i++) cy(toon(['#2563eb', '#e11d48', '#facc15'][i % 3]), [-12 + rnd() * 24, 0.6, 6 + rnd() * 1.5], [0.5, 1.2, 0.5]); // laundry baskets
+    } else {
+      // the cookout at the park court
+      const grass = W3.canvasTex('spGrass', 256, 256, (x, w, h) => { x.fillStyle = '#4a6b2a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '20,40,10' : '120,140,60') + ',.35)'; x.fillRect(Math.random() * w, Math.random() * h, 2, 3); } for (let i = 0; i < 8; i++) { x.fillStyle = 'rgba(120,90,50,.5)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 20, 8 + Math.random() * 12, 0, 0, 7); x.fill(); } });
+      add(m('spGrassP', G.plane(80, 80)), W3.mat([1, 1, 1], { tex: grass, spec: 0.05 }), [0, 0, 0]);
+      const court = W3.canvasTex('spCourt', 512, 256, (x, w, h) => { x.fillStyle = '#5a5e66'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f8fafc'; x.lineWidth = 4; x.strokeRect(10, 10, w - 20, h - 20); x.beginPath(); x.moveTo(w / 2, 10); x.lineTo(w / 2, h - 10); x.stroke(); x.beginPath(); x.arc(w / 2, h / 2, 40, 0, 7); x.stroke(); for (let i = 0; i < 20; i++) { x.strokeStyle = 'rgba(20,20,20,.5)'; x.lineWidth = 2; x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (Math.random() - 0.5) * 60; py += (Math.random() - 0.5) * 60; x.lineTo(px, py); } x.stroke(); } });
+      add(m('spCourtP', G.plane(28, 15)), W3.mat([1, 1, 1], { tex: court, spec: 0.1 }), [0, 0.02, -14]);
+      for (const sx of [-1, 1]) { bx(toon('#3d4148'), [sx * 13, 3, -14], [0.3, 6, 0.3]); bx(toon('#f8fafc'), [sx * 12.6, 5.6, -14], [0.1, 1.4, 2]); add(m('spRim', G.torus(1, 0.08, 16, 6)), toon('#ea580c'), [sx * 12.0, 5, -14], [0, 0, 0], [0.45, 0.45, 0.45]); }
+      bx(toon('#8a9099', { alpha: 0.3, blend: true }), [0, 2, -22], [28, 4, 0.05]);
+      cy(toon('#111', { spec: 0.6 }), [8, 1.4, 2], [1.0, 1.6, 0.8], [0, 0, Math.PI / 2]); bx(toon('#2a2a2a'), [8, 0.6, 2], [0.2, 1.2, 1.4]);
+      for (let i = 0; i < 4; i++) add(m('sph', G.sphere(8)), W3.mat('#bdbdbd', { alpha: 0.35, blend: true }), [8 + (rnd() - 0.5), 2.6 + i * 0.8, 2 + (rnd() - 0.5)], [0, 0, 0], [0.5 + i * 0.2, 0.4 + i * 0.15, 0.5 + i * 0.2]);
+      bx(toon('#f8fafc'), [3, 1.0, 4.5], [5, 0.1, 1.6]); for (let i = 0; i < 6; i++) cy(toon(['#b45309', '#dc2626', '#facc15', '#16a34a'][i % 4]), [1 + i * 0.8, 1.15, 4.5], [0.3, 0.12, 0.3]);
+      bx(toon('#1d4ed8', { spec: 1 }), [-9, 0.5, 4], [1.6, 1, 1]); bx(toon('#f8fafc'), [-9, 1.05, 4], [1.65, 0.12, 1.05]);
+      for (const sx of [-1, 1]) { bx(toon('#111'), [sx * 4, 1.2, -6], [1.1, 2.4, 1.0]); cy(toon('#333'), [sx * 4, 1.6, -5.48], [0.35, 0.05, 0.35], [Math.PI / 2, 0, 0]); }
+      for (let t = 0; t < 4; t++) { const x = -8 + t * 5.3, z = 9; bx(toon('#8b5a2b'), [x, 1.2, z], [3.6, 0.15, 1.6]); for (const sz of [-1, 1]) bx(toon('#8b5a2b'), [x, 0.7, z + sz * 1.3], [3.6, 0.12, 0.6]); for (const k2 of [-1, 1]) for (const sz of [-1, 1]) spots.push([x + k2 * 0.9, 0.85, z + sz * 1.3, sz > 0 ? Math.PI : 0, 'sit']); }
+      for (let i = 0; i < 10; i++) spots.push([-10 + i * 2.2, 0, -3 + (i % 3) * 1.5, (rnd() - 0.5) * 3, 'stand']);
+      for (let i = 0; i < 12; i++) cy(toon(['#e11d48', '#f8fafc', '#facc15'][i % 3]), [(rnd() - 0.5) * 30, 0.15, (rnd() - 0.5) * 20], [0.12, 0.3, 0.12], [1.57, rnd() * 3, 0]);
+      for (let i = 0; i < 6; i++) { const x = (i < 3 ? -1 : 1) * (18 + (i % 3) * 4), z = -6 + (i % 3) * 8; cy(toon('#5a3a1a'), [x, 2, z], [0.5, 4, 0.5]); add(m('sph', G.sphere(10)), toon('#2f5a1a'), [x, 5, z], [0, 0, 0], [2.6, 2.4, 2.6]); }
+    }
+    // everybody in a spot: the full look for the first ones, a shadow for the rest
+    const people = [...T.roster.values()].sort((a, b) => a.i - b.i); let full = 0;
+    people.forEach((p, k) => { const sp = spots[k % spots.length] || [0, 0, 0, 0, 'stand'], extra = Math.floor(k / spots.length), x = sp[0] + extra * 0.7, z = sp[2] + extra * 0.9, sit = sp[4] === 'sit';
+      const g = W3.group([x, sit ? sp[1] - 1.1 : 0, z], [0, sp[3], 0]); let body;
+      if (full < 16 || p.i === T.me) { let look = null; try { look = JSON.parse(p.look); } catch (e) {} try { body = W3.buildPlayer(look); if (!sit && body.parts && body.parts.legs) { body.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); body.pos = [0, 2.62 * 0.85, 0]; } body.scl = [0.85, 0.85, 0.85]; g.kids.push(body); full++; } catch (e) { body = null; } }
+      if (!body) { const sk = toon('#2a2320', { outline: 0.006 }); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, sit ? 2.0 : 2.9, 0], [0, 0, 0], [0.26, 0.3, 0.26])); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, sit ? 1.35 : 1.9, 0], [0, 0, 0], [0.45, sit ? 0.55 : 0.95, 0.3])); }
+      const ny = sit ? 3.0 : 3.6, by = sit ? sp[1] - 1.1 : 0; scene.kids.push(W3.node(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: namePlate(W3, p.name, p.i === T.me), unlit: true, twoSide: true }), [x, by + ny, z], [Math.PI / 2, 0, 0], [1.6, 1, 0.4])); // name plates all face the room
+      scene.kids.push(g); T.picks.push({ p, at: [x, (sit ? sp[1] - 1.1 : 0) + ny - 1, z], r: 0.8 }); });
+  }
   // ---------- every frame: the camera, the screen, the flicker ----------
   function frame(dt, R) {
     if (!T.on) return; const t = performance.now() / 1000;
     if (T.exit) T.exit.hidden = Math.sin(t * 7) + Math.sin(t * 13.3) > 1.5;
     const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
-    if (!isDrive()) { pos[0] = Math.max(-19, Math.min(19, pos[0])); pos[1] = Math.max(1, Math.min(11.4, pos[1])); pos[2] = Math.max(-13, Math.min(17.4, pos[2])); } // stay inside the building
+    const Bd = BOUNDS[T.room[0]]; if (Bd) { pos[0] = Math.max(-Bd[0], Math.min(Bd[0], pos[0])); pos[1] = Math.max(1, Math.min(Bd[1], pos[1])); pos[2] = Math.max(Bd[2], Math.min(Bd[3], pos[2])); } // stay inside the building
     R.cam.far = 220; R.cam.near = 0.2; A.camTo(pos, T.focus, isDrive() ? 50 : 54);
     placeScreen(R);
   }
@@ -172,8 +236,8 @@
   // the movie: a YouTube player (on our website, so it plays inside the app) laid over the screen
   function killScreen() { if (T.frame) { T.frame.remove(); T.frame = null; } }
   function placeScreen(R) {
-    const mv = T.lob.movie; if (!T.screen || !T.screen.world) return;
-    const S = isDrive() ? SCREEN_DRIVE : SCREEN_IN, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => proj(R, [S.c[0] + a * S.w / 2, S.c[1] + b * S.h / 2, S.c[2] + 0.1]));
+    const mv = T.lob.movie; if (!T.screen || !T.screen.world || !T.scr) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
+    const S = T.scr, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => proj(R, [S.c[0] + a * S.w / 2, S.c[1] + b * S.h / 2, S.c[2] + 0.1]));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), tp = Math.min(...ys), b = Math.max(...ys), W = innerWidth, H = innerHeight;
     const show = mv && mv.yt && r - l > 60 && r > 0 && l < W && b > 0 && tp < H && pts.every(p => p[2] && isFinite(p[0]) && isFinite(p[1]));
     if (!show) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
@@ -191,9 +255,9 @@
     ui.innerHTML = '<div id="thTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' +
       '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;align-items:center"><button class="btn ghost" id="thLeave" style="padding:6px 12px">‹ Leave</button><span id="thInfo" style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px"></span></div>' +
       '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div>' +
-      '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">🎬 Theater chat</div>' +
+      '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">' + (isSpot() ? '💬 ' + esc(T.room[1].replace(/^\S+\s/, '')) : '🎬 Theater chat') + '</div>' +
       '<div id="thChat" style="background:rgba(0,0,0,.5);border-radius:0 12px 0 0;padding:6px 8px;max-height:26vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000;min-height:40px"></div>' +
-      '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="Say something (no mics in here)…" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
+      '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="' + (isSpot() ? 'Say something…' : 'Say something (no mics in here)…') + '" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
     document.body.appendChild(ui);
     document.getElementById('thLeave').onclick = () => leave();
     document.getElementById('thWho').onclick = () => whoList();
@@ -203,7 +267,7 @@
       if (root.DEV && root.DEV.muted && root.DEV.muted()) { A.toast(root.DEV.why(), 4000); return; } i.value = ''; try { T.ws && T.ws.send(JSON.stringify({ t: 'say', text: t })); } catch (x) {} };
     touch(document.getElementById('thTouch')); paintInfo(); paintChat();
   }
-  function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/100' + (mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
+  function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/100' + (!T.scr ? '' : mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
   function paintChat() { const c = document.getElementById('thChat'); if (!c) return; c.innerHTML = T.chat.slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
   function whoList() {
     const L = [...T.roster.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -214,7 +278,7 @@
   function lookAt(i) { const k = T.picks.find(x => x.p.i === i); if (!k) return; T.focus = k.at.slice(); T.dist = isDrive() ? 9 : 6; }
   function card(p) {
     if (!p) return; const mine = p.i === T.me;
-    A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : 'Watching the movie.') + '</p>',
+    A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : isSpot() ? 'Posted up.' : 'Watching the movie.') + '</p>',
       (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['Close', 'btn ghost']]));
   }
   // one finger drags the view around, two fingers (or the mouse wheel) zoom, a tap picks whoever is under your finger
@@ -228,10 +292,10 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   }
-  function zoom(k) { T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 16)) T.focus = T.focus.map((v, i) => v + ((isDrive() ? [0, 2, 10] : [0, 3.5, -5])[i] - v) * 0.15); }
+  function zoom(k) { T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
   function pick(x, y) { const R = A.R(); if (!R) return; let best = null, bd = 1e9;
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
 
-  root.THEATER = { attach(a) { A = a; }, menu, enter, leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+  root.THEATER = { attach(a) { A = a; }, menu, enter, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
 })(window);

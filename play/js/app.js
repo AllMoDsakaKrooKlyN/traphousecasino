@@ -393,6 +393,7 @@
     if (mode === 'home') setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); }
   if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
   if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
+  for (const b of document.querySelectorAll('#hPageL [data-spot]')) b.onclick = () => { sfx('click'); if (window.THEATER) THEATER.enter(b.dataset.spot); };
   if ($('hHouse')) $('hHouse').onclick = () => { sfx('click'); openEditor('house'); };
   if ($('hCast2')) $('hCast2').onclick = () => { if ($('hCast')) $('hCast').click(); };
   { let sx = null; const h = $('home'); if (h) { h.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); h.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 90) homePage(Math.max(-1, Math.min(1, HPAGE + (dx > 0 ? -1 : 1)))); }, { passive: true }); } }
