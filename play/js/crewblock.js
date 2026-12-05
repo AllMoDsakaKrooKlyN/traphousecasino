@@ -18,7 +18,7 @@
 
   function build(W3) {
     const m = W3.m, G = root.G3, scene = W3.group([0, 0, 0], [0, 0, 0], []), toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.3, shin: 30, outline: 0.01 }, o || {}));
-    const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cyl', G.cylinder(1, 1, 1, 16)), mat, p, r, s);
+    const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cylC16', (() => { const g = G.cylinder(1, 1, 1, 16); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s);
     const c = B.crew, lvl = c.lvl || 1, L = order(c); B.houses = [];
     const spots = L.map((mb, i) => Object.assign({ mb }, place(i))); const xs = spots.map(s => s.x), x0 = Math.min(-SP, ...xs) - 16, x1 = Math.max(SP, ...xs) + 16; B.min = x0 + 6; B.max = x1 - 6;
     // ground: grass, sidewalks, the street with lines (gold lines when the crew is big time)
@@ -29,13 +29,13 @@
     for (let x = x0; x < x1; x += 4) bx(W3.mat(lvl >= 7 ? '#ffcc33' : '#e5e7eb', { unlit: lvl >= 7 }), [x, 0.03, 0], [2, 0.02, 0.18]);
     // the crew arch over the street at the top of the block, and the crew tag wall
     const ban = W3.canvasTex('blkArch_' + c.id + c.tag + c.name, 1024, 160, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#111'); g.addColorStop(0.5, c.col || '#ffcc33'); g.addColorStop(1, '#111'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.font = '900 92px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#000'; const t = (c.em || '') + ' ' + (c.turf || c.name).toUpperCase() + ' [' + c.tag + ']'; x.strokeText(t, w / 2, h / 2); x.fillStyle = '#fff'; x.fillText(t, w / 2, h / 2); });
-    for (const sz of [-1, 1]) cy(toon('#3d4148', { spec: 1 }), [x1 - 4, 4, sz * 6.6], [0.3, 8, 0.3]); bx(W3.mat([1, 1, 1], { tex: ban, unlit: true }), [x1 - 4, 8, 0], [0.3, 2.2, 13.6], [0, Math.PI / 2, 0]);
+    for (const sz of [-1, 1]) cy(toon('#3d4148', { spec: 1 }), [x1 - 4, 4, sz * 6.6], [0.3, 8, 0.3]); bx(toon('#111'), [x1 - 4, 8, 0], [0.3, 2.3, 13.7]); for (const sd of [-1, 1]) add(m('blkPl', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: ban, unlit: true }), [x1 - 4 + sd * 0.17, 8, 0], [Math.PI / 2, sd * Math.PI / 2, 0], [13.6, 1, 2.2]);
     const wall = W3.canvasTex('blkWall_' + c.id + (c.wall || []).map(w => w.t + w.col).join('|'), 1024, 256, (x, w, h) => { x.fillStyle = '#6b3a26'; x.fillRect(0, 0, w, h); for (let r = 0; r < 11; r++) for (let k = 0; k < 18; k++) { x.fillStyle = (r + k) % 3 ? '#5a2a1c' : '#7a4430'; x.fillRect(k * 60 + (r % 2) * 30 - 30, r * 24, 56, 20); }
       x.font = '900 46px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = c.col || '#ffcc33'; x.fillText((c.em || '') + ' [' + c.tag + '] ' + c.name, w / 2, 48);
       (c.wall || []).forEach((t, i) => { x.save(); x.translate(80 + (i % 8) * 122, 100 + Math.floor(i / 8) * 46); x.rotate(((i * 37) % 9 - 4) * 0.03); x.font = '900 30px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = t.col || '#fff'; x.shadowColor = t.col || '#fff'; x.shadowBlur = t.st === 2 ? 12 : 0; x.fillText(String(t.t).slice(0, 12), 0, 0); x.restore(); }); });
-    bx(W3.mat([1, 1, 1], { tex: wall, spec: 0.05 }), [x1 + 2, 3, 0], [0.5, 6, 20], [0, Math.PI / 2, 0]);
+    bx(toon('#5a2a1c'), [x1 + 2, 3, 0], [0.5, 6, 20]); add(m('blkPl', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: wall, spec: 0.05 }), [x1 + 1.73, 3, 0], [Math.PI / 2, -Math.PI / 2, 0], [20, 1, 6]);
     // street lights (more of them, and lit, as the crew levels)
-    for (let x = x0 + 6; x < x1; x += lvl >= 2 ? 14 : 28) for (const sz of [-1, 1]) { cy(toon('#3d4148'), [x, 3.2, sz * 7.6], [0.12, 6.4, 0.12]); add(m('sph', G.sphere(8)), W3.mat(lvl >= 2 ? '#fff2c0' : '#555', { unlit: lvl >= 2 }), [x, 6.5, sz * 7.2], [0, 0, 0], [0.35, 0.25, 0.35]); }
+    for (let x = x0 + 6; x < x1; x += lvl >= 2 ? 14 : 28) for (const sz of [-1, 1]) { cy(toon('#3d4148'), [x, 3.2, sz * 7.6], [0.12, 6.4, 0.12]); bx(toon('#3d4148'), [x, 6.35, sz * 7.05], [0.12, 0.12, 1.1]); add(m('sph', G.sphere(8)), W3.mat(lvl >= 2 ? '#fff2c0' : '#555', { unlit: lvl >= 2 }), [x, 6.2, sz * 6.6], [0, 0, 0], [0.35, 0.25, 0.35]); }
     // the houses
     spots.forEach((s, i) => { const mb = s.mb, pl = root.PLACES && root.PLACES.byId(mb.hs), rk = RUNGS[(pl && pl.home) || 'crack'] || RUNGS.crack, rich = rk[0] >= 4, w2 = rk[2] * (i === 0 ? 1.15 : 1), h2 = rk[3] * (i === 0 ? 1.1 : 1);
       const g = W3.group([s.x, 0, s.z], [0, s.ry, 0]), k = (mt, p, sz, r) => g.kids.push(W3.node(m('box', G.box(1, 1, 1)), mt, p, r || [0, 0, 0], sz));

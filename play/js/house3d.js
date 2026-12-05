@@ -42,7 +42,7 @@
     const m = W3.m, R = RUNG[place.home] || RUNG.dope, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.4, shin: 40, outline: 0.01 }, o || {}));
     // take out the round painted wall and the painted floor: this is a real room now
     const got = key => { try { return m(key); } catch (e) { return null; } }, drop = [got('wallsP'), got('walls'), got('plane40')].filter(Boolean); scene.kids = scene.kids.filter(k => !(k.mesh && drop.includes(k.mesh)));
-    const n = (mesh, mat, p, r, s) => { const x = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(x); return x; }, bx = (mat, p, s, r) => n(m('box', box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => n(m('cyl', cylinder(1, 1, 1, 20)), mat, p, r, s);
+    const n = (mesh, mat, p, r, s) => { const x = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(x); return x; }, bx = (mat, p, s, r) => n(m('box', box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => n(m('cylC20', (() => { const g = cylinder(1, 1, 1, 20); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s);
     const hi = +(String(place.id).match(/(\d+)$/) || [0, 0])[1], grow = 1 + 0.22 * Math.min(17, hi) / 17; // inside a rung, the pricier the house, the bigger the room
     const W = Math.round(R.w * grow * 10) / 10, D = Math.round(R.d * grow * 10) / 10, H = R.h, back = -D - 1, rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(String(place.id).length * 977 + 7);
     // walls and floor

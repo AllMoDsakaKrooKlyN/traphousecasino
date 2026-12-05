@@ -67,7 +67,7 @@
   function buildScene(W3, scene) {
     const m = W3.m, G = root.G3, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.4, outline: 0.012 }, o || {}));
     if (W3.table) scene.kids = scene.kids.filter(k => k !== W3.table);
-    const add = (mesh, mat, p, r, s) => scene.kids.push(W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1])), bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s) => add(m('cyl', G.cylinder(1, 1, 1, 20)), mat, p, [0, 0, 0], s);
+    const add = (mesh, mat, p, r, s) => scene.kids.push(W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1])), bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s) => add(m('cylC20', (() => { const g = G.cylinder(1, 1, 1, 20); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, [0, 0, 0], s);
     const couchM = toon('#4a2a1e', { spec: 0.15 }), couch2 = toon('#2d3a5a', { spec: 0.15 }), wood = toon('#5a3520'), sheet = toon('#c9c2b0', { spec: 0.1 });
     const couch = (x, z, ry, mat, w) => { const g = W3.group([x, 0, z], [0, ry, 0]); const k = g.kids, n = (mt, p, s) => k.push(W3.node(m('box', G.box(1, 1, 1)), mt, p, [0, 0, 0], s));
       n(mat, [0, 0.55, 0], [w, 0.5, 1.6]); n(mat, [0, 1.25, -0.65], [w, 1.0, 0.35]); n(mat, [-w / 2 + 0.2, 0.95, 0], [0.4, 0.5, 1.6]); n(mat, [w / 2 - 0.2, 0.95, 0], [0.4, 0.5, 1.6]); n(sheet, [w * 0.15, 0.82, 0.05], [w * 0.5, 0.06, 1.3]); scene.kids.push(g); };

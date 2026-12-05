@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [164, 'Pool halls, clubs & arcade', ['🎱 All pool halls under one button, each one laid out its own way.', '📺 Movies, drive-ins and the barbershop TV under one button.', '🪩 The Busted Pole and After Hours got their own layouts.', '🕹️ Arcade: thumb stick on the left, buttons on the right.', '🚬 Somebody posted up out front of the Trap House.', '🔧 Bug fixes and maintenance.']],
     [163, 'People on the ground', ['🧍 Everyone stands on the ground now, on Battery saver too.', '🔧 Bug fixes and maintenance.']],
     [162, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [161, 'Showroom car', ['🚗 On your profile your car is full size, sitting on a lit, spinning showroom platform.', '🔧 Bug fixes and maintenance.']],

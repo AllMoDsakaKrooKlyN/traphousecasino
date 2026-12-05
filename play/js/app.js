@@ -417,6 +417,7 @@
   if ($('hGarage')) $('hGarage').onclick = () => { sfx('click'); openEditor('garage'); };
   if ($('hPets')) $('hPets').onclick = () => { sfx('click'); openEditor('pets'); };
   if ($('hHang')) $('hHang').onclick = () => { sfx('click'); NEED(() => HANG.menu()); };
+  if ($('hPools')) $('hPools').onclick = () => { sfx('click'); NEED(() => THEATER.poolMenu()); };
   if ($('hMovies')) $('hMovies').onclick = () => { sfx('click'); NEED(() => THEATER.menu()); };
   // the main menu has three sides: hang-out spots on the left, playing in the middle, your stuff on the right (the camera turns)
   // (HPAGE lives up top with the scene)

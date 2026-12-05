@@ -38,8 +38,14 @@
     try { const j = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'bcGet' }) }).then(r => r.json()); if (j.lob) T.lob = j.lob; } catch (e) {}
     const playing = T.lob.movie && T.lob.movie.yt ? '▶️ Now showing: <b>' + esc(T.lob.movie.title || 'something good') + '</b>' : '⬛ Nothing on the screen yet. Hang out and chat till it starts.';
     A.dialog('<h3>🎬 Movies</h3><p class="sub">No mics, no cameras, just the movie and the chat. Up to 100 people in each one. Tap anybody to see who they are and add them.</p><p>' + playing + '</p>',
-      ROOMS.filter(r => r[2] !== 'spot').map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
+      ROOMS.filter(r => r[2] !== 'spot' || r[0] === 'bb1').map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
         .concat(A.isOwner() ? [['📺 Put something on the screen', 'btn purple', () => setTimeout(ownerScreen, 40)]] : []).concat([['Close', 'btn ghost']]));
+  }
+  async function poolMenu() { // every pool hall in one place
+    if (root.DEV && root.DEV.banned && root.DEV.banned()) { A.toast(root.DEV.why(), 4000); return; }
+    let counts = {}; try { const r = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'thCount' }) }).then(r => r.json()); counts = r.rooms || {}; } catch (e) {}
+    A.dialog('<h3>🎱 Pool halls</h3><p class="sub">Real 8-ball for coins. Each hall has its own crowd, its own shark and its own limits.</p>',
+      ROOMS.filter(r => /^ph/.test(r[0])).map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + ' here</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn', () => setTimeout(() => enter(r[0]), 40)]).concat([['Close', 'btn ghost']]));
   }
   function ownerScreen() {
     if (!A.isOwner()) return;
@@ -103,7 +109,7 @@
   // ---------- the 3D rooms ----------
   function build(W3) {
     const m = W3.m, G = root.G3, scene = W3.group([0, 0, 0], [0, 0, 0], []), toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.3, shin: 30, outline: 0.01 }, o || {}));
-    const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cyl', G.cylinder(1, 1, 1, 16)), mat, p, r, s);
+    const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cylC16', (() => { const g = G.cylinder(1, 1, 1, 16); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s);
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
     T.nodes = []; T.picks = [];
     T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : T.room[0] === 'cv1' ? SCREEN_VIP : null) : SCREEN_IN; T.dancers = []; T.vipAt = null; T.bar = null; T.stage = null; T.screen = null;
@@ -194,22 +200,62 @@
       const spin = W3.group([at[0], at[1], at[2]], [0, ph, 0]), off = W3.group([0, 0, 0.62], [0, Math.PI, 0]); off.kids.push(P); spin.kids.push(off); scene.kids.push(spin); T.dancers.push({ P, spin, ph, mv: ['wine', 'shimmy', 'wine', 'bounce'][ph % 4] }); } catch (e) {} }
   function npc(W3, scene, look, at, ry) { try { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group(at, [0, ry, 0]); g.kids.push(P); g.kids.push(W3.blob(1.5, 1.5, 0.5)); scene.kids.push(g); return P; } catch (e) { return null; } }
   // ---------- the pool halls: tables under hanging lamps, cue racks, a little bar ----------
-  function poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) { const id = T.room[0], P = POOLS[id], fancy = id === 'ph2';
-    const fl = W3.canvasTex('phFloor' + id, 256, 256, (x, w, h) => { x.fillStyle = fancy ? '#1a1020' : '#3a2a1c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.1 + Math.random() * 0.15) + ')'; x.fillRect(0, i * 16, w, 2); } });
-    add(m('phFloorP', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: fl, spec: fancy ? 1.2 : 0.3 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT('phWall' + id, P[0], P[2], P[1]), spec: 0.05 });
-    bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#0a0a0d'), [0, 8, 0], [30, 0.3, 22]);
-    const felt = fancy ? '#7c1d6f' : id === 'ph3' ? '#1e3a8a' : '#166534'; T.tables = [];
-    [[-6, -3.5], [6, -3.5], [-6, 4.5], [6, 4.5]].forEach(([x, z], i) => { bx(toon(fancy ? '#1a1a1a' : '#5a2e14', { spec: 1 }), [x, 1.6, z], [8.2, 0.5, 4.6]); bx(toon(felt, { spec: 0.1 }), [x, 1.88, z], [7.4, 0.06, 3.8]);
-      for (const [lx, lz] of [[-3.6, -1.9], [3.6, -1.9], [-3.6, 1.9], [3.6, 1.9]]) bx(toon(fancy ? '#1a1a1a' : '#4a2410'), [x + lx, 0.7, z + lz], [0.45, 1.4, 0.45]);
-      for (const [px, pz] of [[-3.7, -1.9], [0, -2.0], [3.7, -1.9], [-3.7, 1.9], [0, 2.0], [3.7, 1.9]]) cy(toon('#050505'), [x + px, 1.92, z + pz], [0.22, 0.04, 0.22]);
-      for (let b = 0; b < 7; b++) add(m('sph', G.sphere(8)), toon(['#facc15', '#2563eb', '#dc2626', '#7c3aed', '#f97316', '#16a34a', '#111'][b], { spec: 2 }), [x + 1.4 + (b % 3) * 0.3, 2.04, z - 0.4 + Math.floor(b / 3) * 0.32], [0, 0, 0], [0.13, 0.13, 0.13]);
-      cy(toon('#111'), [x, 6.6, z], [0.03, 2.6, 0.03]); bx(W3.mat(fancy ? '#a855f7' : '#16a34a', { spec: 1 }), [x, 5.2, z], [4.6, 0.5, 1.2]); bx(W3.mat('#fff2c0', { unlit: true }), [x, 4.93, z], [4.2, 0.04, 0.9]);
-      add(m('cone', G.cylinder(0.6, 2.6, 1, 12)), W3.mat('#fff2c0', { alpha: 0.08, blend: true, unlit: true }), [x, 3.5, z], [0, 0, 0], [1, 3, 1]);
-      T.tables.push([x, 2, z]); spots.push([x - 4.6, 0, z, Math.PI / 2, 'stand']); spots.push([x + 4.6, 0, z, -Math.PI / 2, 'stand']); });
-    for (let r = 0; r < 2; r++) { bx(toon('#3a2010'), [-14.6, 3.2 + r * 0.01, -6 + r * 12], [0.3, 4, 3]); for (let c2 = 0; c2 < 8; c2++) cy(toon('#d6b37a'), [-14.3, 3.2, -7.2 + c2 * 0.34 + r * 12], [0.04, 3.6, 0.04]); }
-    bx(toon('#1a1014'), [12.5, 1.1, 8.5], [4, 2.2, 1.4]); for (let i = 0; i < 6; i++) cy(W3.mat(['#f59e0b', '#22c55e', '#e11d48'][i % 3], { unlit: true }), [11 + i * 0.6, 2.6, 8.4], [0.08, 0.5, 0.08]);
-    bx(W3.mat(P[1], { unlit: true }), [0, 7.7, -9.8], [29, 0.12, 0.06]);
-    for (let i = 0; i < 4; i++) spots.push([-2 + i * 1.4, 0, 8.5, Math.PI, 'stand']); }
+  function poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) { const id = T.room[0], P = POOLS[id]; T.tables = [];
+    // one pool table: rails, felt, legs, pockets, a few balls; ry turns it sideways; lamp = 'shade' | 'bulb' | 'tube' | 'chand'
+    const table = (x, z, ry, felt, wood, lamp, lampCol) => { const g = W3.group([x, 0, z], [0, ry, 0]), k = (mt, p2, s2, msh) => g.kids.push(W3.node(msh || m('box', G.box(1, 1, 1)), mt, p2, [0, 0, 0], s2));
+      k(toon(wood, { spec: 1 }), [0, 1.6, 0], [8.2, 0.5, 4.6]); k(toon(felt, { spec: 0.1 }), [0, 1.88, 0], [7.4, 0.06, 3.8]);
+      for (const [lx, lz] of [[-3.6, -1.9], [3.6, -1.9], [-3.6, 1.9], [3.6, 1.9]]) k(toon(wood), [lx, 0.7, lz], [0.45, 1.4, 0.45]);
+      for (const [px, pz] of [[-3.7, -1.9], [0, -2.0], [3.7, -1.9], [-3.7, 1.9], [0, 2.0], [3.7, 1.9]]) k(toon('#050505'), [px, 1.92, pz], [0.22, 0.04, 0.22], m('cyl', G.cylinder(1, 1, 1, 12)));
+      for (let b2 = 0; b2 < 7; b2++) k(toon(['#facc15', '#2563eb', '#dc2626', '#7c3aed', '#f97316', '#16a34a', '#111'][b2], { spec: 2 }), [1.4 + (b2 % 3) * 0.3, 2.04, -0.4 + Math.floor(b2 / 3) * 0.32], [0.13, 0.13, 0.13], m('sph', G.sphere(8)));
+      k(toon('#f8fafc', { spec: 2 }), [-2, 2.04, 0], [0.13, 0.13, 0.13], m('sph', G.sphere(8))); k(toon('#c8a165'), [-1.2, 2.05, 0.9], [3.2, 0.05, 0.05]); // cue ball and a cue left on the felt
+      scene.kids.push(g);
+      if (lamp === 'shade') { cy(toon('#111'), [x, 6.6, z], [0.03, 2.6, 0.03]); bx(W3.mat(lampCol, { spec: 1 }), [x, 5.2, z], [4.6, 0.5, 1.2], [0, ry, 0]); bx(W3.mat('#fff2c0', { unlit: true }), [x, 4.93, z], [4.2, 0.04, 0.9], [0, ry, 0]); }
+      if (lamp === 'bulb') for (const d of [-1.6, 1.6]) { const dx = Math.cos(ry) * d, dz = -Math.sin(ry) * d; cy(toon('#111'), [x + dx, 6.4, z + dz], [0.02, 3.2, 0.02]); add(m('sph', G.sphere(10)), W3.mat('#ffe7a0', { unlit: true }), [x + dx, 4.7, z + dz], [0, 0, 0], [0.28, 0.34, 0.28]); }
+      if (lamp === 'tube') { bx(toon('#9ca3af'), [x, 7.6, z], [5.4, 0.12, 0.8], [0, ry, 0]); bx(W3.mat('#eef6ff', { unlit: true }), [x, 7.52, z], [5.0, 0.08, 0.5], [0, ry, 0]); }
+      if (lamp === 'chand') for (let i = 0; i < 3; i++) { const d = -2.2 + i * 2.2, dx = Math.cos(ry) * d, dz = -Math.sin(ry) * d; cy(toon('#c9a227', { spec: 2 }), [x + dx, 7.9, z + dz], [0.02, 0.3, 0.02]); add(m('sph', G.sphere(12)), W3.mat('#fff4d0', { unlit: true }), [x + dx, 7.55, z + dz], [0, 0, 0], [0.3, 0.3, 0.3]); cy(toon('#c9a227', { spec: 2.4 }), [x + dx, 7.78, z + dz], [0.28, 0.1, 0.28]); }
+      add(m('cone', G.cylinder(0.6, 2.6, 1, 12)), W3.mat(lampCol || '#fff2c0', { alpha: 0.06, blend: true, unlit: true }), [x, 3.4, z], [0, ry, 0], [1, 3, 1]);
+      T.tables.push([x, 2, z]); const sx = Math.cos(ry) * 4.8, sz = -Math.sin(ry) * 4.8; spots.push([x - sx, 0, z - sz, ry + Math.PI / 2, 'stand']); spots.push([x + sx, 0, z + sz, ry - Math.PI / 2, 'stand']); };
+    const stool = (x, z, top) => { cy(toon('#2a2a2e', { spec: 1 }), [x, 0.9, z], [0.08, 1.8, 0.08]); cy(toon(top, { spec: 0.6 }), [x, 1.85, z], [0.5, 0.18, 0.5]); };
+    const walls = (key, base, sign, col, h) => { const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 }); bx(wm, [0, h / 2, -10], [30, h, 0.3]); bx(wm, [-15, h / 2, 0], [0.3, h, 22]); bx(wm, [15, h / 2, 0], [0.3, h, 22]); bx(toon('#0a0a0d'), [0, h, 0], [30, 0.3, 22]); };
+    const floor = (key, fn, spec) => add(m('phFloorP' + key, G.plane(30, 22)), W3.mat([1, 1, 1], { tex: W3.canvasTex(key, 256, 256, fn), spec }), [0, 0, 0]);
+    if (id === 'ph1') { // SLIM JIMMY'S: a dive. Wood planks, brick, three tables in a crooked line, the bar on the right wall, a dartboard, a jukebox, bare bulbs
+      floor('phF1', (x, w, h) => { x.fillStyle = '#4a3220'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.15 + Math.random() * 0.2) + ')'; x.fillRect(0, i * 16, w, 2); x.fillRect(Math.random() * w, i * 16, 2, 16); } for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 6 + Math.random() * 14, 4 + Math.random() * 8, 0, 0, 7); x.fill(); } }, 0.2);
+      walls('phWall1', '#6a3a2c', P[2], '#22c55e', 8);
+      table(-7.5, -2.5, 0, '#166534', '#5a2e14', 'bulb'); table(3.5, -2.5, 0, '#14532d', '#4a2410', 'bulb');
+      bx(toon('#3a2010', { spec: 0.6 }), [12.6, 1.3, 1], [2.2, 2.6, 14]); bx(toon('#1a0f08', { spec: 1.2 }), [12.2, 2.62, 1], [3, 0.14, 14.4]); // the long bar
+      bx(toon('#2a1a10'), [14.6, 3.6, 1], [0.4, 4, 13]); for (let i = 0; i < 16; i++) cy(W3.mat(['#16a34a', '#92400e', '#f8fafc', '#b45309'][i % 4], { alpha: 0.85, blend: true }), [14.3, 3 + Math.floor(i / 8) * 1.4, -5 + (i % 8) * 1.6], [0.15, 0.7, 0.15]);
+      for (let i = 0; i < 5; i++) stool(10.6, -4.5 + i * 2.6, '#7f1d1d'); for (let i = 0; i < 3; i++) cy(toon('#c0c0c0', { spec: 2 }), [12.2, 3.0, -3 + i * 0.7], [0.06, 0.6, 0.06]); // stools, beer taps
+      npc(W3, scene, { g: 'boy', outfit: 'tee', color: 3 }, [13.4, 0, 2], -Math.PI / 2); // Slim Jimmy behind the bar
+      cy(toon('#111'), [-14.8, 4.6, 6], [0.9, 0.08, 0.9], [0, 0, Math.PI / 2]); cy(toon('#e11d48'), [-14.75, 4.6, 6], [0.6, 0.06, 0.6], [0, 0, Math.PI / 2]); cy(toon('#facc15'), [-14.7, 4.6, 6], [0.15, 0.05, 0.15], [0, 0, Math.PI / 2]); // dartboard
+      bx(toon('#5a1a8a', { spec: 1 }), [9, 1.6, -9.2], [2, 3.2, 1.2]); bx(W3.mat('#fde047', { unlit: true }), [9, 2.4, -8.58], [1.4, 0.9, 0.04]); bx(W3.mat('#22d3ee', { unlit: true }), [9, 3.4, -8.58], [1.6, 0.2, 0.04]); // jukebox
+      for (let r = 0; r < 6; r++) cy(toon('#d6b37a'), [-14.6, 3.2, -8 + r * 0.32], [0.04, 3.6, 0.04]); // cue rack, back corner
+      bx(W3.mat('#e11d48', { unlit: true }), [-4, 6.4, -9.8], [5, 0.9, 0.06]); bx(W3.mat('#22c55e', { unlit: true }), [4, 6.4, -9.8], [4, 0.9, 0.06]); // neon beer signs
+      for (let i = 0; i < 4; i++) spots.push([10.4, 0, -4.5 + i * 2.6, -Math.PI / 2, 'stand']); }
+    else if (id === 'ph2') { // THE VELVET CUE: upscale. Marble floor, two tables lined up down the middle under chandeliers, velvet booths on both walls, a lit back bar
+      floor('phF2', (x, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#e8e2d6' : '#1a1a1e'; x.fillRect(i * 64, j * 64, 64, 64); } x.strokeStyle = 'rgba(160,140,100,.5)'; x.lineWidth = 2; for (let i = 0; i < 30; i++) { x.beginPath(); x.moveTo(Math.random() * w, Math.random() * h); x.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); x.stroke(); } }, 1.6);
+      walls('phWall2', '#2a0f2e', P[2], '#ffcc33', 8);
+      add(m('runner', G.plane(5, 20)), toon('#7f1d1d'), [0, 0.01, 0]); // red carpet runner down the middle
+      for (const tx of [-5.2, 5.2]) table(tx, 0.5, Math.PI / 2, '#5b1a6b', '#141414', 'chand');
+      for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -6 + i * 6, x = sx * 12.6; bx(toon('#6b1a3a', { spec: 0.4 }), [x, 0.8, z], [2.6, 1.6, 4.4]); bx(toon('#6b1a3a', { spec: 0.4 }), [x + sx * 1.1, 2.2, z], [0.5, 2.6, 4.4]); bx(toon('#141414', { spec: 2 }), [x - sx * 2.4, 1.2, z], [1.4, 0.12, 2.2]); cy(toon('#c9a227', { spec: 2 }), [x - sx * 2.4, 0.6, z], [0.1, 1.2, 0.1]); spots.push([x, 1.62, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2, 'sit']); }
+      bx(toon('#141414', { spec: 2.2 }), [0, 1.3, -8.6], [9, 2.6, 1.4]); bx(toon('#c9a227', { spec: 2.4 }), [0, 2.64, -8.6], [9.2, 0.1, 1.6]); // back bar with a gold top
+      for (let i = 0; i < 3; i++) { bx(W3.mat('#ffcc33', { unlit: true }), [0, 3.6 + i * 1.3, -9.8], [10, 0.06, 0.4]); for (let k = 0; k < 10; k++) cy(W3.mat(['#f59e0b', '#a855f7', '#e5e7eb', '#16a34a'][(k + i) % 4], { alpha: 0.85, blend: true }), [-4.5 + k, 4 + i * 1.3, -9.7], [0.16, 0.7, 0.16]); }
+      npc(W3, scene, { g: 'girl', outfit: 'leather', color: 6 }, [0, 0, -9.5], 0); // Miss Velvet at the bar
+      for (const sx of [-1, 1]) { cy(toon('#c9a227', { spec: 2 }), [sx * 4, 0.5, -8.8], [0.5, 1, 0.5]); add(m('sph', G.sphere(10)), toon('#166534'), [sx * 4, 1.6, -8.8], [0, 0, 0], [0.9, 1.2, 0.9]); } // plants
+      for (let i = 0; i < 4; i++) spots.push([-3 + i * 2, 0, -7, 0, 'stand']); }
+    else { // OLD MAN POCKETS': old-school. Checker linoleum, wood paneling, one big table under a fluorescent tube, two coin-op tables turned sideways, a counter with a register and an old TV, folding chairs
+      floor('phF3', (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#c9b78a' : '#7a2e1e'; x.fillRect(i * 32, j * 32, 32, 32); } for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.18 + ')'; x.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 10, 2); } }, 0.5);
+      const pan = W3.canvasTex('phWall3', 512, 256, (x, w, h) => { x.fillStyle = '#6b4423'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 24) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i, 0, 2, h); } x.fillStyle = '#3a2412'; x.fillRect(0, h * 0.62, w, 6); x.font = '900 26px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#f59e0b'; x.fillText(P[2], w / 2, 46); });
+      const wm = W3.mat([1, 1, 1], { tex: pan, spec: 0.1 }); bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#e5e1d6'), [0, 8, 0], [30, 0.3, 22]);
+      table(0, -2, 0, '#1e3a8a', '#3a2010', 'tube'); table(-10, 2.5, Math.PI / 2, '#b91c1c', '#2a2a2e', 'tube'); table(10, 2.5, Math.PI / 2, '#b91c1c', '#2a2a2e', 'tube');
+      for (const tx of [-10, 10]) { bx(toon('#9ca3af', { spec: 1.4 }), [tx, 1.3, 2.5 - 4.15], [0.9, 0.6, 0.1]); } // coin slots on the bar tables
+      bx(toon('#2a1a10', { spec: 0.6 }), [-9, 1.3, -8.4], [8, 2.6, 1.6]); bx(toon('#d6d3d1', { spec: 1 }), [-9, 2.64, -8.4], [8.2, 0.1, 1.8]); bx(toon('#1f2937', { spec: 1 }), [-11, 3.1, -8.4], [1.2, 0.8, 0.9]); bx(W3.mat('#22c55e', { unlit: true }), [-11, 3.25, -7.94], [0.8, 0.3, 0.02]); // counter + register
+      bx(toon('#3a3a3a', { spec: 0.8 }), [-6.5, 3.4, -8.6], [1.8, 1.4, 1.3]); bx(W3.mat('#64748b', { unlit: true }), [-6.5, 3.4, -7.94], [1.4, 1.0, 0.02]); // the old TV
+      npc(W3, scene, { g: 'boy', outfit: 'track', color: 8 }, [-9, 0, -9.4], 0); // Old Man Pockets himself
+      bx(toon('#1f2a1f'), [8, 4.2, -9.8], [5, 3, 0.06]); bx(W3.mat('#e5e7eb', { unlit: true }), [8, 5.3, -9.75], [3.6, 0.12, 0.02]); for (let i = 0; i < 4; i++) bx(W3.mat('#e5e7eb', { unlit: true }), [7.4 + (i % 2) * 0.6, 4.6 - i * 0.4, -9.75], [2.2 - (i % 2) * 0.8, 0.08, 0.02]); // chalkboard of who owes who
+      for (let i = 0; i < 6; i++) { const z = -6 + i * 2.4; bx(toon('#9ca3af', { spec: 1.2 }), [14, 1.1, z], [1, 0.1, 1]); bx(toon('#9ca3af', { spec: 1.2 }), [14.45, 1.8, z], [0.1, 1.4, 1]); spots.push([14, 1.2, z, -Math.PI / 2, 'sit']); } // folding chairs
+      for (let r = 0; r < 8; r++) cy(toon('#d6b37a'), [5 + r * 0.34, 3.2, -9.7], [0.04, 3.6, 0.04]); // cue rack
+      for (let i = 0; i < 3; i++) spots.push([-2 + i * 2, 0, 7, Math.PI, 'stand']); }
+  }
   // ---------- the arcade: a row of cabinets, each one shows its game; tap a game up top to play it ----------
   function arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) {
     const carpet = W3.canvasTex('arCarpet', 256, 256, (x, w, h) => { x.fillStyle = '#120a2a'; x.fillRect(0, 0, w, h); const c = ['#ff2e9a', '#22d3ee', '#fde047', '#a855f7']; for (let i = 0; i < 90; i++) { x.strokeStyle = c[i % 4]; x.lineWidth = 3; x.beginPath(); const px = Math.random() * w, py = Math.random() * h; x.arc(px, py, 4 + Math.random() * 8, 0, Math.random() * 5); x.stroke(); } });
@@ -241,27 +287,39 @@
     const sign = W3.canvasTex('clSign' + id, 512, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.font = '900 64px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = pal[1]; x.shadowBlur = 24; x.fillStyle = '#fff'; x.fillText(pal[3], w / 2, h / 2); x.fillStyle = pal[1]; x.fillText(pal[3], w / 2, h / 2); });
     add(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: sign, unlit: true, blend: true, twoSide: true }), [vip ? 0 : -3, 7.2, -9.78], [Math.PI / 2, 0, 0], [vip ? 10 : 12, 1, 3]);
     // the bar on the left wall: counter, glowing bottles, stools, the bartender behind it
-    if (!vip || true) { const bz0 = vip ? -6 : -8, bz1 = vip ? -1 : 4, len = bz1 - bz0, bzc = (bz0 + bz1) / 2;
-      bx(toon('#1a1014', { spec: 0.6 }), [-11.6, 1.1, bzc], [1.6, 2.2, len]); bx(W3.mat('#0b0b0f', { spec: 3, shin: 200 }), [-11.6, 2.25, bzc], [1.9, 0.12, len + 0.3]); bx(neon(pal[1]), [-10.78, 0.25, bzc], [0.04, 0.08, len]);
-      bx(toon('#2a1a12'), [-14.5, 3.6, bzc], [0.6, 0.12, len - 1]); bx(toon('#2a1a12'), [-14.5, 4.8, bzc], [0.6, 0.12, len - 1]); bx(W3.mat('#cfe3f0', { spec: 3, shin: 200 }), [-14.82, 4.4, bzc], [0.04, 2.2, len - 1]);
-      for (let r2 = 0; r2 < 2; r2++) for (let k = 0; k < Math.floor(len * 1.6); k++) cy(neon(['#f59e0b', '#22c55e', '#e11d48', '#38bdf8', '#fde68a', '#a855f7'][(k + r2) % 6]), [-14.45, 4.0 + r2 * 1.2, bz0 + 0.8 + k * ((len - 1.6) / Math.floor(len * 1.6))], [0.09, 0.55, 0.09]);
-      for (let k = 0; k < Math.floor(len / 1.8); k++) { const z = bz0 + 1 + k * 1.8; cy(toon('#9ca3af', { spec: 2 }), [-9.9, 0.75, z], [0.06, 1.5, 0.06]); cy(toon(pal[2], { spec: 1 }), [-9.9, 1.55, z], [0.32, 0.12, 0.32]); if (k % 2 === 0) spots.push([-9.9, 1.6, z, -Math.PI / 2, 'sit']); }
-      npc(W3, scene, { g: 'boy', skin: 22, hair: 'fade', outfit: 'suit', color: 0, necklace: 'none' }, [-13.4, 0, bzc], Math.PI / 2); T.bar = [-11, 2, bzc]; }
+    const mx = id === 'cb2' ? 1 : -1; // the Busted Pole's bar is on the right wall
+    if (id === 'cb2') { bx(wm, [15, 4.5, 0], [0.3, 9, 22]); }
+    if (id === 'cb3') { // After Hours: the bar runs along the back wall, bottles on the wall behind it
+      bx(toon('#1a1014', { spec: 0.6 }), [0, 1.1, -7.4], [12, 2.2, 1.6]); bx(W3.mat('#0b0b0f', { spec: 3, shin: 200 }), [0, 2.25, -7.4], [12.3, 0.12, 1.9]); bx(neon(pal[1]), [0, 0.25, -6.58], [12, 0.08, 0.04]);
+      for (let r2 = 0; r2 < 2; r2++) { bx(toon('#2a1a12'), [0, 3.6 + r2 * 1.2, -9.6], [11, 0.12, 0.5]); for (let k = 0; k < 16; k++) cy(neon(['#f59e0b', '#22c55e', '#e11d48', '#38bdf8', '#fde68a', '#a855f7'][(k + r2) % 6]), [-5.2 + k * 0.7, 4.0 + r2 * 1.2, -9.55], [0.09, 0.55, 0.09]); }
+      for (let k = 0; k < 6; k++) { const x = -5 + k * 2; cy(toon('#9ca3af', { spec: 2 }), [x, 0.75, -6.1], [0.06, 1.5, 0.06]); cy(toon(pal[2], { spec: 1 }), [x, 1.55, -6.1], [0.32, 0.12, 0.32]); if (k % 2 === 0) spots.push([x, 1.6, -6.1, Math.PI, 'sit']); }
+      npc(W3, scene, { g: 'girl', skin: 18, hair: 'bun', outfit: 'leather', color: 0, necklace: 'none' }, [1.5, 0, -8.7], 0); T.bar = [0, 2, -6.5];
+      for (let i = 0; i < 5; i++) cy(toon('#4b5563', { spec: 1 }), [-15 + i * 7.5, 8.3, -2 + (i % 2) * 5], [0.22, 30, 0.22], [0, 0, Math.PI / 2]); } // pipes on the basement ceiling
+    else { const bz0 = vip ? -6 : -8, bz1 = vip ? -1 : 4, len = bz1 - bz0, bzc = (bz0 + bz1) / 2;
+      bx(toon('#1a1014', { spec: 0.6 }), [mx * 11.6, 1.1, bzc], [1.6, 2.2, len]); bx(W3.mat('#0b0b0f', { spec: 3, shin: 200 }), [mx * 11.6, 2.25, bzc], [1.9, 0.12, len + 0.3]); bx(neon(pal[1]), [mx * 10.78, 0.25, bzc], [0.04, 0.08, len]);
+      bx(toon('#2a1a12'), [mx * 14.5, 3.6, bzc], [0.6, 0.12, len - 1]); bx(toon('#2a1a12'), [mx * 14.5, 4.8, bzc], [0.6, 0.12, len - 1]); bx(W3.mat('#cfe3f0', { spec: 3, shin: 200 }), [mx * 14.82, 4.4, bzc], [0.04, 2.2, len - 1]);
+      for (let r2 = 0; r2 < 2; r2++) for (let k = 0; k < Math.floor(len * 1.6); k++) cy(neon(['#f59e0b', '#22c55e', '#e11d48', '#38bdf8', '#fde68a', '#a855f7'][(k + r2) % 6]), [mx * 14.45, 4.0 + r2 * 1.2, bz0 + 0.8 + k * ((len - 1.6) / Math.floor(len * 1.6))], [0.09, 0.55, 0.09]);
+      for (let k = 0; k < Math.floor(len / 1.8); k++) { const z = bz0 + 1 + k * 1.8; cy(toon('#9ca3af', { spec: 2 }), [mx * 9.9, 0.75, z], [0.06, 1.5, 0.06]); cy(toon(pal[2], { spec: 1 }), [mx * 9.9, 1.55, z], [0.32, 0.12, 0.32]); if (k % 2 === 0) spots.push([mx * 9.9, 1.6, z, mx < 0 ? -Math.PI / 2 : Math.PI / 2, 'sit']); }
+      npc(W3, scene, id === 'cb2' ? { g: 'boy', skin: 10, hair: 'locs', outfit: 'tee', color: 3, necklace: 'none' } : { g: 'boy', skin: 22, hair: 'fade', outfit: 'suit', color: 0, necklace: 'none' }, [mx * 13.4, 0, bzc], mx < 0 ? Math.PI / 2 : -Math.PI / 2); T.bar = [mx * 11, 2, bzc]; }
     // the poles
     const stage = (x, z, r, n) => { cy(toon('#111', { spec: 1.5 }), [x, 0.3, z], [r, 0.6, r]); cy(neon(pal[1]), [x, 0.62, z], [r + 0.05, 0.05, r + 0.05]); cy(W3.mat('#e5e7eb', { spec: 4, shin: 260 }), [x, 4.6, z], [0.07, 8.2, 0.07]); for (let i = 0; i < n; i++) dancer(W3, scene, [x, 0.6, z], i * 3 + Math.abs(Math.floor(x * 7 + z)), (i * 3 + 2) % 10); };
-    if (vip) stage(-6.5, 1.5, 1.8, 1); else if (big) { stage(1, -5, 2.3, 1); stage(7.5, 1.5, 1.8, 1); stage(-3.5, 2.5, 1.6, 1); } else stage(2, -3, 2, 1);
-    T.stage = vip ? [-6.5, 2.5, 1.5] : big ? [1, 2.5, -5] : [2, 2.5, -3];
+    if (vip) stage(-6.5, 1.5, 1.8, 1); else if (big) { stage(1, -5, 2.3, 1); stage(7.5, 1.5, 1.8, 1); stage(-3.5, 2.5, 1.6, 1); } else if (id === 'cb2') { bx(toon('#5a3a22', { spec: 0.3 }), [-9, 0.3, -6], [7, 0.6, 6]); stage(-9, -6, 1.6, 1); } else stage(0, 0.5, 2.2, 1);
+    T.stage = vip ? [-6.5, 2.5, 1.5] : big ? [1, 2.5, -5] : id === 'cb2' ? [-9, 2.5, -6] : [0, 2.5, 0.5];
     // the lounge: booths in an L with a table and a bottle
     const booth = (x, z, ry, len) => { const g = W3.group([x, 0, z], [0, ry, 0]); const M = toon(busted ? '#4a2a2a' : '#5b1236', { spec: 1.4, shin: 90 }); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), M, [0, 0.55, 0], [0, 0, 0], [len, 0.6, 1.6])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), M, [0, 1.35, -0.7], [0, 0, 0], [len, 1.2, 0.3])); scene.kids.push(g);
       for (let i = 0; i < Math.floor(len / 1.4); i++) { const lx = -len / 2 + 0.7 + i * 1.4, c2 = Math.cos(ry), s2 = Math.sin(ry); spots.push([x + lx * c2, 1.45, z - lx * s2, ry, 'sit']); } };
-    if (vip) { booth(2, -3, 0, 7); booth(7.5, 1, -Math.PI / 2, 5); } else { booth(9, 5.5, Math.PI, 7); booth(12.6, 1.5, -Math.PI / 2, 5); booth(-6.5, 7.5, Math.PI, 5); }
-    const tbl = vip ? [3, 0.6, -0.8] : [9, 0.6, 3.4]; cy(toon('#111', { spec: 2 }), tbl, [0.9, 1.2, 0.9]); cy(neon('#fde68a'), [tbl[0], 1.6, tbl[2]], [0.12, 0.7, 0.12]); cy(W3.mat('#e8f6ee', { alpha: 0.4, blend: true }), [tbl[0] + 0.4, 1.4, tbl[2] + 0.2], [0.18, 0.35, 0.18]);
+    const fchair = (x, z, ry) => { const g = W3.group([x, 0, z], [0, ry, 0]), st = toon('#9ca3af', { spec: 1.2 }); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), st, [0, 1.1, 0], [0, 0, 0], [1, 0.1, 1])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), st, [0, 1.8, -0.48], [0, 0, 0], [1, 1.4, 0.1])); for (const [lx, lz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon('#4b5563'), [lx, 0.55, lz], [0, 0, 0], [0.07, 1.1, 0.07])); scene.kids.push(g); spots.push([x, 1.2, z, ry, 'sit']); };
+    if (vip) { booth(2, -3, 0, 7); booth(7.5, 1, -Math.PI / 2, 5); } else if (big) { booth(9, 5.5, Math.PI, 7); booth(12.6, 1.5, -Math.PI / 2, 5); booth(-6.5, 7.5, Math.PI, 5); }
+    else if (id === 'cb2') { for (let i = 0; i < 5; i++) fchair(-11 + i * 1.6, -0.8, Math.PI); for (let i = 0; i < 3; i++) fchair(-3.6, -7.5 + i * 1.6, -Math.PI / 2); booth(0, 8, Math.PI, 6); // folding chairs around the stage, one beat-up couch up front
+      bx(toon('#111'), [3, 1.1, -8.4], [3.4, 2.2, 1.2]); for (const dx of [-0.8, 0.8]) cy(toon('#2a2a2a', { spec: 2 }), [3 + dx, 2.25, -8.4], [0.55, 0.06, 0.55]); for (let i = 0; i < 14; i++) add(m('sph', G.sphere(6)), neon(['#ff5a3c', '#fde68a', '#22c55e', '#3b82f6'][i % 4]), [-14 + i * 2.1, 8.1 - (i % 2) * 0.3, -9.6], [0, 0, 0], [0.12, 0.12, 0.12]); } // DJ table, string lights
+    else { booth(-12.6, -3, Math.PI / 2, 5); booth(-12.6, 4, Math.PI / 2, 5); booth(6, 8.5, Math.PI, 5); for (let i = 0; i < 6; i++) { const a2 = Math.PI * 0.15 + i * Math.PI * 0.14; fchair(Math.cos(a2) * 4.4, 0.5 + Math.sin(a2) * 4.4, Math.PI / 2 - a2 + Math.PI); } } // old couches on the wall, chairs around the middle stage
+    const tbl = vip ? [3, 0.6, -0.8] : big ? [9, 0.6, 3.4] : id === 'cb2' ? [0, 0.6, 6.2] : [-10.6, 0.6, 0.5]; cy(toon('#111', { spec: 2 }), tbl, [0.9, 1.2, 0.9]); cy(neon('#fde68a'), [tbl[0], 1.6, tbl[2]], [0.12, 0.7, 0.12]); cy(W3.mat('#e8f6ee', { alpha: 0.4, blend: true }), [tbl[0] + 0.4, 1.4, tbl[2] + 0.2], [0.18, 0.35, 0.18]);
     // speakers, lights, disco ball
     const spk = (x, z, h) => { bx(toon('#111'), [x, h / 2, z], [1.4, h, 1.2]); for (let i = 0; i < Math.floor(h / 1.4); i++) cy(toon('#2a2a2a', { spec: 1 }), [x, 0.8 + i * 1.4, z + 0.62], [0.45, 0.05, 0.45], [Math.PI / 2, 0, 0]); };
     if (vip) { const S = SCREEN_VIP; T.screen = bx(toon('#0b0b10', { spec: 1.6 }), [S.c[0], S.c[1], S.c[2] - 0.15], [S.w + 0.5, S.h + 0.5, 0.2]); bx(W3.mat('#101828', { unlit: true }), [S.c[0], S.c[1], S.c[2]], [S.w, S.h, 0.05]); spk(S.c[0] - S.w / 2 - 1.4, -9.1, 5.5); spk(S.c[0] + S.w / 2 + 1.4, -9.1, 5.5);
       // the railing over the club below
       bx(W3.mat('#d4af37', { spec: 3, shin: 200 }), [0, 1.6, 9.5], [28, 0.12, 0.12]); for (let i = 0; i < 15; i++) cy(W3.mat('#d4af37', { spec: 3 }), [-14 + i * 2, 0.8, 9.5], [0.05, 1.6, 0.05]); bx(W3.mat('#8ab4f8', { alpha: 0.18, blend: true }), [0, 0.8, 9.5], [28, 1.6, 0.04]); }
-    else { spk(13.4, -9, 4.2); spk(-6, -9.1, 3.4); }
+    else if (big) { spk(13.4, -9, 4.2); spk(-6, -9.1, 3.4); } else if (id === 'cb2') { spk(6, -9, 3.4); spk(-13.6, 2.5, 3); } else { spk(8, -9, 3.6); spk(-8, -9, 3.6); }
     if (!busted) { add(m('sph', G.sphere(14)), W3.mat('#e5e7eb', { spec: 5, shin: 300 }), [2, 7.6, -1], [0, 0, 0], [0.7, 0.7, 0.7]); cy(toon('#555'), [2, 8.5, -1], [0.03, 0.8, 0.03]); }
     for (let i = 0; i < (busted ? 2 : 5); i++) { const x = -8 + i * 5; add(m('cone', G.cylinder(0.05, 1, 1, 12)), W3.mat(['#ff2e9a', '#7c3aed', '#22d3ee', '#fde68a', '#22c55e'][i], { alpha: 0.12, blend: true, unlit: true }), [x, 4.5, -3 + (i % 2) * 3], [0, 0, (i % 2 ? 0.25 : -0.25)], [2.2, 8, 2.2]); }
     if (big) { // the VIP stairs in the back right corner, the velvet rope and the bouncer
@@ -381,7 +439,7 @@
     if (POOLS[T.room[0]] && root.POOL) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;pointer-events:auto';
       const b = document.createElement('button'); b.className = 'btn green'; b.style.cssText = 'padding:7px 14px;font-size:15px;width:auto'; b.textContent = '🎱 Rack ’em up'; b.onclick = () => { const t = (T.tables || [])[0]; if (t) { T.fit = false; T.focus = t.slice(); T.dist = 9; T.pitch = 0.6; } setTimeout(() => root.POOL.play(T.room[0]), 500); }; bar.appendChild(b); ui.appendChild(bar); }
     if (T.room[0] === 'ar1' && root.ARCADE) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:94vw';
-      root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => { const c = (T.cabs || [])[i]; if (c) { T.fit = false; T.focus = c.at.slice(); T.dist = 7; T.yaw = i < 5 ? 0 : Math.PI / 2; T.pitch = 0.15; } setTimeout(() => root.ARCADE.play(g.id), 600); }; bar.appendChild(b); }); ui.appendChild(bar); }
+      root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => root.ARCADE.play(g.id); bar.appendChild(b); }); ui.appendChild(bar); }
     if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
       const go = (lab, fn) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto'; b.textContent = lab; b.onclick = () => { A.toast && 0; fn(); }; bar.appendChild(b); };
       const look = (at, d) => { if (!at) return; T.fit = false; T.focus = at.slice(); T.dist = d; paintFit(); };
@@ -431,5 +489,5 @@
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
 
-  root.THEATER = { attach(a) { A = a; }, menu, enter, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+  root.THEATER = { attach(a) { A = a; }, menu, poolMenu, enter, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
 })(window);
