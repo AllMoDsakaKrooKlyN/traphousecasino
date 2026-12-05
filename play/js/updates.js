@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [171, 'Admin fit', ['👑 Admin fit puts on the whole one-of-one set: the suit, The Big One and the hand piece.', '🔧 Bug fixes and maintenance.']],
     [170, 'Your custom suit & full screen', ['👑 The owner’s custom suit is back.', '⛶ Tap any camera in a call or the hangout to see it full screen, ✕ to go back.', '🙈 When you hide everything, a button up top brings it all back.', '🎬 Drive-in movies line up with the screen better.', '🔧 Bug fixes and maintenance.']],
     [169, 'Profile banner & table stuff', ['🏳️ Banner button right next to Picture and Bio on your profile, and it saves even if you signed in again.', '🚬 Ashtrays, drinks and the rest sit on the table now, not off the edge.', '🔧 Bug fixes and maintenance.']],
     [168, 'Full screen videos', ['⛶ Full screen on every screen that plays a video (theaters, drive-ins, barbershop, VIP, your house TV), with ✕ to get back out.', '😁 Grillz and gold teeth show right: the lips part so they don’t go through.', '🏠 Nobody wanders into your spot anymore.', '🔧 Bug fixes and maintenance.']],
