@@ -135,7 +135,7 @@
     bx(rust, [0, S.c[1] - S.h / 2 - 0.8, S.c[2] - 0.6], [S.w * 0.95, 0.3, 0.3]);
     // the marquee sign by the gate with busted letters
     const sign = W3.canvasTex('thSign_' + T.room[0], 512, 192, (x, w, h) => { x.fillStyle = '#1a1206'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffcc33'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.font = '900 52px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ffe08a';
-      const t = T.room[1].replace(/^\S+\s/, '').toUpperCase(); x.fillText(t, w / 2, 76); x.font = '800 30px Impact, sans-serif'; x.fillStyle = '#ff5a3c'; x.fillText('NO REFUNDS · NO FIGHTING', w / 2, 140); x.fillStyle = 'rgba(0,0,0,.65)'; for (let i = 0; i < 4; i++) x.fillRect(60 + Math.random() * 380, 40 + Math.random() * 100, 26, 30); });
+      const t = T.room[1].replace(/^\S+\s/, '').toUpperCase(); x.fillText(t, w / 2, 76); x.font = '800 30px Impact, sans-serif'; x.fillStyle = '#ff5a3c'; x.fillText('NO REFUNDS · NO FIGHTING', w / 2, 140); });
     const sg = W3.group([-30, 0, 26], [0, 0.5, 0]); sg.kids.push(W3.node(m('box', G.box(1, 1, 1)), steel, [0, 3, 0], [0, 0, 0], [0.4, 6, 0.4])); sg.kids.push(W3.node(m('box', G.box(1, 1, 1)), W3.mat([1, 1, 1], { tex: sign, unlit: true }), [0, 7, 0.25], [0, 0, 0], [8, 3, 0.2])); scene.kids.push(sg);
     // chain-link fence (a box of mesh), light poles (some out), the snack shack
     const fence = W3.mat('#8a9099', { alpha: 0.35, blend: true, spec: 0.4 });
@@ -423,7 +423,7 @@
     if (!T.frame || T.frame.dataset.key !== mv.yt + mv.at) {
       killScreen(); const f = document.createElement('iframe'); f.dataset.key = mv.yt + mv.at; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', '');
       f.src = SITE + 'yt.html?ui=0&v=' + encodeURIComponent(mv.yt) + '&s=' + Math.max(0, Math.floor((Date.now() - (mv.at || Date.now())) / 1000));
-      f.style.cssText = 'position:fixed;z-index:15;border:0;background:#000;box-shadow:0 0 40px rgba(255,255,230,.25)'; document.body.appendChild(f); T.frame = f; }
+      f.style.cssText = 'position:fixed;z-index:15;border:0;background:#000;box-shadow:0 0 40px rgba(255,255,230,.25);pointer-events:none'; /* taps go to the game, never to YouTube's own buttons */ document.body.appendChild(f); T.frame = f; }
     if (full) { const f = T.frame; f.style.visibility = 'visible'; f.style.left = '0px'; f.style.top = '0px'; f.style.width = innerWidth + 'px'; f.style.height = innerHeight + 'px'; f.style.zIndex = '95'; return; } // full screen: the whole phone is the movie
     T.frame.style.zIndex = '15';
     const f = T.frame; f.style.visibility = 'visible'; f.style.left = Math.round(l) + 'px'; f.style.top = Math.round(tp) + 'px'; f.style.width = Math.round(r - l) + 'px'; f.style.height = Math.round(b - tp) + 'px';
