@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [139, 'Cleaner main menu', ['🧹 Each side of the main menu only shows its own stuff now. Friends stay on the middle page. Nothing covers anything on smaller phones.', '🔧 Bug fixes and maintenance.']],
     [138, 'New names', ['🏷️ Every car now has its own made-up name, the property board game is now called Run the Block, and the sneakers got new names. Same stuff, nothing you own changed.', '📜 New: Settings → Credits & legal.']],
     [137, 'Sneakers & the closet in front of your house', ['👟 New: Shoes in the closet (Clothes → Shoes). 100 pairs of basketball high-tops and retros in all kinds of colorways. Suspicious Bags only.', '🏠 The closet and the Your stuff side now show you standing in front of your house, with your car at the curb and your pet next to you. The camera zooms to whatever you’re changing: hair goes to your head, chains to your chest, watches to your hands, shoes to your feet.']],
     [136, 'Your house is your main menu', ['🏠 The main menu now sits inside your actual house, with the stuff you decorated with. The picture on the Your stuff side is a real snapshot of your place too.']],

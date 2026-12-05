@@ -75,8 +75,11 @@
   const ONLINE = { n: null, at: 0 };
   async function onlineTick() { if (!isOwner()) { const b = $('ownOnline'); if (b) b.remove(); return; } try { const u = fastSrv(); if (!u) return; const j = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvStat' }) }).then(r => r.json()); if (j && j.ok) { ONLINE.n = Math.max(0, (+j.online || 0)); ONLINE.at = Date.now(); } } catch (e) {} paintOnline(); }
   function paintOnline() { let b = $('ownOnline'); if (!isOwner() || ONLINE.n === null || mode !== 'home') { if (b) b.style.display = 'none'; return; }
-    if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:5px 10px;pointer-events:none'; document.body.appendChild(b); }
-    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' on right now (you too)'; }
+    if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:8px 12px;pointer-events:none;white-space:nowrap'; document.body.appendChild(b); }
+    { const bag = $('hCoinsBag'), ref = bag && bag.offsetWidth ? bag : $('hCoins'), r = ref ? ref.getBoundingClientRect() : null; b.style.left = (r ? Math.round(r.right + 10) : 14) + 'px'; } // up in the top bar next to your money, the same spot on every page
+    if (false) { document.body.appendChild(b); }
+    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' on right now (you too)';
+    { const ic = document.querySelector('#home .topbar > div:last-child'), lim = ic ? ic.getBoundingClientRect().left - 8 : innerWidth; if (b.getBoundingClientRect().right > lim) b.textContent = '🟢 ' + ONLINE.n + ' on'; } } // short version when the screen is narrow
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
   const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).catch(() => {}); } catch (e) {} };
@@ -402,7 +405,7 @@
     show2('hPageL', n === -1); show2('hPageR', n === 1); const mid = document.querySelector('#home .menu:not(.hPage)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
     const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
     if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
-    const lg = document.querySelector('#home .lvl'); if (lg) lg.style.display = n === 0 ? '' : 'none';
+    for (const sel of ['#home .lvl', '#home .logo', '#hFr']) { const e = document.querySelector(sel); if (e) e.style.display = n === 0 ? '' : 'none'; } // the friends box, the logo and the stats only live on the middle page
     if (mode === 'home') { const was = YARD; if ((n === 1) !== !!was && window.HOUSEIN && HOUSEIN.yardOn()) rebuildScene(); if (n === 1 && window.HOUSEIN) HOUSEIN.paintCard(); setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); } }
   if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
   if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
@@ -1400,7 +1403,8 @@
   // the friends list right on the main screen: who's on, tap to open the full list
   function paintHomeFriends() {
     let el = $('hFr'); const home = $('home'); if (!home) return;
-    if (!el) { el = document.createElement('div'); el.id = 'hFr'; el.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;width:min(300px,40vw);max-height:19vh;overflow:auto;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 8px;font:700 12px system-ui;color:#fff;z-index:3;text-align:left'; home.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'hFr'; el.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;width:min(300px,calc(50vw - 150px));max-height:19vh;overflow:auto;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 8px;font:700 12px system-ui;color:#fff;z-index:3;text-align:left'; home.appendChild(el); }
+    el.style.display = HPAGE === 0 ? '' : 'none';
     const F = (S.friends || []).slice().sort((a, b) => ((FR.st[b.pid] || {}).on ? 1 : 0) - ((FR.st[a.pid] || {}).on ? 1 : 0) || (b.last || 0) - (a.last || 0));
     el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></div>' +
       (F.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px 10px">' + F.slice(0, 12).map(f => '<div data-hf="' + f.pid + '" style="cursor:pointer;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis">' + (f.pending ? '⏳' : (FR.st[f.pid] || {}).on ? '🟢' : '⚫') + ' ' + esc(f.name) + (f.pending ? ' <span style="opacity:.6">(sent)</span>' : '') + '</div>').join('') + '</div>' : '<div style="opacity:.7;font-weight:600">No friends yet. Tap ➕ Add, or tap ➕ on a name in the 🌍 Lobby.</div>');
@@ -1692,5 +1696,5 @@
   if (window.MAYA && S.set.quality !== 'low') setTimeout(() => MAYA.whenReady(() => { try { upgradePlayers(); } catch (e) { console.log('model', e); } }), 0);
   try { init3D(); } catch (e) { $('err3d').style.display = 'flex'; $('err3d').innerHTML = '<div><h2>3D isn’t available</h2><p class="sub">' + esc(e.message) + '</p></div>'; }
   setTimeout(() => { $('loading').style.display = 'none'; goHome(); paintHomeGame(); paintAcct(); }, 400);
-  window.__BW = { headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
+  window.__BW = { _online: n => { ONLINE.n = n; paintOnline(); }, headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
 })();

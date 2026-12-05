@@ -30,7 +30,7 @@
   function paintCard() {
     const box = document.getElementById('hHouseCard'); if (!box || !A) return; const p = myHouse();
     let pic = ''; try { const j = JSON.parse(localStorage.getItem('bw_housePic') || 'null'); if (j && j.k === snapKey()) pic = j.url; } catch (e) {}
-    box.innerHTML = '<img src="' + (pic || outside(p)) + '" style="width:100%;height:min(19vh,120px);object-fit:cover;border-radius:12px;display:block;border:2px solid rgba(255,204,51,.6)"><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div style="flex:1;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000">' + (p ? '🏠 ' + esc(p.name) + (pic ? '' : '<br><span style="opacity:.8">📸 Go inside once and this turns into your real house.</span>') : '🏠 No house yet · the starter spot is on us') + '</div><button class="btn green" id="hEnter" style="padding:8px 14px;font-size:15px;width:auto">🚪 Enter</button></div>';
+    box.style.cssText = 'background:rgba(10,6,16,.82);border-radius:14px;padding:6px'; box.innerHTML = '<img src="' + (pic || outside(p)) + '" style="width:100%;height:min(15vh,80px);object-fit:cover;border-radius:10px;display:block;border:2px solid rgba(255,204,51,.6)"><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div style="flex:1;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000">' + (p ? '🏠 ' + esc(p.name) + (pic ? '' : '<br><span style="opacity:.75;font-weight:600">📸 Go inside once to update this picture.</span>') : '🏠 No house yet · the starter spot is on us') + '</div><button class="btn green" id="hEnter" style="padding:8px 14px;font-size:15px;width:auto">🚪 Enter</button></div>';
     document.getElementById('hEnter').onclick = () => { A.sfx('click'); enter(); };
   }
   // ---------- inside ----------
