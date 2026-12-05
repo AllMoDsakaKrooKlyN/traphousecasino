@@ -192,6 +192,7 @@
     if (mode === 'housein') { YARD = 0; FRONTON = 0; if (window.HOUSEIN) HOUSEIN.yardOff(); scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: decorFull() }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];
       try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); } P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([0, 0, 1.2], [0, 0, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); } catch (e) {}
       if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'block' && window.BLOCK) { scene = BLOCK.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'profile' && window.PROFILE) { scene = PROFILE.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
@@ -260,6 +261,7 @@
     if (mode === 'hang' && window.HANG) HANG.frame(dt, R);
     if (mode === 'theater' && window.THEATER) THEATER.frame(dt, R);
     if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
+    if (mode === 'block' && window.BLOCK) BLOCK.frame(dt);
     if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
     try { bootFrame(dt); } catch (e) {}
     if (FRONTON && window.FRONT) { FRONT.frame(dt, R, HPAGE); const c = FRONT.cam(HPAGE === 1 ? 0 : HPAGE); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; R.cam.far = 260; } else if (R && R.cam.far === 260) delete R.cam.far;
@@ -301,7 +303,7 @@
   function goHome() {
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
-    if (window.PROFILE && PROFILE.active()) PROFILE.close();
+    if (window.PROFILE && PROFILE.active()) PROFILE.close(); if (window.BLOCK && BLOCK.active()) BLOCK.close();
     if (window.HOUSEIN && HOUSEIN.active()) HOUSEIN.leave(true);
     presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); try { homePage(HPAGE); } catch (e) {} show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
@@ -1756,6 +1758,7 @@
     fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', enterProfile: () => { const from = mode; if (from === 'game') return false; endTry(false); closeDialog(); mode = 'profile'; show('hangScr'); rebuildScene(); return true; }, back: () => goHome() });
   if ($('hProfile')) $('hProfile').onclick = () => { sfx('click'); PROFILE.open(); };
   if (window.CREW) CREW.attach({ fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', toast, sfx, state: () => S, save: () => save(), isMuted, clean, dialog, isOwner: () => isOwner(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); } });
+  if (window.BLOCK) BLOCK.attach({ state: () => S, toast, pid: () => myPid(), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'block'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'block') rebuildScene(); }, back: () => goHome() });
   if ($('hCrew')) $('hCrew').onclick = () => NEED(() => CREW.open());
   if (window.THEATER) THEATER.attach({ report: o => reportAsk(o), muteSet, isMuted, clean, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
     state: () => S, save: () => save(), paintCoins: () => paintCoins(), bagHtml: (n, s2) => bagHtml(n, s2), buyBags: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} },
