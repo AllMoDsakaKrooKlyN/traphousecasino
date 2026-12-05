@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet']);
 
 export default {
   async fetch(req, env) {
@@ -60,7 +60,13 @@ export class Hub {
       const kind = p.kind === 'inv' ? 'inv' : 'msg', b = { id: now.toString(36), kind, text: clean(p.text, 200), code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), game: clean(p.game, 30), at: now, taken: '' };
       if (kind === 'inv' && !b.code) return json({ ok: false, error: 'Start a table first.' }); if (kind === 'msg' && !b.text) return json({ ok: false, error: 'Type a message.' });
       const L = ((await this.state.storage.get('bc')) || []).filter(x => now - x.at < 3600e3); L.push(b); await this.state.storage.put('bc', L.slice(-10)); this.bc = L.slice(-10); return json({ ok: true, id: b.id }); }
-    if (op === 'bcGet') { if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; return json({ ok: true, list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
+    // the owner's lobby-wide switches (sit-and-earn, random drops) and the theater screen: every open game reads them with bcGet
+    if (op === 'lobSet') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
+      const L = (await this.state.storage.get('lob')) || {}, num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
+      if (p.earn !== undefined) L.earn = num(p.earn, 0, 100000); if (p.bags !== undefined) L.bags = num(p.bags, 0, 100); if (p.gear !== undefined) L.gear = p.gear ? 1 : 0;
+      if (p.movie !== undefined) { const m = String(p.movie || ''); L.movie = /^[A-Za-z0-9_\-]{11}$/.test(m) ? { yt: m, at: num(p.at, 0, 99999) * 1000 ? now - num(p.at, 0, 99999) * 1000 : now, title: clean(p.title, 60) } : null; }
+      L.v = now; await this.state.storage.put('lob', L); this.lob = L; return json({ ok: true, lob: L }); }
+    if (op === 'bcGet') { if (!this.lob) this.lob = (await this.state.storage.get('lob')) || {}; if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; return json({ ok: true, lob: this.lob, list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
     if (op === 'bcClaim') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); if (!this.bc) this.bc = (await this.state.storage.get('bc')) || [];
       const b = this.bc.find(x => x.id === String(p.id || '') && x.kind === 'inv'); if (!b || now - b.at > 15 * 60000) return json({ ok: false, error: 'That invite is over.' });
       if (b.taken && b.taken !== me) return json({ ok: false, error: 'Somebody already took that seat.' }); b.taken = me; await this.state.storage.put('bc', this.bc); return json({ ok: true, code: b.code }); }
