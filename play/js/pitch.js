@@ -9,7 +9,7 @@
   const COLS = ['#ffd35a', '#7fd6ff', '#ff9aa8', '#9be38f'];
   const SAY = ['Lemme hold a quarter…', 'I used to be the best at this', 'Y’all pitchin’ for real money?', 'Ay that’s my spot', 'Pitch it soft, soft!', 'Somebody got a cigarette?'];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const money = c => '$' + (c * 0.25).toFixed(2);
+  const money = c => '🪙' + Math.round(c * 25).toLocaleString();
   const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
   const noiseFor = () => ({ easy: 0.1, normal: 0.065, hard: 0.045, expert: 0.03 }[A().difficulty ? A().difficulty() : 'normal'] || 0.065);
 

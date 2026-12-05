@@ -49,7 +49,7 @@
   function enter(id) {
     const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
-    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = !isSpot() || T.room[0] === 'bb1'; T.clean = false;
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false;
     A.enter(); buildUI(); connect();
   }
   function connect() {
@@ -229,8 +229,8 @@
     const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
     const Bd = BOUNDS[T.room[0]]; if (Bd) { pos[0] = Math.max(-Bd[0], Math.min(Bd[0], pos[0])); pos[1] = Math.max(1, Math.min(Bd[1], pos[1])); pos[2] = Math.max(Bd[2], Math.min(Bd[3], pos[2])); } // stay inside the building
     let at = T.focus; const fov = isDrive() ? 50 : 54;
-    if (T.fit && T.scr) { const S = T.scr, tn = Math.tan(fov * Math.PI / 360), asp = Math.max(0.4, innerWidth / Math.max(1, innerHeight)), d = Math.max(S.h / 2 / tn, S.w / 2 / (tn * asp)) * (T.clean ? 1.04 : 1.18); // the whole screen fits, a little room around it
-      pos[0] = S.c[0]; pos[1] = S.c[1] - (T.clean ? 0 : S.h * 0.06); pos[2] = S.c[2] + d; at = [S.c[0], pos[1], S.c[2]]; }
+    if (T.fit && T.scr) { const S = T.scr, tn = Math.tan(fov * Math.PI / 360), Hh = Math.max(1, innerHeight), Ww = Math.max(1, innerWidth), band = T.clean ? Hh * 0.96 : Hh - 128, px = Math.max(80, Math.min(band, Ww * 0.96 * S.h / S.w)), d = S.h * Hh / (2 * tn * px); // the whole screen fits between the top buttons and the chat line, nothing over it
+      pos[0] = S.c[0]; pos[1] = S.c[1]; pos[2] = S.c[2] + d; at = [S.c[0], pos[1], S.c[2]]; }
     R.cam.far = 260; R.cam.near = 0.2; A.camTo(pos, at, fov);
     placeScreen(R);
   }
@@ -267,7 +267,7 @@
     document.getElementById('thFit').onclick = () => { T.fit = !T.fit; if (!T.fit) { T.focus = homeFocus(); } paintFit(); };
     const clean = on => { T.clean = on; if (on) T.fit = true; for (const el of ui.children) if (el.id !== 'thTouch' && el.id !== 'thShow') el.style.visibility = on ? 'hidden' : ''; document.getElementById('thShow').style.display = on ? '' : 'none'; paintFit(); };
     document.getElementById('thClean').onclick = () => clean(true); document.getElementById('thShow').onclick = () => clean(false); paintFit();
-    document.getElementById('thHide').onclick = () => { const c = document.getElementById('thChatBox'); c.style.display = c.style.display === 'none' ? '' : 'none'; };
+    document.getElementById('thHide').onclick = () => { const c = document.getElementById('thChatBox'); if (T.fit && T.scr) { T.chatOpen = !T.chatOpen; c.style.display = ''; paintFit(); return; } c.style.display = c.style.display === 'none' ? '' : 'none'; };
     if (A.isOwner()) document.getElementById('thOwner').onclick = () => ownerScreen();
     document.getElementById('thForm').onsubmit = e => { e.preventDefault(); const i = document.getElementById('thText'), t = i.value.trim(); if (!t) return;
       if (root.DEV && root.DEV.muted && root.DEV.muted()) { A.toast(root.DEV.why(), 4000); return; } i.value = ''; try { T.ws && T.ws.send(JSON.stringify({ t: 'say', text: t })); } catch (x) {} };
@@ -299,7 +299,7 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   }
-  function paintFit() { const b = document.getElementById('thFit'); if (b) { b.className = 'btn ' + (T.fit ? 'purple' : 'ghost'); b.style.display = T.scr ? '' : 'none'; } }
+  function paintFit() { const b = document.getElementById('thFit'); if (b) { b.className = 'btn ' + (T.fit ? 'purple' : 'ghost'); b.style.display = T.scr ? '' : 'none'; } const box = document.getElementById('thChatBox'); if (box) for (const el of box.children) if (el.id !== 'thForm') el.style.display = T.fit && T.scr && !T.chatOpen ? 'none' : ''; }
   function zoom(k) { if (T.fit) { T.fit = false; paintFit(); } T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
   function pick(x, y) { const R = A.R(); if (!R) return; let best = null, bd = 1e9;
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }

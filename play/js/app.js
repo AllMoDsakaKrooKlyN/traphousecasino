@@ -186,7 +186,7 @@
     return { mine: CARS.cfgOf(S.car), seats: [0, 1, 2, 3].map(i => i === 0 ? CARS.cfgOf(S.car) : looks[i] && looks[i].car ? CARS.unpack(looks[i].car) : CARS.randomCar(seed(names[i] + i))), names: names.slice() }; }
   function decorFull() { return Object.assign({}, S.decor || {}, { _pos: S.decorPos || {} }); } // what's in your room and where you dragged it
   function rebuildScene() {
-    PETNODES = [];
+    PETNODES = []; if (mode !== 'home' && mode !== 'closet') { FRONTON = 0; YARD = 0; if (window.HOUSEIN) HOUSEIN.yardOff(); } // the main-menu and yard cameras never follow you into other places
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'housein') { YARD = 0; FRONTON = 0; if (window.HOUSEIN) HOUSEIN.yardOff(); scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: decorFull() }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];

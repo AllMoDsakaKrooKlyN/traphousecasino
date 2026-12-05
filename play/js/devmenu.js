@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   let A = null; const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], money = n => '$' + Math.round(n).toLocaleString();
+  const now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], money = n => '🪙' + Math.round(n).toLocaleString();
   const te = new TextEncoder(), NO_GAMES = ['hoodopoly', 'hoops', 'chess', 'checkers', 'scrabble'];
 
   // ---------- what the owner can do ----------

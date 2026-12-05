@@ -635,7 +635,7 @@
   async function play(id, sub) {
     const g = GAMES.find(x => x.id === id); if (!g) return;
     const run = ++RUNID; screen(); $('tgHand').classList.toggle('dom', id === 'dominoes' || id === 'dom21');
-    try { let mode = 'hood'; if (g.rules && root.BOARDGAMES) { mode = await root.BOARDGAMES.rulesPick(g); alive(run); }
+    try { let mode = 'hood'; if (g.rules && root.BOARDGAMES) { mode = await root.BOARDGAMES.rulesPick(g); alive(run); if (!mode) { A.leave(); return; } }
       let again = true; while (again) { again = await (g.id === 'poker' ? poker(run, POKERS[sub] ? sub : 'holdem') : g.id === 'dominoes' ? dominoes(run, sub || 'prison') : g.run(run, mode)); } A.leave(); }
     catch (e) { if (e.message !== 'quit') { console.error(e); A.toast('Something went wrong: ' + esc(e.message)); A.leave(); } }
   }

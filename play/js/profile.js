@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   let A = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n || 0)).toLocaleString();
+  const money = n => (n < 0 ? '-' : '') + '🪙' + Math.abs(Math.round(n || 0)).toLocaleString();
   const P = { on: false, who: null };
 
   // ---------- keeping score ----------

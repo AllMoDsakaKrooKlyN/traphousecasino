@@ -51,8 +51,9 @@
     const key = 'rules_' + g.id; let last = 'hood'; try { last = localStorage.getItem(key) || 'hood'; } catch (e) {}
     const i = await A().dialog('<h3>' + g.icon + ' ' + esc(g.name) + '</h3><p class="sub" style="margin-bottom:6px">Pick the rules for this game.</p>' +
       '<div style="text-align:left;font-size:14px;line-height:1.4"><p><b>🏚️ Hood rules</b><br>' + g.rules.hood + '</p><p><b>📘 Regular rules</b><br>' + g.rules.regular + '</p></div>',
-      last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]);
-    const mode = (last === 'regular' ? ['regular', 'hood'] : ['hood', 'regular'])[i] || last;
+      (last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]).concat([['‹ Back', 'btn ghost']]));
+    if (i !== 0 && i !== 1) return null; // ‹ Back: don't start the game
+    const mode = (last === 'regular' ? ['regular', 'hood'] : ['hood', 'regular'])[i];
     try { localStorage.setItem(key, mode); } catch (e) {} return mode;
   }
 
@@ -283,32 +284,34 @@
 
   /* ---------------- Run the Block (our own property-trading style) ---------------- */
   // building levels: 1–3 boarded-up trap houses, 4 the dope boy's house, 5 the supplier's house
-  const GRP = { br: ['#6d4c2e', 50], lb: ['#7fc8e8', 50], pk: ['#d94c8c', 100], or: ['#ef8a1e', 100], rd: ['#d32f2f', 150], ye: ['#f2d024', 150], gr: ['#2e8b57', 200], db: ['#1e3a8a', 200] };
+  const GRP = { br: ['#6d4c2e', 50], lb: ['#7fc8e8', 50], pk: ['#d94c8c', 100], or: ['#ef8a1e', 100], rd: ['#d32f2f', 150], ye: ['#f2d024', 150], gr: ['#2e8b57', 200], db: ['#1e3a8a', 200], tl: ['#14b8a6', 100], pu: ['#7c3aed', 150], gd: ['#b8860b', 200] };
   const P = (n, g, price, r) => ({ k: 'p', n, g, price, r }), BUS = n => ({ k: 'bus', n, price: 200 }), UT = n => ({ k: 'ut', n, price: 150 });
+  // 64 squares around an octagon: 8 corners (one every 8) and 7 squares on each side, 11 color sets
   const HBOARD = [
-    { k: 'go', n: 'PAYDAY' }, P('Crackhead Alley', 'br', 60, [2, 10, 30, 90, 160, 250]), { k: 'news', n: 'Hood News' }, P('Dumpster Drive', 'br', 60, [4, 20, 60, 180, 320, 450]), { k: 'tax', n: 'Child Support', amt: 200 },
-    BUS('Bus Stop'), P('Roach Motel Road', 'lb', 100, [6, 30, 90, 270, 400, 550]), { k: 'hustle', n: 'Hustle' }, P('Section 8 Street', 'lb', 100, [6, 30, 90, 270, 400, 550]), P('Busted Hydrant Avenue', 'lb', 120, [8, 40, 100, 300, 450, 600]),
-    { k: 'jail', n: 'COUNTY' }, P('Liquor Store Lane', 'pk', 140, [10, 50, 150, 450, 625, 750]), UT('Light Bill'), P('Pawn Shop Parkway', 'pk', 140, [10, 50, 150, 450, 625, 750]), P('Check Cashin’ Court', 'pk', 160, [12, 60, 180, 500, 700, 900]),
-    BUS('Jitney Stand'), P('Chicken Spot Avenue', 'or', 180, [14, 70, 200, 550, 750, 950]), { k: 'news', n: 'Hood News' }, P('Corner Store Circle', 'or', 180, [14, 70, 200, 550, 750, 950]), P('Laundromat Lane', 'or', 200, [16, 80, 220, 600, 800, 1000]),
-    { k: 'corner', n: 'THE CORNER' }, P('Dice Game Drive', 'rd', 220, [18, 90, 250, 700, 875, 1050]), { k: 'hustle', n: 'Hustle' }, P('Candy Lady Street', 'rd', 220, [18, 90, 250, 700, 875, 1050]), P('Barbershop Boulevard', 'rd', 240, [20, 100, 300, 750, 925, 1100]),
-    BUS('Gypsy Cab'), P('Car Wash Avenue', 'ye', 260, [22, 110, 330, 800, 975, 1150]), P('Chop Shop Court', 'ye', 260, [22, 110, 330, 800, 975, 1150]), UT('Water Bill'), P('Rim Shop Road', 'ye', 280, [24, 120, 360, 850, 1025, 1200]),
-    { k: 'gojail', n: 'GOT KNOCKED' }, P('Strip Club Street', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), P('Hustler’s Hill Road', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), { k: 'news', n: 'Hood News' }, P('Dealership Drive', 'gr', 320, [28, 150, 450, 1000, 1200, 1400]),
-    BUS('Greyhound'), { k: 'hustle', n: 'Hustle' }, P('Trap House Place', 'db', 350, [35, 175, 500, 1100, 1300, 1500]), { k: 'tax', n: 'Street Tax', amt: 100 }, P('Plug’s House Boulevard', 'db', 400, [50, 200, 600, 1400, 1700, 2000])];
-  const HUSTLE = [['Your cousin paid you back. Collect $150.', 'get', 150], ['Got caught slippin’. Pay $50.', 'pay', 50], ['Hit a lick. Collect $200.', 'get', 200], ['Car got booted. Pay $75.', 'pay', 75], ['Go to Plug’s House Boulevard.', 'to', 39], ['Take the bus to Payday. Collect $200.', 'to', 0],
-    ['The feds kicked in the door. Go straight to County.', 'jail'], ['Bail money from your grandma. Keep this to get out of County free.', 'free'], ['Go back 3 spaces. You forgot your stash.', 'back', 3], ['Ride to the Jitney Stand.', 'to', 15], ['Won the dice game. Collect $100 from each player.', 'each', 100], ['Paid for everybody’s food. Pay each player $50.', 'eachpay', 50],
-    ['Your EBT card reloaded early. Collect $150.', 'get', 150], ['Got jumped walking home. Lose 10% of your cash.', 'robbed', 10], ['Catch the next bus. Go to the nearest stop; if somebody owns it, pay them double.', 'bus'],
-    ['The plug fronted you. Collect $250.', 'get', 250], ['Lost your re-up in a raid. Pay $150.', 'pay', 150], ['Ran a block party. Collect $20 for every building you own.', 'perb', 20],
-    ['Bootleg DVDs sold out. Collect $60.', 'get', 60], ['Sold fake J’s and got caught. Go straight to County.', 'jail'], ['Hit the scratch-off. Collect $300.', 'get', 300],
-    ['Your homie needs a ride. Go to Gypsy Cab.', 'to', 25], ['Shortcut through the alley. Move up 4 spaces.', 'fwd', 4], ['Trap phone got tapped. Pay $25 per trap house, $100 per dope boy’s or supplier’s house.', 'repair'],
-    ['Took a plea deal. Keep this to get out of County free.', 'free'], ['Got caught with no license. Pay $100.', 'pay', 100], ['Made it rain at the strip club. Pay $40 to each player.', 'eachpay', 40]];
-  const NEWS = [['Tax refund hit. Collect $100.', 'get', 100], ['Doctor bill. Pay $100.', 'pay', 100], ['Sold a plate at the cookout. Collect $25.', 'get', 25], ['Found $50 in your old jeans.', 'get', 50], ['Phone got cut off. Pay $40 to turn it back on.', 'pay', 40], ['Your block raised your rent. Pay $25 per trap house, $100 per dope boy’s or supplier’s house.', 'repair'],
-    ['Somebody snitched. Go to County.', 'jail'], ['Lawyer on retainer. Keep this to get out of County free.', 'free'], ['Payday came early. Go to Payday.', 'to', 0], ['Sold your old kicks. Collect $75.', 'get', 75], ['Birthday money from the whole block. Collect $10 from each player.', 'each', 10], ['Got a stimulus check. Collect $200.', 'get', 200],
-    ['Section 8 approved you. Collect $150.', 'get', 150], ['Light bill went up. Pay $60.', 'pay', 60], ['Child support caught up with you. Pay $200.', 'pay', 200],
-    ['Water got shut off. Pay $50.', 'pay', 50], ['Pastor took up a second offering. Pay $20.', 'pay', 20], ['Won the church raffle. Collect $100.', 'get', 100],
-    ['Landlord did repairs and raised the rent. Pay $40 per trap house, $115 per dope boy’s or supplier’s house.', 'repair2'], ['Neighborhood watch saw you. Go to County.', 'jail'],
-    ['Cookout at the park. Everybody pays you $20 for a plate.', 'each', 20], ['Your car got towed. Pay $90.', 'pay', 90], ['Back pay came through. Collect $180.', 'get', 180],
-    ['Corner store ran a tab on you. Pay $30.', 'pay', 30], ['Free lunch for the block. Go to The Corner.', 'to', 20], ['Your grandma’s house paid off. Collect $50 for every building you own.', 'perb', 50],
-    ['Repo man is coming. Go back 3 spaces.', 'back', 3], ['Pawned your chain. Collect $120.', 'get', 120]];
+    { k: 'go', n: 'PAYDAY' }, P('Crackhead Alley', 'br', 60, [2, 10, 30, 90, 160, 250]), { k: 'news', n: 'Hood News' }, P('Dumpster Drive', 'br', 60, [4, 20, 60, 180, 320, 450]), { k: 'tax', n: 'Child Support', amt: 200 }, BUS('Bus Stop'), P('Roach Motel Road', 'lb', 100, [6, 30, 90, 270, 400, 550]), { k: 'hustle', n: 'Hustle' },
+    { k: 'jail', n: 'COUNTY' }, P('Section 8 Street', 'lb', 100, [6, 30, 90, 270, 400, 550]), P('Busted Hydrant Avenue', 'lb', 120, [8, 40, 100, 300, 450, 600]), UT('Light Bill'), P('Liquor Store Lane', 'pk', 140, [10, 50, 150, 450, 625, 750]), { k: 'news', n: 'Hood News' }, P('Pawn Shop Parkway', 'pk', 140, [10, 50, 150, 450, 625, 750]), P('Check Cashin’ Court', 'pk', 160, [12, 60, 180, 500, 700, 900]),
+    { k: 'robbed', n: 'GOT ROBBED' }, BUS('Jitney Stand'), P('Chicken Spot Avenue', 'or', 180, [14, 70, 200, 550, 750, 950]), { k: 'hustle', n: 'Hustle' }, P('Corner Store Circle', 'or', 180, [14, 70, 200, 550, 750, 950]), P('Laundromat Lane', 'or', 200, [16, 80, 220, 600, 800, 1000]), P('Bodega Boulevard', 'tl', 200, [16, 80, 220, 600, 800, 1000]), { k: 'news', n: 'Hood News' },
+    { k: 'corner', n: 'THE CORNER' }, P('Wig Shop Way', 'tl', 210, [17, 85, 235, 625, 825, 1025]), P('Nail Shop Strip', 'tl', 220, [18, 90, 250, 650, 850, 1050]), UT('Gas Bill'), P('Dice Game Drive', 'rd', 220, [18, 90, 250, 700, 875, 1050]), { k: 'hustle', n: 'Hustle' }, P('Candy Lady Street', 'rd', 220, [18, 90, 250, 700, 875, 1050]), P('Barbershop Boulevard', 'rd', 240, [20, 100, 300, 750, 925, 1100]),
+    { k: 'comeup', n: 'THE COME UP' }, BUS('Gypsy Cab'), P('Tattoo Parlor Place', 'pu', 250, [21, 105, 315, 775, 950, 1125]), { k: 'news', n: 'Hood News' }, P('Smoke Shop Street', 'pu', 250, [21, 105, 315, 775, 950, 1125]), P('Pool Hall Parkway', 'pu', 260, [22, 110, 330, 800, 975, 1150]), P('Car Wash Avenue', 'ye', 260, [22, 110, 330, 800, 975, 1150]), { k: 'tax', n: 'Street Tax', amt: 100 },
+    { k: 'gojail', n: 'GOT KNOCKED' }, P('Chop Shop Court', 'ye', 270, [23, 115, 345, 825, 1000, 1175]), UT('Water Bill'), P('Rim Shop Road', 'ye', 280, [24, 120, 360, 850, 1025, 1200]), { k: 'hustle', n: 'Hustle' }, P('Strip Club Street', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), P('Hustler’s Hill Road', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), P('Dealership Drive', 'gr', 320, [28, 150, 450, 1000, 1200, 1400]),
+    { k: 'party', n: 'BLOCK PARTY' }, BUS('Greyhound'), P('Jewelry Row', 'gd', 330, [30, 155, 465, 1025, 1225, 1425]), { k: 'news', n: 'Hood News' }, P('Penthouse Place', 'gd', 340, [32, 160, 480, 1050, 1250, 1450]), { k: 'tax', n: 'Lawyer Fees', amt: 150 }, P('Yacht Club Road', 'gd', 350, [34, 170, 500, 1075, 1275, 1475]), { k: 'hustle', n: 'Hustle' },
+    { k: 'robbed', n: 'GOT ROBBED' }, P('Trap House Place', 'db', 360, [35, 175, 500, 1100, 1300, 1500]), { k: 'news', n: 'Hood News' }, P('Kingpin Court', 'db', 380, [40, 190, 550, 1250, 1500, 1750]), { k: 'comeup', n: 'THE COME UP' }, P('Plug’s House Boulevard', 'db', 400, [50, 200, 600, 1400, 1700, 2000]), { k: 'hustle', n: 'Hustle' }, { k: 'tax', n: 'Tow Lot', amt: 75 }];
+  const NS = HBOARD.length, JAIL = HBOARD.findIndex(q => q.k === 'jail'), SQ = n => HBOARD.findIndex(q => q.n === n);
+  const HUSTLE = [['Your cousin paid you back. Collect 🪙150.', 'get', 150], ['Got caught slippin’. Pay 🪙50.', 'pay', 50], ['Hit a lick. Collect 🪙200.', 'get', 200], ['Car got booted. Pay 🪙75.', 'pay', 75], ['Go to Plug’s House Boulevard.', 'to', 'Plug’s House Boulevard'], ['Take the bus to Payday. Collect 🪙200.', 'to', 0],
+    ['The feds kicked in the door. Go straight to County.', 'jail'], ['Bail money from your grandma. Keep this to get out of County free.', 'free'], ['Go back 3 spaces. You forgot your stash.', 'back', 3], ['Ride to the Jitney Stand.', 'to', 'Jitney Stand'], ['Won the dice game. Collect 🪙100 from each player.', 'each', 100], ['Paid for everybody’s food. Pay each player 🪙50.', 'eachpay', 50],
+    ['Your EBT card reloaded early. Collect 🪙150.', 'get', 150], ['Got jumped walking home. Lose 10% of your cash.', 'robbed', 10], ['Catch the next bus. Go to the nearest stop; if somebody owns it, pay them double.', 'bus'],
+    ['The plug fronted you. Collect 🪙250.', 'get', 250], ['Lost your re-up in a raid. Pay 🪙150.', 'pay', 150], ['Ran a block party. Collect 🪙20 for every building you own.', 'perb', 20],
+    ['Bootleg DVDs sold out. Collect 🪙60.', 'get', 60], ['Sold fake J’s and got caught. Go straight to County.', 'jail'], ['Hit the scratch-off. Collect 🪙300.', 'get', 300],
+    ['Your homie needs a ride. Go to Gypsy Cab.', 'to', 'Gypsy Cab'], ['Shortcut through the alley. Move up 4 spaces.', 'fwd', 4], ['Trap phone got tapped. Pay 🪙25 per trap house, 🪙100 per dope boy’s or supplier’s house.', 'repair'],
+    ['Took a plea deal. Keep this to get out of County free.', 'free'], ['Got caught with no license. Pay 🪙100.', 'pay', 100], ['Made it rain at the strip club. Pay 🪙40 to each player.', 'eachpay', 40]];
+  const NEWS = [['Tax refund hit. Collect 🪙100.', 'get', 100], ['Doctor bill. Pay 🪙100.', 'pay', 100], ['Sold a plate at the cookout. Collect 🪙25.', 'get', 25], ['Found 🪙50 in your old jeans.', 'get', 50], ['Phone got cut off. Pay 🪙40 to turn it back on.', 'pay', 40], ['Your block raised your rent. Pay 🪙25 per trap house, 🪙100 per dope boy’s or supplier’s house.', 'repair'],
+    ['Somebody snitched. Go to County.', 'jail'], ['Lawyer on retainer. Keep this to get out of County free.', 'free'], ['Payday came early. Go to Payday.', 'to', 0], ['Sold your old kicks. Collect 🪙75.', 'get', 75], ['Birthday money from the whole block. Collect 🪙10 from each player.', 'each', 10], ['Got a stimulus check. Collect 🪙200.', 'get', 200],
+    ['Section 8 approved you. Collect 🪙150.', 'get', 150], ['Light bill went up. Pay 🪙60.', 'pay', 60], ['Child support caught up with you. Pay 🪙200.', 'pay', 200],
+    ['Water got shut off. Pay 🪙50.', 'pay', 50], ['Pastor took up a second offering. Pay 🪙20.', 'pay', 20], ['Won the church raffle. Collect 🪙100.', 'get', 100],
+    ['Landlord did repairs and raised the rent. Pay 🪙40 per trap house, 🪙115 per dope boy’s or supplier’s house.', 'repair2'], ['Neighborhood watch saw you. Go to County.', 'jail'],
+    ['Cookout at the park. Everybody pays you 🪙20 for a plate.', 'each', 20], ['Your car got towed. Pay 🪙90.', 'pay', 90], ['Back pay came through. Collect 🪙180.', 'get', 180],
+    ['Corner store ran a tab on you. Pay 🪙30.', 'pay', 30], ['Free lunch for the block. Go to The Corner.', 'to', 'THE CORNER'], ['Your grandma’s house paid off. Collect 🪙50 for every building you own.', 'perb', 50],
+    ['Repo man is coming. Go back 3 spaces.', 'back', 3], ['Pawned your chain. Collect 🪙120.', 'get', 120]];
   const TOK0 = ['🧢', '💰', '🐕', '🛒'], TNAME = ['You', 'Big Mike', 'Pooh', 'Lil Ray'];
   // the pieces you pick from: all hood
   const PIECES = [['🥾', 'Work boots'], ['🛒', 'Shopping cart'], ['💳', 'EBT card'], ['🎫', 'Bus pass'], ['🚲', 'Stolen bike'], ['🍺', 'Forty in a bag'], ['🐕', 'Pit bull'], ['🧢', 'Fitted cap'], ['👟', 'J’s'], ['📻', 'Boombox'],
@@ -347,7 +350,7 @@
   const BLD_NAME = lv => lv <= 0 ? 'nothing built' : lv <= 3 ? lv + ' boarded-up trap house' + (lv > 1 ? 's' : '') : lv === 4 ? 'the dope boy’s house' : 'the supplier’s house';
   async function hoodopoly(run, mode) {
     // as big as the screen allows (the side panels get narrow), and you can zoom in to read every square
-    const hood = mode !== 'regular', BASE = Math.floor(Math.min(innerHeight * 0.985, innerWidth - 2 * Math.min(innerWidth * 0.2, 170) - 24)); let ZOOM = 1.7; try { ZOOM = +localStorage.getItem('hp_zoom') || 1.7; } catch (e) {} let N = Math.round(BASE * ZOOM), C = N / 12.2; // corners are 1.6 wide like a real board
+    const hood = mode !== 'regular', BASE = Math.floor(Math.min(innerHeight * 0.985, innerWidth - 2 * Math.min(innerWidth * 0.2, 170) - 24)); let ZOOM = 1.7; try { ZOOM = +localStorage.getItem('hp_zoom') || 1.7; } catch (e) {} let N = Math.round(BASE * ZOOM), C = N * 0.0896; // one square's width on the octagon (8 squares a side)
     const HSKIN = gear('g_house'), TOK = TOK0.slice(), shopTok = gear('g_tok').e;
     { // pick your piece
       const opts = (shopTok && shopTok !== '🧢' ? [[shopTok, 'Your shop piece']] : []).concat(PIECES); let prev = ''; try { prev = localStorage.getItem('hp_piece') || ''; } catch (e) {}
@@ -358,37 +361,42 @@
       const rest = shuffle(PIECES.filter(o => o[0] !== TOK[0])); for (let i = 1; i < 4; i++) TOK[i] = rest[i - 1][0]; }
     const pl = [0, 1, 2, 3].map(i => ({ i, cash: 1500, pos: 0, jail: 0, free: 0, out: false, ai: i > 0, dbl: 0 })), own = {}, lvl = {};
     let pot = 0, turn = 0, round = 0, log = [], sel = -1, resolve = null, quit = false, decks = { hustle: shuffle(HUSTLE.slice()), news: shuffle(NEWS.slice()) };
-    const cellRC = i => i <= 10 ? [10, 10 - i] : i <= 20 ? [10 - (i - 10), 0] : i <= 30 ? [0, i - 20] : [i - 30, 10];
+    // where each square sits on the octagon: side k (0 = bottom, going around clockwise), slot j (0 = the corner square)
+    const OCT = Math.tan(Math.PI / 8), cellXY = i => { const k = Math.floor(i / 8), jx = i % 8, D = C * 1.5, ph = (90 + 45 * k) * Math.PI / 180, r = N / 2 - D / 2, sm = 2 * r * OCT - D * 0.62, nx = Math.cos(ph), ny = Math.sin(ph), tx = Math.cos(ph + Math.PI / 2), ty = Math.sin(ph + Math.PI / 2), o = -sm / 2 + (sm / 8) * (jx + 0.5); // a gap at every bend so no squares touch
+      return { x: N / 2 + nx * r + tx * o, y: N / 2 + ny * r + ty * o, rot: 45 * k, w: sm / 8, h: D, nx, ny }; };
+    const BEND = ['🚧', '🛢️', '🚦', '🗑️', '🧯', '🛞', '🚥', '🪦'], bendXY = k => { const D = C * 1.5, R = (N / 2 - D / 2) / Math.cos(Math.PI / 8), a = (67.5 + 45 * k) * Math.PI / 180; return [N / 2 + R * Math.cos(a), N / 2 + R * Math.sin(a)]; };
+    const octPath = (inset) => { const a = N / 2 - inset, pts = []; for (let k = 0; k < 8; k++) { const ang = (22.5 + 45 * k) * Math.PI / 180, R = a / Math.cos(Math.PI / 8); pts.push(((N / 2 + R * Math.cos(ang)) / N * 100).toFixed(2) + '% ' + ((N / 2 + R * Math.sin(ang)) / N * 100).toFixed(2) + '%'); } return 'polygon(' + pts.join(',') + ')'; };
     const say = t => { log.unshift(t); log = log.slice(0, 5); const L = $('hpLog'); if (L) L.innerHTML = log.map(x => '<div>' + x + '</div>').join(''); };
     panel('<div class="bgside" style="width:min(20vw,170px)"><div class="panel" id="hpPl"></div><div class="panel" id="hpLog" style="font-size:12px;min-height:70px"></div></div>' +
-      '<div style="position:relative;flex:none;width:' + BASE + 'px;height:' + BASE + 'px"><div id="hpWrap" style="position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:6px"><div id="hpB" style="position:relative;width:' + N + 'px;height:' + N + 'px;display:grid;grid-template-columns:1.6fr repeat(9,1fr) 1.6fr;grid-template-rows:1.6fr repeat(9,1fr) 1.6fr;background:#2b2a26;border:4px solid #111;border-radius:6px"></div></div>' +
+      '<div style="position:relative;flex:none;width:' + BASE + 'px;height:' + BASE + 'px"><div id="hpWrap" style="position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:6px"><div id="hpB" style="position:relative;width:' + N + 'px;height:' + N + 'px;background:transparent"></div></div>' +
       '<button class="bb" id="hpZoom" style="position:absolute;right:8px;bottom:8px;z-index:9;width:44px;height:44px;padding:0;font-size:21px;border-radius:50%;box-shadow:0 2px 8px #000">🔍</button></div>' +
       '<div class="bgside" style="width:min(20vw,170px)"><div class="panel" id="hpSq" style="font-size:12.5px;min-height:90px"></div><div class="btns" id="hpAct"></div><div class="btns"><button class="bb g" id="hpEnd">End game</button><button class="bb g" id="hpQuit">Get up</button></div></div>');
     $('hpQuit').onclick = () => { quit = true; if (resolve) resolve('quit'); };
     $('hpEnd').onclick = () => { quit = 'end'; if (resolve) resolve('quit'); };
     // 🔍 zoom: 1× → 1.7× → 2.4× (drag to look around); while zoomed it follows whoever is moving
-    $('hpZoom').onclick = () => { ZOOM = ZOOM === 1 ? 1.7 : ZOOM === 1.7 ? 2.4 : 1; try { localStorage.setItem('hp_zoom', ZOOM); } catch (e) {} N = Math.round(BASE * ZOOM); C = N / 12.2; FS.length = 0; const B = $('hpB'); B.querySelectorAll('.hpDie').forEach(d => d.remove()); if ($('hpDice')) $('hpDice').style.visibility = ''; B.style.width = B.style.height = N + 'px'; paint(); follow(pl[turn]); A().sfx('click'); };
+    $('hpZoom').onclick = () => { ZOOM = ZOOM === 1 ? 1.7 : ZOOM === 1.7 ? 2.4 : 1; try { localStorage.setItem('hp_zoom', ZOOM); } catch (e) {} N = Math.round(BASE * ZOOM); C = N * 0.0896; FS.length = 0; const B = $('hpB'); B.querySelectorAll('.hpDie').forEach(d => d.remove()); if ($('hpDice')) $('hpDice').style.visibility = ''; B.style.width = B.style.height = N + 'px'; paint(); follow(pl[turn]); A().sfx('click'); };
     function follow(p) { const W = $('hpWrap'), B = $('hpB'); if (!W || !B || ZOOM === 1 || !p) return; const el = B.querySelector('[data-sq="' + p.pos + '"]'); if (!el) return; W.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - W.clientWidth / 2, top: el.offsetTop + el.offsetHeight / 2 - W.clientHeight / 2, behavior: 'smooth' }); }
     const groupOwned = (g, who) => HBOARD.every((sq, i) => sq.g !== g || own[i] === who);
     const count = (k, who) => HBOARD.filter((sq, i) => sq.k === k && own[i] === who).length;
     const worth = p => p.cash + HBOARD.reduce((a, sq, i) => a + (own[i] === p.i ? (sq.price || 0) + (lvl[i] || 0) * (sq.g ? GRP[sq.g][1] : 0) : 0), 0);
     const FS = []; // font size that fits each square's name (worked out once, so words never break)
-    const sideOf = i => i % 10 === 0 ? -1 : i < 10 ? 0 : i < 20 ? 1 : i < 30 ? 2 : 3, ROT = [0, 90, 180, 270];
+    const sideOf = i => i % 8 === 0 ? -1 : Math.floor(i / 8);
     function paint() {
       const B = $('hpB'); let h = '';
-      HBOARD.forEach((sq, i) => { const [r, c] = cellRC(i), corner = i % 10 === 0, col = sq.g ? GRP[sq.g][0] : null, o = own[i], side = sideOf(i);
-        const icon = sq.k === 'bus' ? '🚌' : sq.k === 'ut' ? (sq.n === 'Light Bill' ? '💡' : '🚰') : sq.k === 'hustle' ? '❓' : sq.k === 'news' ? '📰' : sq.k === 'tax' ? '💸' : sq.k === 'go' ? '💵' : sq.k === 'jail' ? '🚔' : sq.k === 'gojail' ? '🚨' : sq.k === 'corner' ? '🛑' : '';
+      HBOARD.forEach((sq, i) => { const X = cellXY(i), corner = i % 8 === 0, col = sq.g ? GRP[sq.g][0] : null, o = own[i], side = sideOf(i);
+        const icon = sq.k === 'bus' ? '🚌' : sq.k === 'ut' ? (sq.n === 'Light Bill' ? '💡' : sq.n === 'Gas Bill' ? '🔥' : '🚰') : sq.k === 'hustle' ? '❓' : sq.k === 'news' ? '📰' : sq.k === 'tax' ? '💸' : sq.k === 'go' ? '💵' : sq.k === 'jail' ? '🚔' : sq.k === 'gojail' ? '🚨' : sq.k === 'corner' ? '🛑' : sq.k === 'robbed' ? '🔫' : sq.k === 'comeup' ? '🤑' : sq.k === 'party' ? '🎉' : '';
         const name = sq.k === 'hustle' ? 'HUSTLE' : sq.k === 'news' ? 'HOOD NEWS' : sq.k === 'go' ? 'PAYDAY' : sq.k === 'jail' ? 'COUNTY JAIL' : sq.k === 'gojail' ? 'GOT KNOCKED' : sq.k === 'corner' ? 'THE CORNER' : sq.n.toUpperCase();
-        const price = sq.price ? '$' + sq.price : sq.k === 'tax' ? 'PAY $' + sq.amt : sq.k === 'go' ? 'COLLECT $200' : sq.k === 'corner' ? (hood && pot ? 'POT $' + pot : hood ? 'POT' : 'FREE') : sq.k === 'jail' ? 'JUST VISITING' : '';
-        const w = corner ? C * 1.5 : C, ht = corner ? C * 1.5 : C * 1.6, fs = FS[i] || C * 0.2;
-        h += '<div data-sq="' + i + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + ';position:relative;background:' + (corner ? '#3d3a33' : '#d8d0bb') + ';border:1px solid #1a1a1a;overflow:hidden;cursor:pointer' + (i === sel ? ';outline:2px solid #ffd35a;z-index:2' : '') + '">' +
-          '<div style="position:absolute;left:50%;top:50%;width:' + w + 'px;height:' + ht + 'px;transform:translate(-50%,-50%) rotate(' + (corner ? 0 : ROT[side]) + 'deg);display:flex;flex-direction:column;align-items:stretch;color:' + (corner ? '#ffd35a' : '#1a1a1a') + ';text-align:center">' +
+        const price = sq.price ? '🪙' + sq.price : sq.k === 'tax' ? 'PAY 🪙' + sq.amt : sq.k === 'go' ? 'COLLECT 🪙200' : sq.k === 'corner' ? (hood && pot ? 'POT 🪙' + pot : hood ? 'POT' : 'FREE') : sq.k === 'jail' ? 'JUST VISITING' : sq.k === 'robbed' ? 'LOSE 15%' : sq.k === 'comeup' ? 'COLLECT $$$' : sq.k === 'party' ? '+🪙25 EACH' : '';
+        const w = X.w, ht = X.h, fs = FS[i] || C * 0.2;
+        h += '<div data-sq="' + i + '" style="position:absolute;left:' + (X.x - X.w / 2) + 'px;top:' + (X.y - X.h / 2) + 'px;width:' + X.w + 'px;height:' + X.h + 'px;transform:rotate(' + X.rot + 'deg);background:' + (corner ? (sq.k === 'robbed' ? '#5a1a1a' : sq.k === 'comeup' ? '#1a4a2a' : '#3d3a33') : '#d8d0bb') + ';border:1px solid #1a1a1a;overflow:hidden;cursor:pointer' + (i === sel ? ';outline:2px solid #ffd35a;z-index:2' : '') + '">' +
+          '<div style="position:absolute;left:50%;top:50%;width:' + w + 'px;height:' + ht + 'px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:stretch;color:' + (corner ? '#ffd35a' : '#1a1a1a') + ';text-align:center">' +
           (col ? '<div style="height:' + (C * 0.4) + 'px;flex:none;background:' + col + ';border-bottom:1px solid #1a1a1a;display:flex;align-items:center;justify-content:center;gap:1px;overflow:hidden">' + bldSVG(lvl[i] || 0, o === 0 ? HSKIN : null, C) + '</div>' : '') +
           (icon ? '<div style="font-size:' + C * (corner ? 0.38 : 0.36) + 'px;line-height:1.1;margin-top:' + (corner ? C * 0.02 : C * 0.05) + 'px">' + icon + '</div>' : '') +
           '<div class="tn" data-fit="' + i + '" style="flex:1;min-height:0;overflow:hidden;padding:1px 2px;font:800 ' + fs + 'px/1.08 system-ui;word-break:keep-all;overflow-wrap:normal;hyphens:none;white-space:normal;display:flex;align-items:' + (col ? 'flex-start' : 'center') + ';justify-content:center;padding-top:' + C * 0.04 + 'px">' + esc(name) + '</div>' +
           (price ? '<div style="flex:none;font:700 ' + Math.max(5, C * (corner ? 0.1 : 0.15)) + 'px system-ui;padding-bottom:' + C * 0.04 + 'px;white-space:nowrap">' + price + '</div>' : '') + '</div>' +
           (o != null ? '<div style="position:absolute;right:1px;bottom:1px;font-size:' + C * 0.24 + 'px;line-height:1">' + TOK[o] + '</div>' : '') + '</div>'; });
-      h += '<div style="grid-row:2/11;grid-column:2/11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#3a3732 0 10px,#35322d 10px 20px)"><div style="display:flex;align-items:flex-end;gap:' + C * 0.1 + 'px">' + bigHomie(C * 2.6) + '<div style="font:900 ' + C * 0.95 + 'px Impact,system-ui;color:#ffd35a;letter-spacing:2px;text-shadow:3px 3px 0 #000;transform:rotate(-8deg);margin-bottom:' + C * 0.5 + 'px">HOODOPOLY</div></div><div id="hpDice" style="font-size:' + C * 0.8 + 'px">🎲🎲</div><div style="color:#ddd;font:700 ' + C * 0.26 + 'px system-ui">' + (hood ? 'Hood rules' : 'Regular rules') + '</div></div>';
+      for (let k = 0; k < 8; k++) { const [bx2, by2] = bendXY(k); h += '<div style="position:absolute;left:' + bx2 + 'px;top:' + by2 + 'px;transform:translate(-50%,-50%);font-size:' + C * 0.62 + 'px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 2px #000)">' + BEND[k] + '</div>'; }
+      h = '<div style="position:absolute;inset:0;background:#111;clip-path:' + octPath(-2) + '"></div><div style="position:absolute;inset:0;background:#2b2a26;clip-path:' + octPath(1) + '"></div>' + h; h += '<div style="position:absolute;left:' + (N / 2 - (N / 2 - C * 1.6) * 0.92) + 'px;top:' + (N / 2 - (N / 2 - C * 1.6) * 0.92) + 'px;width:' + (N - C * 3.2) * 0.92 + 'px;height:' + (N - C * 3.2) * 0.92 + 'px;clip-path:' + octPath(0) + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#3a3732 0 10px,#35322d 10px 20px)"><div style="display:flex;align-items:flex-end;gap:' + C * 0.1 + 'px">' + bigHomie(C * 2.6) + '<div style="font:900 ' + C * 0.95 + 'px Impact,system-ui;color:#ffd35a;letter-spacing:2px;text-shadow:3px 3px 0 #000;transform:rotate(-8deg);margin-bottom:' + C * 0.5 + 'px">RUN THE BLOCK</div></div><div id="hpDice" style="font-size:' + C * 0.8 + 'px">🎲🎲</div><div style="color:#ddd;font:700 ' + C * 0.26 + 'px system-ui">' + (hood ? 'Hood rules' : 'Regular rules') + '</div></div>';
       const keep = [...B.querySelectorAll('.hpDie')]; B.innerHTML = h; keep.forEach(d => B.appendChild(d)); if (keep.length && $('hpDice')) $('hpDice').style.visibility = 'hidden';
       // shrink any name whose longest word doesn't fit (done once per square)
       for (const el of B.querySelectorAll('[data-fit]')) { const i = +el.dataset.fit; if (FS[i]) continue; let f = C * 0.2; el.style.fontSize = f + 'px';
@@ -398,16 +406,17 @@
       const groups = {}; pl.forEach(p => { if (!p.out && !p.riding) (groups[p.pos] = groups[p.pos] || []).push(p); });
       Object.entries(groups).forEach(([pos, L]) => { const [x0, y0, cw, ch] = cellBox(+pos); L.forEach((p, k) => { const t = document.createElement('div'); t.style.cssText = 'position:absolute;z-index:5;font-size:' + C * 0.42 + 'px;line-height:1;left:' + (x0 + cw * (0.08 + (k % 2) * 0.46)) + 'px;top:' + (y0 + ch * (0.22 + Math.floor(k / 2) * 0.36)) + 'px;filter:drop-shadow(0 2px 2px #000);pointer-events:none'; t.textContent = TOK[p.i]; B.appendChild(t); }); });
       for (const d of B.querySelectorAll('[data-sq]')) d.onclick = () => { sel = +d.dataset.sq; paint(); showSq(sel); };
-      $('hpPl').innerHTML = pl.map(p => '<div style="' + (p.out ? 'opacity:.4;text-decoration:line-through' : '') + (p.i === turn ? ';color:#ffd35a' : '') + '">' + TOK[p.i] + ' ' + TNAME[p.i] + ': <b>$' + p.cash.toLocaleString() + '</b>' + (p.jail ? ' 🚔' : '') + (p.free ? ' 🎟️' : '') + '</div>').join('') + (hood ? '<div style="margin-top:4px;font-size:12px">🛑 The Corner pot: $' + pot + '</div>' : '');
+      $('hpPl').innerHTML = pl.map(p => '<div style="' + (p.out ? 'opacity:.4;text-decoration:line-through' : '') + (p.i === turn ? ';color:#ffd35a' : '') + '">' + TOK[p.i] + ' ' + TNAME[p.i] + ': <b>🪙' + p.cash.toLocaleString() + '</b>' + (p.jail ? ' 🚔' : '') + (p.free ? ' 🎟️' : '') + '</div>').join('') + (hood ? '<div style="margin-top:4px;font-size:12px">🛑 The Corner pot: 🪙' + pot + '</div>' : '');
     }
     function showSq(i) { const sq = HBOARD[i], o = own[i]; let t = '<b>' + esc(sq.n) + '</b><br>';
-      if (sq.k === 'p') t += 'Price $' + sq.price + ' · ' + (o != null ? 'Owned by ' + TOK[o] + ' ' + TNAME[o] : 'For sale') + '<br>Rent $' + sq.r[0] + ' (×2 with the whole color)<br>1–3 trap houses: $' + sq.r[1] + ' / $' + sq.r[2] + ' / $' + sq.r[3] + '<br>Dope boy’s house: $' + sq.r[4] + '<br>Supplier’s house: $' + sq.r[5] + '<br>Each build: $' + GRP[sq.g][1] + ' · Now: ' + BLD_NAME(lvl[i] || 0);
-      else if (sq.k === 'bus') t += 'Price $200 · Rent $25 / 50 / 100 / 200 for 1–4 rides owned' + (o != null ? '<br>Owned by ' + TOK[o] : '');
-      else if (sq.k === 'ut') t += 'Price $150 · Rent: 4× the dice (10× if you own both bills)' + (o != null ? '<br>Owned by ' + TOK[o] : '');
+      if (sq.k === 'p') t += 'Price 🪙' + sq.price + ' · ' + (o != null ? 'Owned by ' + TOK[o] + ' ' + TNAME[o] : 'For sale') + '<br>Rent 🪙' + sq.r[0] + ' (×2 with the whole color)<br>1–3 trap houses: 🪙' + sq.r[1] + ' / 🪙' + sq.r[2] + ' / 🪙' + sq.r[3] + '<br>Dope boy’s house: 🪙' + sq.r[4] + '<br>Supplier’s house: 🪙' + sq.r[5] + '<br>Each build: 🪙' + GRP[sq.g][1] + ' · Now: ' + BLD_NAME(lvl[i] || 0);
+      else if (sq.k === 'bus') t += 'Price 🪙200 · Rent 🪙25 / 50 / 100 / 200 for 1–4 rides owned' + (o != null ? '<br>Owned by ' + TOK[o] : '');
+      else if (sq.k === 'ut') t += 'Price 🪙150 · Rent: 4× the dice (10× if you own both bills)' + (o != null ? '<br>Owned by ' + TOK[o] : '');
       else if (sq.k === 'corner') t += hood ? 'Land here and take the whole pot of taxes and fines.' : 'Free spot. Nothing happens.';
-      else if (sq.k === 'go') t += 'Pass it: collect $200.' + (hood ? ' Land right on it: $400.' : '');
-      else if (sq.k === 'gojail') t += 'Go straight to County.'; else if (sq.k === 'jail') t += 'Just visiting, unless you got locked up. Pay $50 bail or roll doubles.';
-      else if (sq.k === 'tax') t += 'Pay $' + sq.amt + (hood ? ' (it goes in The Corner pot).' : '.'); else t += 'Draw a card.';
+      else if (sq.k === 'go') t += 'Pass it: collect 🪙200.' + (hood ? ' Land right on it: 🪙400.' : '');
+      else if (sq.k === 'gojail') t += 'Go straight to County.'; else if (sq.k === 'jail') t += 'Just visiting, unless you got locked up. Pay 🪙50 bail or roll doubles.';
+      else if (sq.k === 'robbed') t += 'You got robbed: lose 15% of your cash' + (hood ? ' (it goes in The Corner pot).' : '.'); else if (sq.k === 'comeup') t += 'You made a come up: collect 🪙100 to 🪙300.'; else if (sq.k === 'party') t += 'Block party: every player pays you 🪙25.';
+      else if (sq.k === 'tax') t += 'Pay 🪙' + sq.amt + (hood ? ' (it goes in The Corner pot).' : '.'); else t += 'Draw a card.';
       $('hpSq').innerHTML = t; }
     const ask = btns => new Promise(r => { resolve = r; $('hpAct').innerHTML = btns.map(b => '<button class="bb' + (b[2] ? ' g' : '') + '" data-a="' + b[0] + '">' + b[1] + '</button>').join(''); for (const d of $('hpAct').querySelectorAll('[data-a]')) d.onclick = () => { const f = resolve; resolve = null; $('hpAct').innerHTML = ''; f(d.dataset.a); }; });
     // the dice get thrown across the board from whoever's rolling, tumble, bounce and land face up in the middle
@@ -415,8 +424,8 @@
     const dieFace = v => '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect x="3" y="3" width="94" height="94" rx="18" fill="#fbfbf6" stroke="#222" stroke-width="3"/>' + PIPS[v].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + (v === 1 ? '#c62828' : '#111') + '"/>').join('') + '</svg>';
     async function rollDice() {
       const B = $('hpB'), Dt = $('hpDice'); if (Dt) Dt.style.visibility = 'hidden'; B.querySelectorAll('.hpDie').forEach(d => d.remove());
-      const p = pl[turn], side = sideOf(p.pos) < 0 ? Math.floor(p.pos / 10) % 4 : sideOf(p.pos); // throw from the side the roller sits on
-      const sz = C * 0.95, mid = N / 2, from = [[mid, N - C * 0.6], [C * 0.6, mid], [mid, C * 0.6], [N - C * 0.6, mid]][side], land = [[mid - sz * 1.15, N * 0.66], [mid + sz * 0.15, N * 0.68]];
+      const p = pl[turn], XY = cellXY(p.pos); // throw from the side the roller sits on
+      const sz = C * 0.95, mid = N / 2, from = [mid + XY.nx * (N / 2 - C * 2.2), mid + XY.ny * (N / 2 - C * 2.2)], land = [[mid - sz * 1.15, N * 0.66], [mid + sz * 0.15, N * 0.68]];
       const dice = [0, 1].map(k => { const d = document.createElement('div'); d.className = 'hpDie'; d.style.cssText = 'position:absolute;z-index:8;width:' + sz + 'px;height:' + sz + 'px;left:0;top:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6));pointer-events:none'; d.innerHTML = dieFace(1 + rnd(6)); B.appendChild(d); return d; });
       let a = 1 + rnd(6), b = 1 + rnd(6); const T = 900;
       const anims = dice.map((d, k) => { const [x0, y0] = from, [x1, y1] = land[k], sp = (k ? 1 : -1) * sz * 0.5, r = (k ? 1 : -1) * (540 + rnd(360));
@@ -439,7 +448,7 @@
       if (p.cash < 0) { p.out = true; say('💀 ' + TNAME[p.i] + ' went broke and is out!'); if (typeof to === 'number') pl[to].cash += Math.max(0, p.cash + 0); flash(TNAME[p.i] + ' went broke!', 1800); }
     }
     async function copRide(p) { // the cops pull up wherever you are and drive you to County the quickest way around the block
-      const from = p.pos, fw = (10 - from + 40) % 40, bw = (from - 10 + 40) % 40, dir = fw <= bw ? 1 : -1, n = Math.min(fw, bw), B = $('hpB');
+      const from = p.pos, fw = (JAIL - from + NS) % NS, bw = (from - JAIL + NS) % NS, dir = fw <= bw ? 1 : -1, n = Math.min(fw, bw), B = $('hpB');
       A().sfx('no'); p.riding = true; paint();
       const ctr = i => { const el = B.querySelector('[data-sq="' + i + '"]'); return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2]; };
       const W = C * 1.3, Hh = C * 0.65, car = document.createElement('div');
@@ -449,11 +458,11 @@
       let flip = false; paintCar(flip); let [x, y] = ctr(from); car.style.left = (x - W / 2) + 'px'; car.style.top = (y - Hh / 2) + 'px'; B.appendChild(car);
       const siren = setInterval(() => { blink++; paintCar(flip); }, 160);
       try { await wait(650);
-        for (let k = 1; k <= n; k++) { H.alive(run); const i = (from + dir * k + 40) % 40, [nx, ny] = ctr(i); if (Math.abs(nx - x) > 1) flip = nx < x; x = nx; y = ny; car.style.left = (x - W / 2) + 'px'; car.style.top = (y - Hh / 2) + 'px'; await wait(150); }
+        for (let k = 1; k <= n; k++) { H.alive(run); const i = (from + dir * k + NS) % NS, [nx, ny] = ctr(i); if (Math.abs(nx - x) > 1) flip = nx < x; x = nx; y = ny; car.style.left = (x - W / 2) + 'px'; car.style.top = (y - Hh / 2) + 'px'; await wait(150); }
         await wait(450); }
       finally { clearInterval(siren); car.remove(); p.riding = false; }
-      p.pos = 10; p.jail = 1; paint(); }
-    async function moveTo(p, dest, passGo) { while (p.pos !== dest) { p.pos = (p.pos + 1) % 40; if (p.pos === 0 && passGo !== false && dest !== 0) { p.cash += 200; say(TOK[p.i] + ' passed Payday +$200'); } paint(); follow(p); await wait(110); H.alive(run); } }
+      p.pos = JAIL; p.jail = 1; paint(); }
+    async function moveTo(p, dest, passGo) { while (p.pos !== dest) { p.pos = (p.pos + 1) % NS; if (p.pos === 0 && passGo !== false && dest !== 0) { p.cash += 200; say(TOK[p.i] + ' passed Payday +🪙200'); } paint(); follow(p); await wait(110); H.alive(run); } }
     function rentOf(i, dice) { const sq = HBOARD[i], o = own[i]; if (sq.k === 'p') { const l = lvl[i] || 0; return l ? sq.r[l] : sq.r[0] * (groupOwned(sq.g, o) ? 2 : 0) || sq.r[0]; }
       if (sq.k === 'bus') return 25 * Math.pow(2, count('bus', o) - 1); if (sq.k === 'ut') return dice * (count('ut', o) === 2 ? 10 : 4); return 0; }
     async function card(p, kind) { const D = decks[kind]; if (!D.length) decks[kind] = shuffle((kind === 'hustle' ? HUSTLE : NEWS).slice()); const c = decks[kind].pop(); flash((kind === 'hustle' ? '❓ ' : '📰 ') + c[0], 2600); say(TOK[p.i] + ' ' + c[0]); await wait(900);
@@ -461,31 +470,34 @@
       else if (c[1] === 'robbed') pay(p, Math.max(20, Math.floor(Math.max(0, p.cash) * c[2] / 100)), 'pot');
       else if (c[1] === 'perb') { let n = 0; HBOARD.forEach((sq, i) => { if (own[i] === p.i) n += lvl[i] || 0; }); p.cash += n * c[2]; }
       else if (c[1] === 'repair2') { let n = 0; HBOARD.forEach((sq, i) => { if (own[i] === p.i && lvl[i]) n += lvl[i] <= 3 ? 40 * lvl[i] : 115; }); if (n) pay(p, n, 'pot'); }
-      else if (c[1] === 'fwd') { await moveTo(p, (p.pos + c[2]) % 40); return land(p, 0); }
-      else if (c[1] === 'bus') { let d = p.pos; do d = (d + 1) % 40; while (HBOARD[d].k !== 'bus'); await moveTo(p, d); const o = own[d]; if (o != null && o !== p.i && !pl[o].out) { const r = rentOf(d, 0) * 2; pay(p, r, o); say(TOK[p.i] + ' paid ' + TOK[o] + ' double: $' + r); if (p.cash < 0) await settle(p, o); paint(); return; } return land(p, 0); }
-      else if (c[1] === 'free') p.free++; else if (c[1] === 'to') { await moveTo(p, c[2]); if (c[2] === 0) { p.cash += 200; } return land(p, 0); }
-      else if (c[1] === 'back') { p.pos = (p.pos + 40 - c[2]) % 40; paint(); return land(p, 0); }
+      else if (c[1] === 'fwd') { await moveTo(p, (p.pos + c[2]) % NS); return land(p, 0); }
+      else if (c[1] === 'bus') { let d = p.pos; do d = (d + 1) % NS; while (HBOARD[d].k !== 'bus'); await moveTo(p, d); const o = own[d]; if (o != null && o !== p.i && !pl[o].out) { const r = rentOf(d, 0) * 2; pay(p, r, o); say(TOK[p.i] + ' paid ' + TOK[o] + ' double: 🪙' + r); if (p.cash < 0) await settle(p, o); paint(); return; } return land(p, 0); }
+      else if (c[1] === 'free') p.free++; else if (c[1] === 'to') { const dst = typeof c[2] === 'string' ? Math.max(0, SQ(c[2])) : c[2]; await moveTo(p, dst); if (dst === 0) { p.cash += 200; } return land(p, 0); }
+      else if (c[1] === 'back') { p.pos = (p.pos + NS - c[2]) % NS; paint(); return land(p, 0); }
       else if (c[1] === 'each') pl.forEach(q => { if (q !== p && !q.out) { q.cash -= c[2]; p.cash += c[2]; } });
       else if (c[1] === 'eachpay') pl.forEach(q => { if (q !== p && !q.out) { p.cash -= c[2]; q.cash += c[2]; } });
       else if (c[1] === 'repair') { let n = 0; HBOARD.forEach((sq, i) => { if (own[i] === p.i && lvl[i]) n += lvl[i] <= 3 ? 25 * lvl[i] : 100; }); if (n) pay(p, n, 'pot'); }
       pl.forEach(q => { if (q.cash < 0) settle(q); }); }
     async function land(p, dice) { const i = p.pos, sq = HBOARD[i]; paint(); showSq(i);
-      if (sq.k === 'go' && hood) { p.cash += 200; say(TOK[p.i] + ' landed right on Payday: double! +$400'); }
-      if (sq.k === 'tax') { pay(p, sq.amt, 'pot'); say(TOK[p.i] + ' paid ' + sq.n + ' $' + sq.amt); A().sfx('no'); }
-      else if (sq.k === 'corner' && hood && pot) { p.cash += pot; say(TOK[p.i] + ' took The Corner pot: $' + pot + '!'); flash('🛑 ' + TNAME[p.i] + ' took the pot: $' + pot, 1800); pot = 0; A().sfx('win'); }
+      if (sq.k === 'go' && hood) { p.cash += 200; say(TOK[p.i] + ' landed right on Payday: double! +🪙400'); }
+      if (sq.k === 'tax') { pay(p, sq.amt, 'pot'); say(TOK[p.i] + ' paid ' + sq.n + ' 🪙' + sq.amt); A().sfx('no'); }
+      else if (sq.k === 'corner' && hood && pot) { p.cash += pot; say(TOK[p.i] + ' took The Corner pot: 🪙' + pot + '!'); flash('🛑 ' + TNAME[p.i] + ' took the pot: 🪙' + pot, 1800); pot = 0; A().sfx('win'); }
+      else if (sq.k === 'robbed') { const amt = Math.max(25, Math.floor(Math.max(0, p.cash) * 0.15)); pay(p, amt, 'pot'); say('🔫 ' + TNAME[p.i] + ' got robbed for 🪙' + amt); flash('🔫 ' + TNAME[p.i] + ' got ROBBED! Lost 15%: 🪙' + amt, 2000); A().sfx('no'); }
+      else if (sq.k === 'comeup') { const amt = 100 + rnd(5) * 50; p.cash += amt; say('🤑 ' + TNAME[p.i] + ' made a come up: +🪙' + amt); flash('🤑 ' + TNAME[p.i] + ' made a COME UP! +🪙' + amt, 2000); A().sfx('win'); }
+      else if (sq.k === 'party') { let got = 0; pl.forEach(q => { if (q !== p && !q.out) { q.cash -= 25; got += 25; } }); p.cash += got; say('🎉 ' + TNAME[p.i] + ' threw a block party: +🪙' + got); flash('🎉 Block party! Everybody pays ' + TNAME[p.i] + ' 🪙25', 1800); }
       else if (sq.k === 'gojail') { say('🚨 ' + TNAME[p.i] + ' got knocked. Off to County.'); flash('🚨 Got knocked! Off to County.', 1600); await copRide(p); }
       else if (sq.k === 'hustle' || sq.k === 'news') await card(p, sq.k);
       else if (sq.price) { const o = own[i];
         if (o == null) { let buy = false;
           if (p.ai) buy = p.cash - sq.price > (sq.g === 'db' || sq.g === 'gr' ? 50 : 120);
-          else if (p.cash >= sq.price) buy = (await ask([['buy', 'Buy ' + esc(sq.n) + ' $' + sq.price], ['pass', 'Pass', 1]])) === 'buy';
+          else if (p.cash >= sq.price) buy = (await ask([['buy', 'Buy ' + esc(sq.n) + ' 🪙' + sq.price], ['pass', 'Pass', 1]])) === 'buy';
           if (buy) { p.cash -= sq.price; own[i] = p.i; say(TOK[p.i] + ' bought ' + sq.n); A().sfx('chip'); } }
-        else if (o !== p.i && !pl[o].out) { const r = rentOf(i, dice); pay(p, r, o); say(TOK[p.i] + ' paid ' + TOK[o] + ' $' + r + ' on ' + sq.n); if (p.i === 0) A().sfx('no'); } }
+        else if (o !== p.i && !pl[o].out) { const r = rentOf(i, dice); pay(p, r, o); say(TOK[p.i] + ' paid ' + TOK[o] + ' 🪙' + r + ' on ' + sq.n); if (p.i === 0) A().sfx('no'); } }
       if (p.cash < 0) await settle(p, own[i]); paint(); }
     function buildable(p) { return HBOARD.map((sq, i) => i).filter(i => { const sq = HBOARD[i]; return sq.k === 'p' && own[i] === p.i && groupOwned(sq.g, p.i) && (lvl[i] || 0) < 5 && p.cash >= GRP[sq.g][1]; }); }
     async function aiBuild(p) { let b = buildable(p).filter(i => p.cash - GRP[HBOARD[i].g][1] > 250).sort((a, c) => (lvl[a] || 0) - (lvl[c] || 0)); let n = 0; while (b.length && n < 3) { const i = b[0]; p.cash -= GRP[HBOARD[i].g][1]; lvl[i] = (lvl[i] || 0) + 1; say(TOK[p.i] + ' put up ' + BLD_NAME(lvl[i]) + ' on ' + HBOARD[i].n); n++; b = buildable(p).filter(k => p.cash - GRP[HBOARD[k].g][1] > 250).sort((a, c) => (lvl[a] || 0) - (lvl[c] || 0)); } }
     if (root.__hpDemo) root.__hpDemo(own, lvl, pl, { copRide, paint });
-    paint(); follow(pl[0]); say('Everybody starts with $1,500. You’re ' + TOK[0] + '.'); showSq(0);
+    paint(); follow(pl[0]); say('Everybody starts with 🪙1,500. You’re ' + TOK[0] + '.'); showSq(0);
     while (!quit) {
       H.alive(run); const p = pl[turn]; if (p.out) { turn = (turn + 1) % 4; continue; }
       if (pl.filter(q => !q.out).length < 2) break; if (round > 80) { quit = 'end'; break; }
@@ -493,25 +505,25 @@
       while (again && !p.out && !quit) { again = false;
         if (p.jail) { let act = 'roll';
           if (p.ai) act = p.free ? 'card' : (p.cash > 300 || p.jail >= 3) ? 'bail' : 'roll';
-          else act = await ask([['roll', '🎲 Try for doubles'], ['bail', 'Pay $50 bail']].concat(p.free ? [['card', '🎟️ Use get-out card']] : []));
+          else act = await ask([['roll', '🎲 Try for doubles'], ['bail', 'Pay 🪙50 bail']].concat(p.free ? [['card', '🎟️ Use get-out card']] : []));
           if (act === 'quit') break;
           if (act === 'card') { p.free--; p.jail = 0; say(TOK[p.i] + ' used a get-out card'); }
-          else if (act === 'bail') { pay(p, 50, 'pot'); p.jail = 0; say(TOK[p.i] + ' paid $50 bail'); if (p.cash < 0) await settle(p); }
-          else { const [a, b] = await rollDice(); if (a === b) { p.jail = 0; say(TOK[p.i] + ' rolled doubles and walked out'); await moveTo(p, (p.pos + a + b) % 40); await land(p, a + b); continue; } p.jail++; say(TOK[p.i] + ' stays in County'); if (p.jail > 3) { pay(p, 50, 'pot'); p.jail = 0; } break; } }
+          else if (act === 'bail') { pay(p, 50, 'pot'); p.jail = 0; say(TOK[p.i] + ' paid 🪙50 bail'); if (p.cash < 0) await settle(p); }
+          else { const [a, b] = await rollDice(); if (a === b) { p.jail = 0; say(TOK[p.i] + ' rolled doubles and walked out'); await moveTo(p, (p.pos + a + b) % NS); await land(p, a + b); continue; } p.jail++; say(TOK[p.i] + ' stays in County'); if (p.jail > 3) { pay(p, 50, 'pot'); p.jail = 0; } break; } }
         if (!p.ai) { const r = await ask([['roll', '🎲 Roll']]); if (r === 'quit') break; } else await wait(450);
         const [a, b] = await rollDice(); if (a === b) { p.dbl++; if (p.dbl >= 3) { say('🚨 Three doubles: ' + TNAME[p.i] + ' got knocked'); await copRide(p); break; } again = true; }
-        await moveTo(p, (p.pos + a + b) % 40); await land(p, a + b);
+        await moveTo(p, (p.pos + a + b) % NS); await land(p, a + b);
         if (p.jail) again = false;
       }
       if (quit) break;
       if (!p.out) { if (p.ai) await aiBuild(p); else { while (true) { const B = buildable(p); const r = await ask((B.length ? [['build', '🏗️ Build']] : []).concat([['end', 'End turn ➡️', 1]])); if (r !== 'build') { if (r === 'quit') quit = quit || true; break; }
-            const k = await A().dialog('<h3>🏗️ Build where?</h3><p class="sub">1–3: boarded-up trap houses · 4: the dope boy’s house · 5: the supplier’s house</p>', B.map(i => [esc(HBOARD[i].n) + ' → ' + BLD_NAME((lvl[i] || 0) + 1) + ' ($' + GRP[HBOARD[i].g][1] + ')', 'btn']).concat([['Cancel', 'btn ghost']]));
+            const k = await A().dialog('<h3>🏗️ Build where?</h3><p class="sub">1–3: boarded-up trap houses · 4: the dope boy’s house · 5: the supplier’s house</p>', B.map(i => [esc(HBOARD[i].n) + ' → ' + BLD_NAME((lvl[i] || 0) + 1) + ' (🪙' + GRP[HBOARD[i].g][1] + ')', 'btn']).concat([['Cancel', 'btn ghost']]));
             if (k >= 0 && k < B.length) { const i = B[k]; p.cash -= GRP[HBOARD[i].g][1]; lvl[i] = (lvl[i] || 0) + 1; say('You put up ' + BLD_NAME(lvl[i]) + ' on ' + HBOARD[i].n); A().sfx('chip'); paint(); } } } }
       turn = (turn + 1) % 4; if (turn === 0) round++;
     }
     closePanel(); if (quit === true) return false;
     const alive = pl.filter(q => !q.out).sort((a, b) => worth(b) - worth(a)), win = alive[0] && alive[0].i === 0;
-    return H.endDialog(win ? '🏆 You run the block! Worth $' + worth(pl[0]).toLocaleString() : (alive[0] ? TNAME[alive[0].i] + ' runs the block.' : 'Game over.') + ' You ended with $' + Math.max(0, worth(pl[0])).toLocaleString() + '.', win ? 400 : 0, run, !win);
+    return H.endDialog(win ? '🏆 You run the block! Worth 🪙' + worth(pl[0]).toLocaleString() : (alive[0] ? TNAME[alive[0].i] + ' runs the block.' : 'Game over.') + ' You ended with 🪙' + Math.max(0, worth(pl[0])).toLocaleString() + '.', win ? 400 : 0, run, !win);
   }
 
 
@@ -625,7 +637,7 @@
   TG.GAMES.push(
     { id: 'chess', cat: 'board', name: 'Hood Chess', icon: '♟️', run: chess, rules: { hood: 'Hood pieces: crackheads are the pawns, trap houses are the rooks, pit bulls are the knights, dope boys are the bishops, the trap queen and the trap house owner are the queen and king (each one has its chess symbol on it). When a piece gets taken, the police come lock it up — or the CIA if it’s a big piece — and walk it to the county jail cell on the side, where it stays all game. A crackhead that makes it across gets clean and becomes a Trap Queen.', regular: 'Classic chess pieces and board. Taken pieces just go to the side.' }, how: 'Regular chess rules: move your pieces, take theirs, and checkmate their king. Castling, en passant and promotion all work. You’re the bottom side and you move first.' },
     { id: 'checkers', cat: 'board', name: 'Hood Checkers', icon: '⛀', run: checkers, rules: { hood: 'Cognac caps vs beer caps. Flying kings: once you get crowned, your king slides as far as it wants on its diagonal, all the way across the board, and can jump a piece from far away and land on any open square behind it. You don’t have to jump, but if you skip a jump, they huff you: the piece that should’ve jumped gets taken. You can stop a jump chain whenever you want.', regular: 'Regular checkers: if you can jump, you must, and you keep jumping while you can.' }, how: 'Move forward on the dark squares. Jump over their piece to take it. Reach the far side to get crowned: kings move both ways. Take all their pieces (or leave them no moves) to win.' },
-    { id: 'hoodopoly', cat: 'board', name: 'Run the Block', icon: '🏚️', run: hoodopoly, rules: { hood: 'Every tax, bail and fine goes in the pot on The Corner: land there and it’s yours. Land right on Payday and get $400 instead of $200.', regular: 'Taxes and fines go to the bank. The Corner is just a free spot. Payday is $200 every time you pass it.' }, how: 'Roll and go around the block. Buy the streets you land on and charge rent. Own a whole color and the rent doubles, then build: 1–3 boarded-up trap houses, then the dope boy’s house, then the supplier’s house. The Trap House and The Plug’s House are the top spots. Doubles roll again; three doubles and you get knocked. Last one with money (or the richest when you end it) runs the block.' },
+    { id: 'hoodopoly', cat: 'board', name: 'Run the Block', icon: '🏚️', run: hoodopoly, rules: { hood: 'Every tax, bail and fine goes in the pot on The Corner: land there and it’s yours. Land right on Payday and get 🪙400 instead of 🪙200.', regular: 'Taxes and fines go to the bank. The Corner is just a free spot. Payday is 🪙200 every time you pass it.' }, how: 'Roll and go around the block. Buy the streets you land on and charge rent. Own a whole color and the rent doubles, then build: 1–3 boarded-up trap houses, then the dope boy’s house, then the supplier’s house. The Trap House and The Plug’s House are the top spots. Doubles roll again; three doubles and you get knocked. Last one with money (or the richest when you end it) runs the block.' },
     { id: 'scrabble', cat: 'board', name: 'Hood Word Up', icon: '🔤', run: scrabble, rules: { hood: 'Every hood slang word counts, from all over: finna, bussin, deadass, jawn, hella, yerr, drip, opp… Slang words get +10 points.', regular: 'Dictionary words only.' }, how: 'Make words on the board with your 7 tiles, crossword style. The first word covers the star. Colored squares double or triple a letter or the whole word. Use all 7 tiles for +50. Most points when the tiles run out wins.' });
 
   root.BOARDGAMES = { panel, closePanel, flash, rulesPick, pieceSVG, chess, checkers, hoodopoly, scrabble, css, wait, esc, rnd, pick, shuffle, boardPx };

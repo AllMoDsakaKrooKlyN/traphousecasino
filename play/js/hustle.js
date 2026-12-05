@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   let A = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const $ = id => document.getElementById(id), now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a), money = n => '$' + Math.round(n).toLocaleString();
+  const $ = id => document.getElementById(id), now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a), money = n => '🪙' + Math.round(n).toLocaleString();
   const BG = root.BAGS, BL = root.BOOTLEG, AN = root.ANIME, WR = root.WARDROBE;
   // ---------- fabrics for the full sets (each set has its own) ----------
   const hx = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
