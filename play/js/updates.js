@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [168, 'Full screen videos', ['⛶ Full screen on every screen that plays a video (theaters, drive-ins, barbershop, VIP, your house TV), with ✕ to get back out.', '😁 Grillz and gold teeth show right: the lips part so they don’t go through.', '🏠 Nobody wanders into your spot anymore.', '🔧 Bug fixes and maintenance.']],
     [167, 'Out front', ['🚬 The OG out front is sitting in his chair right.', '🔧 Bug fixes and maintenance.']],
     [166, 'The Strip is a real town', ['🌴 The Strip is a whole downtown now: cross streets, traffic lights, people walking, cars cruising, police blocking off the ends.', '⏪ REV button to back up, and cars drive a little slower.', '👥 See everybody else driving the Strip.', '🎲 Dice really tumble now in every dice game.', '🏚️ Run the Block: smaller pieces, your spots stacked by color on the left (tap one to look at it), and the dice stay where you can see them.', '🔧 Bug fixes and maintenance.']],
     [165, 'The Strip is open', ['🌴 The Strip: drive down Velvet Blvd and pull up to 5 stores. Every one sells stuff you can’t get anywhere else. Try it on before you buy.', '🎨 Run the Block board looks: concrete, money green, neon, spray-paint wall and 24k gold.', '🐞 Report a bug from Settings.', '🧍 People out front of the Trap House fit the door now.', '🔧 Bug fixes and maintenance.']],

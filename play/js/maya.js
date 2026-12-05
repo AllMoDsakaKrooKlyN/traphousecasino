@@ -115,6 +115,8 @@
 
   // ---------- one player ----------
   // World is the scene builder (world.js) so the same materials, accessories and pose code are used.
+  // grillz, gold teeth and fangs show: the lips part enough to see them (full sets more than a top row)
+  const grillOpen = L => { try { const W = root.WARDROBE, AN = root.ANIME; let best = 0; for (const id of [L.face, L.face2]) { if (!id || id === 'none') continue; const f = AN.find(W.FACE, id), t = f && f[2] ? String(f[2]).slice(2) : ''; if (/full|pave|openface/.test(t)) best = Math.max(best, 0.75); else if (/grillz|tooth|fangs|bottomdia/.test(t)) best = Math.max(best, 0.75); } return best; } catch (e) { return 0; } };
   function build(world, look) {
     const A = root.ANIME, R = world.R, J = st.json, L = Object.assign({}, A.DEFAULT, look || {}), boy = L.g === 'boy';
     const soft = (c, o) => world.mat(c, Object.assign({ toon: 2, spec: 0.12, shin: 24, rim: 0.25 }, o || {}));
@@ -177,7 +179,7 @@
       if (g.mesh.indexOf('Hair') === 0 && !useModelHair) continue;
       if (g.mat.indexOf('HAIR_03') >= 0 && L.hair !== 'twin') continue; // the hair ties only go with twin tails
       if (boy && /FaceEyelash/.test(g.mat)) continue; // boys: no long lashes
-      const n = world.node(mesh(R, g, boy), matFor(g.mat)); n.skin = { bones: skinNode, rest: B.map(b => b.rest), morph: [boy ? 0.22 : 0, L.mouth === 2 ? 0.45 : L.mouth === 1 ? 0.2 : 0, 0] };
+      const n = world.node(mesh(R, g, boy), matFor(g.mat)); n.skin = { bones: skinNode, rest: B.map(b => b.rest), morph: [boy ? 0.22 : 0, grillOpen(L) || (L.mouth === 2 ? 0.45 : L.mouth === 1 ? 0.2 : 0), 0] };
       rootG.kids.push(n); if (g.mesh === 'Face') faceNodes.push(n);
     }
     P.setBlink = closed => { for (const n of faceNodes) n.skin.morph[0] = closed ? 1 : (boy ? 0.22 : 0); };

@@ -223,7 +223,7 @@
       else if (P.__stood) { P.parts.legs.forEach(L => { L[0].rot = [-1.45, 0, 0]; L[1].rot = [1.45, 0, 0]; }); P.pos = [0, 0, 0]; P.__stood = 0; } }
     if (W2.scene !== ctx.scene) { W2.list = []; W2.scene = ctx.scene; W2.next = 4 + Math.random() * 6; if (bubbleEl) bubbleEl.style.display = 'none'; }
     const hood = !!hoodOf(cur) && (ctx.mode === 'game' || ctx.mode === 'table');
-    const inside = hoodOf(cur) === 'house'; // inside a house: nobody walks through the walls
+    const inside = hoodOf(cur) === 'house' || /^hs_/.test(String(cur)); /* your spot is your spot: nobody walks in */
     if (hood && !inside) { W2.next -= dt; if (W2.next <= 0 && W2.list.length < 2) { if (isJail(cur)) spawn(ctx, { def: JAILERS[Math.floor(Math.random() * JAILERS.length)], z: hoodOf(cur) === 'cell' ? -8.6 : -7.4 }); else spawn(ctx); W2.next = 14 + Math.random() * 22; } }
     let shown = false;
     for (let i = W2.list.length - 1; i >= 0; i--) {
@@ -237,7 +237,7 @@
   // ---------- something different going on at each hood spot (never two on the same one) ----------
   // chase: the cops chase a crackhead down the street · bum: a bum in a cardboard box with a pickle jar · bushes: fiends getting high behind bushes, poking out
   const ACT = { scene: null, kind: '', car: null, runner: null, next: 6, peeks: [], bum: null, el: null, sayT: 0, force: null };
-  const actOf = id => { if (ACT.force) return ACT.force; if (!hoodOf(id) || isJail(id) || hoodOf(id) === 'house') return ''; let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['chase', 'bushes', 'beg', 'beg', 'bum', 'chase', 'bushes', 'beg'][h % 8]; };
+  const actOf = id => { if (ACT.force) return ACT.force; if (!hoodOf(id) || isJail(id) || hoodOf(id) === 'house' || /^hs_/.test(String(id))) return ''; /* nobody wanders into somebody's home */ let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['chase', 'bushes', 'beg', 'beg', 'bum', 'chase', 'bushes', 'beg'][h % 8]; };
   function actBubble(text, P, ctx) { if (!ACT.el) { ACT.el = document.createElement('div'); ACT.el.style.cssText = 'position:fixed;z-index:5;pointer-events:none;background:#fff;color:#111;font:700 13px system-ui;border-radius:12px;padding:5px 10px;box-shadow:0 3px 10px rgba(0,0,0,.4);transform:translate(-50%,-100%);white-space:nowrap'; document.body.appendChild(ACT.el); }
     if (!text) { ACT.el.style.display = 'none'; return; } const h = P && P.parts && P.parts.head && P.parts.head.world; if (!h) return; const q = ctx.R.project([h[12], h[13] + 0.35, h[14]]);
     ACT.el.textContent = text; ACT.el.style.display = 'block'; ACT.el.style.left = Math.max(90, Math.min(innerWidth - 90, q[0])) + 'px'; ACT.el.style.top = Math.max(70, Math.min(innerHeight - 40, q[1])) + 'px'; }

@@ -100,7 +100,7 @@
   function homeFocus() { return isDrive() ? [0, 2, 10] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
   function leave(quiet) {
     const was = T.on; T.on = false; clearInterval(T.ping); if (T.ws) { const w = T.ws; T.ws = null; try { w.close(); } catch (e) {} }
-    const ui = document.getElementById('thUI'); if (ui) ui.remove(); killScreen(); T.nodes = []; T.picks = []; try { const R = A.R(); if (R) { delete R.cam.far; delete R.cam.near; } } catch (e) {}
+    const ui = document.getElementById('thUI'); if (ui) ui.remove(); killScreen(); fullOff(); T.nodes = []; T.picks = []; try { const R = A.R(); if (R) { delete R.cam.far; delete R.cam.near; } } catch (e) {}
     if (was && !quiet) A.goHome();
   }
   // the owner changed what's on: everybody's screen follows
@@ -410,16 +410,20 @@
   // the movie: a YouTube player (on our website, so it plays inside the app) laid over the screen
   addEventListener('message', e => { const m = e.data || {}; if (!m.thYT || !T.frame || e.source !== T.frame.contentWindow) return; if (m.ready && T.sound) try { T.frame.contentWindow.postMessage({ cmd: 'unmute' }, '*'); } catch (x) {} });
   function killScreen() { if (T.frame) { T.frame.remove(); T.frame = null; } }
+  function fullOff() { T.full = false; const fx = document.getElementById('thFullX'); if (fx) fx.remove(); }
   function placeScreen(R) {
     const mv = T.lob.movie; if (!T.screen || !T.screen.world || !T.scr) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
     const S = T.scr, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => proj(R, [S.c[0] + a * S.w / 2, S.c[1] + b * S.h / 2, S.c[2] + 0.1]));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), tp = Math.min(...ys), b = Math.max(...ys), W = innerWidth, H = innerHeight;
     const show = mv && mv.yt && r - l > 60 && r > 0 && l < W && b > 0 && tp < H && pts.every(p => p[2] && isFinite(p[0]) && isFinite(p[1]));
-    if (!show) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
+    const full = T.full && mv && mv.yt; let fx = document.getElementById('thFullX'); if (fx) fx.style.display = full ? 'flex' : 'none';
+    if (!show && !full) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
     if (!T.frame || T.frame.dataset.key !== mv.yt + mv.at) {
       killScreen(); const f = document.createElement('iframe'); f.dataset.key = mv.yt + mv.at; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', '');
       f.src = SITE + 'yt.html?ui=0&v=' + encodeURIComponent(mv.yt) + '&s=' + Math.max(0, Math.floor((Date.now() - (mv.at || Date.now())) / 1000));
       f.style.cssText = 'position:fixed;z-index:15;border:0;background:#000;box-shadow:0 0 40px rgba(255,255,230,.25)'; document.body.appendChild(f); T.frame = f; }
+    if (full) { const f = T.frame; f.style.visibility = 'visible'; f.style.left = '0px'; f.style.top = '0px'; f.style.width = innerWidth + 'px'; f.style.height = innerHeight + 'px'; f.style.zIndex = '95'; return; } // full screen: the whole phone is the movie
+    T.frame.style.zIndex = '15';
     const f = T.frame; f.style.visibility = 'visible'; f.style.left = Math.round(l) + 'px'; f.style.top = Math.round(tp) + 'px'; f.style.width = Math.round(r - l) + 'px'; f.style.height = Math.round(b - tp) + 'px';
   }
 
@@ -429,7 +433,7 @@
     ui.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
     ui.innerHTML = '<div id="thTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' +
       '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;align-items:center"><button class="btn ghost" id="thLeave" style="padding:6px 12px">‹ Leave</button><span id="thInfo" style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px"></span></div>' +
-      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thSound" style="padding:6px 10px" title="Sound on/off">🔇</button><button class="btn ghost" id="thFit" style="padding:6px 10px" title="See the whole screen">📺</button><button class="btn ghost" id="thClean" style="padding:6px 10px" title="Hide everything and just watch">🙈</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div><button class="btn ghost" id="thShow" style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:6px 12px;pointer-events:auto;display:none;opacity:.75">👁 Show</button>' +
+      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thSound" style="padding:6px 10px" title="Sound on/off">🔇</button><button class="btn ghost" id="thFit" style="padding:6px 10px" title="See the whole screen">📺</button><button class="btn ghost" id="thFull" style="padding:6px 10px" title="Full screen">⛶</button><button class="btn ghost" id="thClean" style="padding:6px 10px" title="Hide everything and just watch">🙈</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div><button class="btn ghost" id="thShow" style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:6px 12px;pointer-events:auto;display:none;opacity:.75">👁 Show</button>' +
       '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">' + (isSpot() ? '💬 ' + esc(T.room[1].replace(/^\S+\s/, '')) : '🎬 Theater chat') + '</div>' +
       '<div id="thChat" style="background:rgba(0,0,0,.5);border-radius:0 12px 0 0;padding:6px 8px;max-height:26vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000;min-height:40px"></div>' +
       '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="' + (isSpot() ? 'Say something…' : 'Say something (no mics in here)…') + '" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
@@ -448,6 +452,8 @@
       ui.appendChild(bar); }
     const snd = document.getElementById('thSound'), paintSnd = () => { snd.textContent = T.sound ? '🔊' : '🔇'; snd.className = 'btn ' + (T.sound ? 'green' : 'ghost'); snd.style.display = T.scr ? '' : 'none'; }; paintSnd();
     snd.onclick = () => { T.sound = !T.sound; paintSnd(); try { if (T.frame) T.frame.contentWindow.postMessage({ cmd: T.sound ? 'unmute' : 'mute' }, '*'); } catch (e) {} if (T.sound && !T.frame) A.toast('🔊 Sound’s on for when something plays.'); };
+    { const old = document.getElementById('thFullX'); if (old) old.remove(); const fx = document.createElement('button'); fx.id = 'thFullX'; fx.className = 'btn'; fx.textContent = '✕ Exit full screen'; fx.style.cssText = 'position:fixed;z-index:96;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:auto;padding:8px 14px;display:none;pointer-events:auto;opacity:.92'; document.body.appendChild(fx);
+      fx.onclick = () => { T.full = false; fx.style.display = 'none'; }; document.getElementById('thFull').onclick = () => { if (!(T.lob.movie && T.lob.movie.yt)) { A.toast('Nothing’s playing yet. Full screen works once something’s on.'); return; } T.full = true; }; }
     document.getElementById('thFit').onclick = () => { T.fit = !T.fit; if (!T.fit) { T.focus = homeFocus(); } paintFit(); };
     const clean = on => { T.clean = on; if (on) T.fit = true; for (const el of ui.children) if (el.id !== 'thTouch' && el.id !== 'thShow') el.style.visibility = on ? 'hidden' : ''; document.getElementById('thShow').style.display = on ? '' : 'none'; paintFit(); };
     document.getElementById('thClean').onclick = () => clean(true); document.getElementById('thShow').onclick = () => clean(false); paintFit();
