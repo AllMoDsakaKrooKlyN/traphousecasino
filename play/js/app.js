@@ -405,6 +405,12 @@
   const GARAGE_TABS = window.CARS ? (CARS.CLASSES || []).map(([c, nm]) => ['c_car:' + c, nm + ' (' + CARS.G.c_car.list.filter(x => (x[3].cls || 'sedan') === c && !(window.BOOTLEG && BOOTLEG.is('c_car', x[0]))).length + ')'])
     .concat(CARS.ORDER.filter(k => k !== 'c_car' && !CARS.G[k].mod).map(k => [k, CARS.G[k].name + ' (' + CARS.G[k].list.filter(x => !(window.BOOTLEG && BOOTLEG.is(k, x[0]))).length + ')'])).concat([['mods', '🔧 Mods']]) : [];
   const gKey = t => t === 'mods' ? 'mods' : String(t).split(':')[0], gCls = t => String(t).split(':')[1] || '';
+  // the closet and the garage are split in sections so the tabs aren't one long jumble: pick a section, then its tabs
+  const ED_GROUPS = {
+    closet: [['👤 Basics', ['g', 'skin', 'hair', 'hairColor', 'eyes', 'eyeStyle', 'eyeSize', 'nose', 'lips', 'mouth', 'tats']], ['👕 Clothes', ['outfit', 'color', 'color2', 'hat']], ['💎 Jewelry & extras', ['necklace', 'earrings', 'earSide', 'wrist', 'pierce', 'face', 'glasses', 'eyeItem']]],
+    garage: [['🚗 Cars', t => t.indexOf('c_car:') === 0], ['🎨 Paint & look', ['c_paint', 'c_tint', 'c_decal', 'c_plate', 'c_lights', 'c_grill', 'c_mirror', 'c_spoiler']], ['🛞 Wheels & ride', ['c_rims', 'c_tires', 'c_ride', 'c_exhaust']], ['✨ Glow, sound & mods', ['c_glow', 'c_spk', 'c_amp', 'c_extra', 'mods']]] };
+  const inGroup = (G, t) => typeof G[1] === 'function' ? G[1](t) : G[1].includes(t);
+  let edGroup = { closet: 0, garage: 0 };
   // when you pick a car: a little card on the left with what that car does (just the trunk for now)
   function carCard(v) {
     let c = $('carCard'); const it = window.CARS && CARS.byId('c_car', v); if (!it) { if (c) c.remove(); return; }
@@ -421,8 +427,13 @@
     const tabs = kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : kind === 'pets' ? PET_TABS : [];
     if (!tabs.some(t => t[0] === edTab)) edTab = tabs.length ? tabs[0][0] : '';
     $('eTabs').style.display = tabs.length ? '' : 'none';
-    $('eTabs').innerHTML = tabs.map(t => '<button class="tab' + (t[0] === edTab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+    const GR = ED_GROUPS[kind]; let shown = tabs;
+    if (GR) { let gi = GR.findIndex(G => inGroup(G, edTab)); if (gi < 0) gi = edGroup[kind] || 0; edGroup[kind] = gi; shown = typeof GR[gi][1] === 'function' ? tabs.filter(t => GR[gi][1](t[0])) : GR[gi][1].map(k => tabs.find(t => t[0] === k)).filter(Boolean); const left = tabs.filter(t => !GR.some(G => inGroup(G, t[0]))); if (gi === GR.length - 1) shown = shown.concat(left); }
+    let eg = $('eGroups'); if (!eg) { eg = document.createElement('div'); eg.id = 'eGroups'; eg.className = 'edGroups'; $('eTabs').parentNode.insertBefore(eg, $('eTabs')); }
+    eg.style.display = GR ? '' : 'none'; eg.innerHTML = GR ? GR.map((G, i) => '<button class="edGrp' + (i === edGroup[kind] ? ' on' : '') + '" data-g="' + i + '">' + G[0] + '</button>').join('') : '';
+    $('eTabs').innerHTML = shown.map(t => '<button class="tab' + (t[0] === edTab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
     for (const b of $('eTabs').querySelectorAll('[data-t]')) b.onclick = () => { sfx('click'); edTab = b.dataset.t; openEditor(kind); };
+    for (const b of eg.querySelectorAll('[data-g]')) b.onclick = () => { sfx('click'); const gi = +b.dataset.g; edGroup[kind] = gi; const first = tabs.find(t => inGroup(GR[gi], t[0])); if (first) edTab = first[0]; openEditor(kind); };
     paintGrid();
   }
   function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && BOOTLEG.isSecret && !isOwner()) { const ms = /data-v="([^"]*)"/.exec(data || ''); if (ms && BOOTLEG.isSecret(gridCat, ms[1].replace(/&amp;/g, '&'))) return ''; } if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
