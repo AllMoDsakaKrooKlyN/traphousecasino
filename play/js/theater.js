@@ -310,6 +310,7 @@
   function proj(R, v) { const q = R.project(v), c = R.cam, f = [c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]], d = [v[0] - c.pos[0], v[1] - c.pos[1], v[2] - c.pos[2]];
     return [q[0], T.flipY ? innerHeight - q[1] : q[1], f[0] * d[0] + f[1] * d[1] + f[2] * d[2] > 0.5]; }
   // the movie: a YouTube player (on our website, so it plays inside the app) laid over the screen
+  addEventListener('message', e => { const m = e.data || {}; if (!m.thYT || !T.frame || e.source !== T.frame.contentWindow) return; if (m.ready && T.sound) try { T.frame.contentWindow.postMessage({ cmd: 'unmute' }, '*'); } catch (x) {} });
   function killScreen() { if (T.frame) { T.frame.remove(); T.frame = null; } }
   function placeScreen(R) {
     const mv = T.lob.movie; if (!T.screen || !T.screen.world || !T.scr) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
@@ -319,7 +320,7 @@
     if (!show) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
     if (!T.frame || T.frame.dataset.key !== mv.yt + mv.at) {
       killScreen(); const f = document.createElement('iframe'); f.dataset.key = mv.yt + mv.at; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', '');
-      f.src = SITE + 'yt.html?v=' + encodeURIComponent(mv.yt) + '&s=' + Math.max(0, Math.floor((Date.now() - (mv.at || Date.now())) / 1000));
+      f.src = SITE + 'yt.html?ui=0&v=' + encodeURIComponent(mv.yt) + '&s=' + Math.max(0, Math.floor((Date.now() - (mv.at || Date.now())) / 1000));
       f.style.cssText = 'position:fixed;z-index:15;border:0;background:#000;box-shadow:0 0 40px rgba(255,255,230,.25)'; document.body.appendChild(f); T.frame = f; }
     const f = T.frame; f.style.visibility = 'visible'; f.style.left = Math.round(l) + 'px'; f.style.top = Math.round(tp) + 'px'; f.style.width = Math.round(r - l) + 'px'; f.style.height = Math.round(b - tp) + 'px';
   }
@@ -330,7 +331,7 @@
     ui.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
     ui.innerHTML = '<div id="thTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' +
       '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;align-items:center"><button class="btn ghost" id="thLeave" style="padding:6px 12px">‹ Leave</button><span id="thInfo" style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px"></span></div>' +
-      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thFit" style="padding:6px 10px" title="See the whole screen">📺</button><button class="btn ghost" id="thClean" style="padding:6px 10px" title="Hide everything and just watch">🙈</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div><button class="btn ghost" id="thShow" style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:6px 12px;pointer-events:auto;display:none;opacity:.75">👁 Show</button>' +
+      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thSound" style="padding:6px 10px" title="Sound on/off">🔇</button><button class="btn ghost" id="thFit" style="padding:6px 10px" title="See the whole screen">📺</button><button class="btn ghost" id="thClean" style="padding:6px 10px" title="Hide everything and just watch">🙈</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div><button class="btn ghost" id="thShow" style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:6px 12px;pointer-events:auto;display:none;opacity:.75">👁 Show</button>' +
       '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">' + (isSpot() ? '💬 ' + esc(T.room[1].replace(/^\S+\s/, '')) : '🎬 Theater chat') + '</div>' +
       '<div id="thChat" style="background:rgba(0,0,0,.5);border-radius:0 12px 0 0;padding:6px 8px;max-height:26vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000;min-height:40px"></div>' +
       '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="' + (isSpot() ? 'Say something…' : 'Say something (no mics in here)…') + '" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
@@ -343,6 +344,8 @@
       go('🍹 Bar', () => { look(T.bar, 7); drinks(); }); go('💃 Stage', () => look(T.stage, 8)); go('🛋️ Lounge', () => look(T.room[0] === 'cv1' ? [3, 1.5, -1] : [9, 1.5, 3], 9)); go('🏠 Whole club', () => { T.focus = homeFocus(); T.dist = 15; T.yaw = 0; T.pitch = 0.38; });
       if (T.room[0] === 'cb1') go('💎 VIP upstairs', () => enter('cv1')); if (T.room[0] === 'cv1') go('⬇️ Downstairs', () => enter('cb1'));
       ui.appendChild(bar); }
+    const snd = document.getElementById('thSound'), paintSnd = () => { snd.textContent = T.sound ? '🔊' : '🔇'; snd.className = 'btn ' + (T.sound ? 'green' : 'ghost'); snd.style.display = T.scr ? '' : 'none'; }; paintSnd();
+    snd.onclick = () => { T.sound = !T.sound; paintSnd(); try { if (T.frame) T.frame.contentWindow.postMessage({ cmd: T.sound ? 'unmute' : 'mute' }, '*'); } catch (e) {} if (T.sound && !T.frame) A.toast('🔊 Sound’s on for when something plays.'); };
     document.getElementById('thFit').onclick = () => { T.fit = !T.fit; if (!T.fit) { T.focus = homeFocus(); } paintFit(); };
     const clean = on => { T.clean = on; if (on) T.fit = true; for (const el of ui.children) if (el.id !== 'thTouch' && el.id !== 'thShow') el.style.visibility = on ? 'hidden' : ''; document.getElementById('thShow').style.display = on ? '' : 'none'; paintFit(); };
     document.getElementById('thClean').onclick = () => clean(true); document.getElementById('thShow').onclick = () => clean(false); paintFit();
