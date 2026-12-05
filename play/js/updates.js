@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [128, 'Houses', ['🏠 New: Houses (Your stuff ▶ House). 126 spots in seven rungs: Crackhead, Corner boy, Dope boy, Supplier, The plug, Kingpin and International lord. Your main menu sits right in whatever you pick.', '👥 Every house shows how many people it fits. Bigger house, bigger hangout at your place (coming next).', '💼 The top rungs only take Suspicious Bags.']],
     [127, 'Easier closet & garage', ['👕 The closet is split into Basics, Clothes, and Jewelry & extras. 🚗 The garage is split into Cars, Paint & look, Wheels & ride, and Glow, sound & mods. Pick a section up top, then the tab you want.']],
     [126, 'Three-sided main menu', ['◀ ▶ The main menu has three sides now. The middle is just playing. Tap the yellow arrows (or swipe) to turn: Hang out on the left (Movies, the hangout, more spots coming), Your stuff on the right (closet, garage, pets, table, decks, profile).']],
     [125, 'Profiles', ['👤 New Profile button: your avatar, your car and your pet together, your lifetime money won and lost, and your record in every game. Swipe left and right through the games.', '🃏 Tap somebody’s name at the table to see their record in the game you’re playing, add them, or open their profile.', '🔒 Don’t want people seeing your numbers? Flip it private on your profile. They still see your look, your car and your pet.', '🔧 Bug fixes and maintenance.']],
