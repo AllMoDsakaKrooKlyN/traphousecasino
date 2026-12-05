@@ -182,7 +182,7 @@
       const skinRGB = hex(skinH), skinM = toon(skinH, { spec: 0.12, sheen: 1, outline: 0.005 }), hairM = toon(hairH, { spec: 1.2, outline: 0.009 }), hairM2 = toon(A.shade(hairH, 0.82), { spec: 0.8, outline: 0.008 });
       const out1 = L.outfit === 'suit' ? '#20232d' : L.outfit === 'leather' ? '#17171b' : c1H;
       const clothM = toon([1, 1, 1], { tex: this.outfitTex(L, out1, c2H), spec: L.outfit === 'leather' ? 0.9 : 0.1 }), sleeveM = toon(out1, { spec: L.outfit === 'leather' ? 0.9 : 0.1 });
-      const P = this.group(); P.parts = {}; P.anime3d = true; P.scl = [1.22, 1.22, 1.22];
+      const P = this.group(); P.parts = {}; P.anime3d = true; P.scl = [1.22, 1.22, 1.22]; P.standY = -0.4; /* the old fallback model already stands on its own feet */
       const body = this.group([0, 0, 0]); P.kids.push(body); P.parts.body = body;
       const w = girl ? 0.88 : 1;
       // torso, neck and head: sculpted, with soft lifelike anime shading (HUMAN in human.js)

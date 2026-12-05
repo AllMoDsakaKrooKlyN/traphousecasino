@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [163, 'People on the ground', ['🧍 Everyone stands on the ground now, on Battery saver too.', '🔧 Bug fixes and maintenance.']],
     [162, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [161, 'Showroom car', ['🚗 On your profile your car is full size, sitting on a lit, spinning showroom platform.', '🔧 Bug fixes and maintenance.']],
     [160, 'The real cast', ['🌟 The Cast and the posters on the walls now show the real people from the game, not drawings.', '⛓️ Nobody sits in County long: after a few minutes somebody bonds you out.', '🔧 Bug fixes and maintenance.']],
