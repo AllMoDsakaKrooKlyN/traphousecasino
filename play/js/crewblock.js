@@ -3,12 +3,12 @@
    with the crew tag. The crew tag wall stands at the top of the block. Drive your own car up and down, tap a name to pull up to
    their house, then look at their profile. The block gets nicer as the crew levels up. */
 (function (root) {
-  let A = null; const B = { on: false, x: 0, v: 0, target: null, crew: null, houses: [], car: null, poll: 0 };
+  let A = null; const B = { on: false, x: 0, z: -2.4, h: 0, v: 0, steer: 0, gas: 0, crew: null, houses: [], car: null, poll: 0 };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const RUNGS = { crack: [0, '#6b6358', 7, 4.2], corner: [1, '#7a6a55', 7.5, 4.4], dope: [2, '#8a5a3a', 8, 4.8], supplier: [3, '#5a6a7a', 8.5, 5.2], plug: [4, '#e5e7eb', 9.5, 5.8], king: [5, '#f3e3c3', 10.5, 6.4], lord: [6, '#fafafa', 11.5, 7] };
   const SP = 13; // space between houses
 
-  async function open() { const c = root.CREW && (await root.CREW.mine()); if (!c) { A.toast('Join or start a crew first.'); return; } B.crew = c; B.x = -SP; B.v = 0; B.target = null; B.on = true; if (root.CREW) root.CREW.close(); A.enter(); ui();
+  async function open() { const c = root.CREW && (await root.CREW.mine()); if (!c) { A.toast('Join or start a crew first.'); return; } B.crew = c; B.x = -SP; B.z = -2.4; B.h = 0; B.v = 0; B.steer = 0; B.gas = 0; B.on = true; if (root.CREW) root.CREW.close(); A.enter(); ui();
     clearInterval(B.poll); B.poll = setInterval(async () => { if (!B.on) return clearInterval(B.poll); const c2 = await root.CREW.mine(); if (c2) { const was = JSON.stringify(B.crew.mem.map(m => [m.pid, m.on])), now = JSON.stringify(c2.mem.map(m => [m.pid, m.on])); B.crew = c2; if (was !== now) A.rebuild(); paintList(); } }, 30000); }
   function close() { B.on = false; clearInterval(B.poll); const u = document.getElementById('blkUI'); if (u) u.remove(); }
 
@@ -52,29 +52,37 @@
       if (lvl >= 6 && i % 2 === 0) { k(toon('#7a5a3a'), [-w2 / 2 - 1.4, 2.5, 4.5], [0.4, 5, 0.4]); g.kids.push(W3.node(m('sph', G.sphere(10)), toon('#2f6b2a'), [-w2 / 2 - 1.4, 5.4, 4.5], [0, 0, 0], [1.8, 0.6, 1.8])); } // palm-ish trees
       scene.kids.push(g); B.houses.push({ mb, x: s.x, z: s.z }); });
     // your car
-    try { const cfg = root.CARS.cfgOf(A.state().car), car = root.CARS.build(W3, cfg), cg = W3.group([B.x, 0, -2.4], [0, 0, 0]); cg.kids.push(car); scene.kids.push(cg); B.car = { g: cg, car }; } catch (e) { B.car = null; }
+    try { const cfg = root.CARS.cfgOf(A.state().car), car = root.CARS.build(W3, cfg), cg = W3.group([B.x, 0, B.z], [0, -B.h, 0]); cg.kids.push(car); scene.kids.push(cg); B.car = { g: cg, car }; } catch (e) { B.car = null; }
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
   }
-  function frame(dt) { if (!B.on) return;
-    if (B.target !== null) { const d = B.target - B.x; B.v = Math.max(-14, Math.min(14, d * 2)); if (Math.abs(d) < 0.15) { B.v = 0; B.x = B.target; B.target = null; arrived(); } }
-    else B.v = B.hold ? B.hold * 12 : B.v * 0.85;
-    B.x = Math.max(B.min, Math.min(B.max, B.x + B.v * dt));
-    if (B.car) { B.car.g.pos[0] = B.x; B.car.g.rot = [0, B.v < -0.2 ? Math.PI : B.v > 0.2 ? 0 : B.car.g.rot[1], 0]; try { root.CARS.tick(B.car.car, performance.now() / 1000, dt); } catch (e) {} }
-    const R = A.R(); if (R) R.cam.far = 260;
-    A.camTo([B.x - 4, 17, 12], [B.x + 1, 0, -1.5], 54); } // up above the street so you see both sides
+  // driving: steer with your left thumb, hold your right thumb down for gas; let go and the car rolls to a stop
+  function frame(dt) { if (!B.on) return; const K = B.keys || {}, steer = clamp1(B.steer + (K.l ? -1 : 0) + (K.r ? 1 : 0)), gas = B.gas || K.u ? 1 : 0, back = K.d ? 1 : 0;
+    if (gas) B.v = Math.min(18, B.v + 16 * dt); else if (back) B.v = Math.max(-6, B.v - 14 * dt); else { const s2 = Math.sign(B.v), m2 = Math.max(0, Math.abs(B.v) - 9 * dt); B.v = s2 * m2; }
+    B.h += steer * dt * 1.9 * Math.max(-1, Math.min(1, B.v / 8));
+    B.x += Math.cos(B.h) * B.v * dt; B.z += Math.sin(B.h) * B.v * dt;
+    if (B.x < B.min || B.x > B.max) { B.x = Math.max(B.min, Math.min(B.max, B.x)); B.v *= 0.3; } if (Math.abs(B.z) > 7.4) { B.z = Math.sign(B.z) * 7.4; B.v *= 0.5; }
+    if (B.car) { B.car.g.pos[0] = B.x; B.car.g.pos[2] = B.z; B.car.g.rot = [0, -B.h, 0]; try { root.CARS.tick(B.car.car, performance.now() / 1000, dt); } catch (e) {} }
+    const near = B.houses.reduce((a, q) => { const d = Math.hypot(q.x - B.x, (q.z > 0 ? 6 : -6) - B.z); return !a || d < a.d ? { q, d } : a; }, null); const at = near && near.d < 6 && Math.abs(B.v) < 3 ? near.q : null; if (at !== B.at) { B.at = at; paintAt(); paintList(); }
+    const R = A.R(); if (R) R.cam.far = 260; const cx = Math.cos(B.h), cz = Math.sin(B.h);
+    A.camTo([B.x - cx * 13, 8.5, B.z - cz * 13 + 2], [B.x + cx * 6, 1.2, B.z + cz * 6], 56); }
+  const clamp1 = v => Math.max(-1, Math.min(1, v));
   function arrived() { const h = B.houses.find(q => Math.abs(q.x - B.x) < 1 && q.z !== undefined && q === B.at); paintList(); }
   function ui() { let u = document.getElementById('blkUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'blkUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui;color:#fff'; const c = B.crew;
     u.innerHTML = '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:auto"><button class="btn ghost" id="blkBack" style="padding:6px 12px;width:auto">‹ Back</button><span style="background:rgba(0,0,0,.6);border-radius:12px;padding:5px 10px;font:800 13px system-ui">' + esc(c.em) + ' ' + esc(c.turf || c.name) + ' · Lv ' + c.lvl + ' · 💡 = online</span></div>' +
       '<div id="blkList" style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));width:min(230px,38vw);max-height:calc(100vh - 110px);overflow:auto;pointer-events:auto;background:rgba(10,6,16,.82);border-radius:14px;padding:6px"></div>' +
-      '<div style="position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto"><button class="btn purple" id="blkL" style="width:64px;height:56px;font-size:26px;padding:0">◀</button><button class="btn purple" id="blkR" style="width:64px;height:56px;font-size:26px;padding:0">▶</button></div>' +
+      '<div id="blkSteer" style="position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:180px;height:110px;border-radius:55px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center"><div id="blkKnob" style="width:70px;height:70px;border-radius:50%;background:rgba(255,204,51,.85);display:flex;align-items:center;justify-content:center;font:900 22px system-ui;color:#111">⟲</div></div>' +
+      '<div id="blkGas" style="position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;background:rgba(34,197,94,.75);border:3px solid #fff;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;font:900 18px system-ui;color:#fff;text-shadow:0 1px 2px #000">GAS</div>' +
       '<div id="blkAt" style="position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));pointer-events:auto"></div>';
     document.body.appendChild(u); document.getElementById('blkBack').onclick = () => { close(); A.back(); };
-    for (const [id, d] of [['blkL', -1], ['blkR', 1]]) { const b = document.getElementById(id); b.onpointerdown = e => { e.preventDefault(); B.target = null; B.hold = d; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (B.hold === d) B.hold = 0; }; }
+    { const st = document.getElementById('blkSteer'), kn = document.getElementById('blkKnob'); let sx = null; const mv = e => { if (sx === null) return; const d = Math.max(-60, Math.min(60, e.clientX - sx)); B.steer = d / 60; kn.style.transform = 'translateX(' + d + 'px) rotate(' + d * 1.5 + 'deg)'; };
+      st.onpointerdown = e => { e.preventDefault(); st.setPointerCapture(e.pointerId); sx = e.clientX; }; st.onpointermove = mv; st.onpointerup = st.onpointercancel = () => { sx = null; B.steer = 0; kn.style.transform = ''; };
+      const gs = document.getElementById('blkGas'); gs.onpointerdown = e => { e.preventDefault(); gs.setPointerCapture(e.pointerId); B.gas = 1; gs.style.background = 'rgba(34,197,94,1)'; }; gs.onpointerup = gs.onpointercancel = () => { B.gas = 0; gs.style.background = 'rgba(34,197,94,.75)'; }; }
+    B.keys = {}; const KM = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }; if (!B.kb) { B.kb = 1; addEventListener('keydown', e => { const k = KM[e.key.toLowerCase()]; if (k && B.on) { B.keys[k] = 1; e.preventDefault(); } }); addEventListener('keyup', e => { const k = KM[e.key.toLowerCase()]; if (k) B.keys[k] = 0; }); }
     paintList(); }
   function paintList() { const el = document.getElementById('blkList'); if (!el || !B.crew) return; const L = order(B.crew);
     el.innerHTML = '<div style="font:800 12px system-ui;color:#ffcc33;padding:2px 4px 6px">🏘️ Pull up to a house</div>' + L.map(mb => '<button data-go="' + esc(mb.pid) + '" style="display:flex;width:100%;gap:6px;align-items:center;background:' + (B.at && B.at.mb.pid === mb.pid ? 'rgba(255,204,51,.25)' : 'rgba(255,255,255,.06)') + ';border:0;border-radius:10px;color:#fff;padding:6px 8px;margin-bottom:4px;font:700 13px system-ui;text-align:left">' + (mb.on ? '💡' : '⚫') + ' ' + (mb.lead ? '👑 ' : '') + esc(mb.name) + '</button>').join('');
-    for (const b of el.querySelectorAll('[data-go]')) b.onclick = () => { const h = B.houses.find(q => q.mb.pid === b.dataset.go); if (!h) return; B.at = h; B.target = Math.max(B.min, Math.min(B.max, h.x)); B.hold = 0; paintAt(); paintList(); };
+    for (const b of el.querySelectorAll('[data-go]')) b.onclick = () => { const h = B.houses.find(q => q.mb.pid === b.dataset.go); if (!h) return; B.x = Math.max(B.min, Math.min(B.max, h.x - 4)); B.z = h.z > 0 ? 3.2 : -3.2; B.h = 0; B.v = 0; B.at = h; paintAt(); paintList(); };
     paintAt(); }
   function paintAt() { const el = document.getElementById('blkAt'); if (!el) return; const h = B.at; if (!h) { el.innerHTML = ''; return; }
     el.innerHTML = '<div style="display:flex;gap:6px;align-items:center;background:rgba(10,6,16,.86);border-radius:14px;padding:6px 10px"><b style="font-size:14px">' + (h.mb.on ? '💡' : '⚫') + ' ' + esc(h.mb.name) + '’s house</b>' + (h.mb.pid !== A.pid() ? '<button class="btn green" id="blkVisit" style="padding:5px 10px;font-size:13px;width:auto">👤 Their profile</button>' : '<span style="font-size:12px;opacity:.8">(that’s you)</span>') + '</div>';
