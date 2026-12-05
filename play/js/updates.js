@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [132, 'Grown folks only', ['🔞 New opening screen. Free speech lives here: don’t like what somebody’s saying, mute ’em or log off. Game coins are just for fun, no real money gets won.']],
     [131, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [130, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [129, 'Barbershop, laundromat & the cookout', ['💈 New hangout spots on the ◀ Hang out side: Uncle Rell’s Cuts (the barbershop, with the TV on the wall), Suds City 24-Hour Laundromat, and the Pine Street Court Cookout. Up to 100 people each, text chat, tap anybody to add them.', '🔧 Bug fixes and maintenance.']],
