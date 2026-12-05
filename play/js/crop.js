@@ -35,5 +35,19 @@
         let q = 0.8, d = out.toDataURL('image/jpeg', q); while (d.length > limit && q > 0.3) { q -= 0.1; d = out.toDataURL('image/jpeg', q); } end(d); };
     });
   }
-  root.CROP = { open };
+  // automatic: fit the picture to the banner's shape by itself, keeping the busiest part (faces, logos, words) instead of empty edges
+  async function auto(src, ratio, outW, limit) {
+    const im = await load(src); ratio = ratio || 5; outW = outW || 1000; limit = limit || 60000;
+    let sw = im.width, sh = sw / ratio; if (sh > im.height) { sh = im.height; sw = sh * ratio; }
+    const n = 64, sm = document.createElement('canvas'), k = n / Math.max(im.width, im.height); sm.width = Math.max(2, Math.round(im.width * k)); sm.height = Math.max(2, Math.round(im.height * k));
+    const g = sm.getContext('2d'); g.drawImage(im, 0, 0, sm.width, sm.height); const D = g.getImageData(0, 0, sm.width, sm.height).data, L = (x, y) => { const i = (y * sm.width + x) * 4; return D[i] * 0.3 + D[i + 1] * 0.59 + D[i + 2] * 0.11; };
+    const vert = sh < im.height - 1, len = vert ? sm.height : sm.width, E = new Float32Array(len); // detail in each row (or column)
+    for (let y = 1; y < sm.height - 1; y++) for (let x = 1; x < sm.width - 1; x++) { const e = Math.abs(L(x + 1, y) - L(x - 1, y)) + Math.abs(L(x, y + 1) - L(x, y - 1)); E[vert ? y : x] += e; }
+    const win = Math.max(1, Math.round((vert ? sh : sw) * k)); let best = 0, bi = Math.round((len - win) / 2);
+    for (let i = 0; i + win <= len; i++) { let t = 0; for (let j = i; j < i + win; j++) t += E[j]; const mid = i + win / 2, bias = 1 - 0.25 * Math.abs(mid - len / 2) / (len / 2); t *= bias; if (t > best) { best = t; bi = i; } }
+    const sx = vert ? 0 : Math.min(im.width - sw, bi / k), sy = vert ? Math.min(im.height - sh, bi / k) : 0;
+    const out = document.createElement('canvas'); out.width = outW; out.height = Math.round(outW / ratio); out.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    if (typeof src !== 'string') try { URL.revokeObjectURL(im.src); } catch (e) {}
+    let q = 0.8, d = out.toDataURL('image/jpeg', q); while (d.length > limit && q > 0.3) { q -= 0.1; d = out.toDataURL('image/jpeg', q); } return d; }
+  root.CROP = { open, auto };
 })(window);

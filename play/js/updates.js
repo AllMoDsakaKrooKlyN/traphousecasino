@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [182, 'Banners fit themselves', ['🏳️ Any picture you put on a banner now gets fit to the banner by itself. It keeps the busiest part of your picture (faces, logos, words) instead of empty edges. Want a different part? Tap ✂️ Crop.', '🔧 Bug fixes and maintenance.']],
     [181, 'Crop your banner', ['✂️ Putting up a banner picture now lets you pick the part that fills the banner: drag it and zoom it inside the frame. Crew banners keep the whole picture framed on the right.', '✂️ Already have a picture up? Tap ✂️ Crop (crew: 👥 Crew → ⚙️ Leader; profile: 🏳️ Banner → ✂️ Crop my picture).', '🔧 Bug fixes and maintenance.']],
     [180, 'Banner pictures, both ways', ['🏳️ Your banner picture now fills the whole banner, and a framed copy of the full picture sits on the right so you can see all of it.', '🔧 Bug fixes and maintenance.']],
     [179, 'Your whole picture on banners', ['🏳️ Banner pictures now show the whole picture, not just the middle. That goes for crew banners, your profile banner, the main screen windows and the banners hanging in the cities. Put your picture up again to get the full version.', '🔧 Bug fixes and maintenance.']],
