@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3'], TH_CAP = { pl1: 40, cv1: 30 };
 
 export default {
@@ -115,6 +115,13 @@ export class Hub {
     if (this.hits > (+this.env.DAILY_LIMIT || 90000) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (op.startsWith('crew')) return this.crew(op, p, now, pid, clean);
+    // profile picture, banner and bio: anybody can look, only the account that first set them can change them
+    if (op === 'pfGet') { const ids = String(p.pids || p.pid || '').split(',').map(pid).filter(Boolean).slice(0, 30), out = {}; for (const k of ids) { const r = await this.state.storage.get('pf_' + k); if (r) out[k] = { pic: r.pic || '', ban: r.ban || '', bio: r.bio || '', at: r.at }; } return json({ ok: true, pf: out }); }
+    if (op === 'pfPut') { const tok = String(p.tok || ''), me = pid(p.pid); if (!/^[a-f0-9]{32}$/.test(tok) || !me) return json({ ok: false, error: 'Sign in first.' }); const kh = await sha('pf:' + tok), r = (await this.state.storage.get('pf_' + me)) || { kh };
+      if (r.kh !== kh) return json({ ok: false, error: 'That profile belongs to another account.' }); const img = (v, max) => typeof v === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= max ? v : null;
+      if (p.pic !== undefined) { if (p.pic === '') r.pic = ''; else { const v = img(p.pic, 60000); if (!v) return json({ ok: false, error: 'That picture is too big.' }); r.pic = v; } }
+      if (p.ban !== undefined) { if (p.ban === '' || /^preset:[a-z]{2,12}$/.test(p.ban)) r.ban = p.ban; else { const v = img(p.ban, 90000); if (!v) return json({ ok: false, error: 'That banner is too big.' }); r.ban = v; } }
+      if (p.bio !== undefined) r.bio = clean(p.bio, 90); r.at = now; await this.state.storage.put('pf_' + me, r); return json({ ok: true, pf: { pic: r.pic || '', ban: r.ban || '', bio: r.bio || '', at: now } }); }
     if (op === 'wchat') { if (!this.wc) this.wc = (await this.state.storage.get('wc')) || []; const since = +p.since || 0;
       if (p.text) { const me = pid(p.pid), text = clean(p.text, 200); if (!me || !text) return json({ ok: false, error: 'Bad message.' }); this.wcLast = this.wcLast || new Map(); if (now - (this.wcLast.get(me) || 0) < 1500) return json({ ok: false, error: 'Slow down.' }); this.wcLast.set(me, now);
         let tag = ''; if (/^[a-f0-9]{32}$/.test(String(p.tok || ''))) { const cid = await this.state.storage.get('ck_' + await sha('crew:' + p.tok)); const c = cid && await this.state.storage.get('crew_' + cid); if (c) tag = c.tag; } // their crew tag, looked up here so nobody can fake one
