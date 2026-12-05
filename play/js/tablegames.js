@@ -471,10 +471,23 @@
   }
   const dieImg = (n, col, h) => '<img class="tgCard" src="' + dieURL(n, col) + '" style="height:' + (h || 54) + 'px;margin:2px">';
   const roll = () => 1 + Math.floor(Math.random() * 6);
-  async function shake(run, n, col) { for (let k = 0; k < 6; k++) { center('<div style="display:flex">' + Array.from({ length: n }, () => dieImg(roll(), col)).join('') + '</div>'); A.sfx('click'); await sleep(90, run); } }
+  // real dice: little 3D cubes that tumble across and land on the number (1 front, 6 back, 3 right, 4 left, 5 top, 2 bottom)
+  const D3 = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
+  function die3d(size, face) { const w = document.createElement('div'); w.style.cssText = 'width:' + size + 'px;height:' + size + 'px;perspective:' + size * 5 + 'px;display:inline-block';
+    const c = document.createElement('div'); c.style.cssText = 'position:relative;width:100%;height:100%;transform-style:preserve-3d'; w.appendChild(c); const h = size / 2;
+    const T = { 1: 'translateZ(' + h + 'px)', 6: 'rotateY(180deg) translateZ(' + h + 'px)', 3: 'rotateY(90deg) translateZ(' + h + 'px)', 4: 'rotateY(-90deg) translateZ(' + h + 'px)', 5: 'rotateX(90deg) translateZ(' + h + 'px)', 2: 'rotateX(-90deg) translateZ(' + h + 'px)' };
+    for (let v = 1; v <= 6; v++) { const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;backface-visibility:hidden;transform:' + T[v]; f.innerHTML = face(v); c.appendChild(f); }
+    w.roll = (v, ms) => { const [fx, fy] = D3[v], sx = (Math.random() < 0.5 ? -1 : 1), sy = (Math.random() < 0.5 ? -1 : 1), X = fx + sx * 360 * (2 + Math.floor(Math.random() * 2)), Y = fy + sy * 360 * (2 + Math.floor(Math.random() * 2)), Z = (Math.random() - 0.5) * 30;
+      const an = c.animate([{ transform: 'rotateX(' + X + 'deg) rotateY(' + Y + 'deg) rotateZ(' + Z + 'deg)' }, { transform: 'rotateX(' + (fx + sx * 40) + 'deg) rotateY(' + (fy - sy * 30) + 'deg) rotateZ(' + Z * 0.3 + 'deg)', offset: 0.82 }, { transform: 'rotateX(' + fx + 'deg) rotateY(' + fy + 'deg) rotateZ(0deg)' }], { duration: ms || 1100, easing: 'cubic-bezier(.33,.5,.45,1)', fill: 'forwards' });
+      return an.finished.catch(() => {}); };
+    w.show = v => { const [fx, fy] = D3[v]; c.getAnimations().forEach(a => a.cancel()); c.style.transform = 'rotateX(' + fx + 'deg) rotateY(' + fy + 'deg)'; }; return w; }
+  root.DICE3D = { make: die3d };
+  async function shake(run, d, col) { const vals = Array.isArray(d) ? d : Array.from({ length: d }, roll), n = vals.length; center('<div id="tgRoll" style="display:flex;gap:14px;align-items:center;justify-content:center;height:90px"></div>'); const box = document.getElementById('tgRoll'); if (!box) return;
+    const dice = vals.map((v, i) => { const el = die3d(58, f => '<img src="' + dieURL(f, col) + '" style="width:100%;height:100%;display:block;border-radius:12px">'); box.appendChild(el); el.animate([{ transform: 'translate(' + (-160 - i * 30) + 'px,-50px)' }, { transform: 'translate(' + (-50 - i * 10) + 'px,10px)', offset: 0.45 }, { transform: 'translate(-12px,-14px)', offset: 0.7 }, { transform: 'translate(0,0)' }], { duration: 1150, easing: 'cubic-bezier(.3,.6,.4,1)' }); return el; });
+    A.sfx('click'); setTimeout(() => A.sfx('click'), 420); await Promise.all(dice.map((el, i) => el.roll(vals[i], 1150 + i * 80))); alive(run); await sleep(200, run); }
   // on the curb the dice really get thrown: out of the hand, off the curb and back; the numbers show once they stop
   async function toss(run, seat, d, col) { if (seat === 0 && root.HUSTLE && HUSTLE.loadedDice) { const f = HUSTLE.loadedDice(d.length); if (f) f.forEach((v, i) => d[i] = v); } // a cheater's loaded dice
-    root.__diceLook = A && A.gear ? A.gear('g_dice') : null; if (root.HOOD && HOOD.isCurb && HOOD.isCurb() && HOOD.throwDice) { center(''); await HOOD.throwDice(seat, d, col); alive(run); } else await shake(run, d.length, col); }
+    root.__diceLook = A && A.gear ? A.gear('g_dice') : null; if (root.HOOD && HOOD.isCurb && HOOD.isCurb() && HOOD.throwDice) { center(''); await HOOD.throwDice(seat, d, col); alive(run); } else await shake(run, d, col); }
   // a table bankroll in front of you, paid out when you get up
   async function bankroll(run, want) { const b = A.buyIn(want); if (b <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); } return b; }
   let CUR = null; root.TG_CUR = () => CUR; // the money on the table right now (for the car trunk)

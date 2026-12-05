@@ -580,7 +580,10 @@
       mf.innerHTML = S.ownerFit ? '👑 My fit <span style="opacity:.85">🔒 locked · tap to wear</span>' : '👑 Lock in my fit <span style="opacity:.85">(saves what you have on, forever)</span>';
       mf.onclick = () => { sfx('click'); if (S.ownerFit) { S.look = JSON.parse(JSON.stringify(S.ownerFit)); save(); try { cloudSave(false); } catch (e) {} rebuildScene(); openEditor('closet'); toast('👑 Your fit is on.'); return; }
         dialog('<h3>👑 Lock in your fit?</h3><p>Everything you have on right now gets saved as your fit. It’s locked: it can’t be changed later. Tap it any time to put it all back on.</p>', [['Cancel', 'btn ghost'], ['🔒 Lock it in', 'btn green', () => { S.ownerFit = JSON.parse(JSON.stringify(S.look)); save(); try { cloudSave(false); } catch (e) {} openEditor('closet'); toast('👑 Fit locked in.'); }]]); };
-      g.insertBefore(mf, g.firstChild); }
+      g.insertBefore(mf, g.firstChild);
+      const DEVF = 'leather~devfit', ad = document.createElement('button'); ad.className = 'opt' + (S.look.outfit === DEVF ? ' on' : ''); ad.style.cssText = 'grid-column:1/-1;border:2px solid #22c55e;background:linear-gradient(135deg,#0b3d2a,#3a2a05);font-weight:900'; // your admin fit: always first, locked, only you see it
+      ad.innerHTML = '👑 Admin fit <span style="opacity:.85">🔒 one of one · locked</span>'; ad.onclick = () => { sfx('click'); S.look.outfit = DEVF; save(); try { cloudSave(false); } catch (e) {} rebuildScene(); openEditor('closet'); toast('👑 Admin fit on.'); };
+      g.insertBefore(ad, g.firstChild); }
   }
   function pick(v, label) {
     sfx('click');
@@ -1792,7 +1795,7 @@
   if (window.JAIL) JAIL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); }, dialog, toast, sfx, isOwner: () => isOwner(), goHome: () => goHome(), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, pid: () => myPid(), name: () => S.set.name || 'Player' });
   if (window.POOL) POOL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
   if (window.ARCADE) ARCADE.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
-  if (window.STRIP) STRIP.attach({ state: () => S, toast, R: () => R, coinHtml: (n, s2) => coinHtml(n, s2), owned: (c, v) => owned(c, v), buy: (c, v, l, done) => buy(c, v, l, done), wear: (c, v) => { if (/^c_/.test(c)) { S.car = S.car || {}; S.car[c] = v; } else S.look[c] = v; save(); try { cloudSave(false); } catch (e) {} },
+  if (window.STRIP) STRIP.attach({ state: () => S, toast, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, R: () => R, coinHtml: (n, s2) => coinHtml(n, s2), owned: (c, v) => owned(c, v), buy: (c, v, l, done) => buy(c, v, l, done), wear: (c, v) => { if (/^c_/.test(c)) { S.car = S.car || {}; S.car[c] = v; } else S.look[c] = v; save(); try { cloudSave(false); } catch (e) {} },
     camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'strip'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'strip') rebuildScene(); }, back: () => goHome() });
   if ($('hStrip')) $('hStrip').onclick = () => { sfx('click'); NEED(() => STRIP.open()); };
   if (window.BLOCK) BLOCK.attach({ state: () => S, toast, pid: () => myPid(), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'block'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'block') rebuildScene(); }, back: () => goHome() });

@@ -397,7 +397,7 @@
     $('hpSkin').onclick = () => rbPicker(() => paint());
     $('hpEnd').onclick = () => { quit = 'end'; if (resolve) resolve('quit'); };
     // 🔍 zoom: 1× → 1.7× → 2.4× (drag to look around); while zoomed it follows whoever is moving
-    $('hpZoom').onclick = () => { ZOOM = ZOOM === 1 ? 1.7 : ZOOM === 1.7 ? 2.4 : 1; try { localStorage.setItem('hp_zoom', ZOOM); } catch (e) {} N = Math.round(BASE * ZOOM); C = N * 0.0896; FS.length = 0; const B = $('hpB'); B.querySelectorAll('.hpDie').forEach(d => d.remove()); if ($('hpDice')) $('hpDice').style.visibility = ''; B.style.width = B.style.height = N + 'px'; paint(); follow(pl[turn]); A().sfx('click'); };
+    $('hpZoom').onclick = () => { ZOOM = ZOOM === 1 ? 1.7 : ZOOM === 1.7 ? 2.4 : 1; try { localStorage.setItem('hp_zoom', ZOOM); } catch (e) {} N = Math.round(BASE * ZOOM); C = N * 0.0896; FS.length = 0; const B = $('hpB'); B.querySelectorAll('.hpDie').forEach(d => d.remove()); if ($('hpDL')) $('hpDL').querySelectorAll('.hpDie').forEach(d => d.remove()); if ($('hpDice')) $('hpDice').style.visibility = ''; B.style.width = B.style.height = N + 'px'; paint(); follow(pl[turn]); A().sfx('click'); };
     function follow(p) { const W = $('hpWrap'), B = $('hpB'); if (!W || !B || ZOOM === 1 || !p) return; const el = B.querySelector('[data-sq="' + p.pos + '"]'); if (!el) return; W.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - W.clientWidth / 2, top: el.offsetTop + el.offsetHeight / 2 - W.clientHeight / 2, behavior: 'smooth' }); }
     const groupOwned = (g, who) => HBOARD.every((sq, i) => sq.g !== g || own[i] === who);
     const count = (k, who) => HBOARD.filter((sq, i) => sq.k === k && own[i] === who).length;
@@ -426,9 +426,16 @@
       // tokens
       const cellBox = i => { const el = B.querySelector('[data-sq="' + i + '"]'); return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]; };
       const groups = {}; pl.forEach(p => { if (!p.out && !p.riding) (groups[p.pos] = groups[p.pos] || []).push(p); });
-      Object.entries(groups).forEach(([pos, L]) => { const [x0, y0, cw, ch] = cellBox(+pos); L.forEach((p, k) => { const t = document.createElement('div'); t.style.cssText = 'position:absolute;z-index:5;font-size:' + C * 0.42 + 'px;line-height:1;left:' + (x0 + cw * (0.08 + (k % 2) * 0.46)) + 'px;top:' + (y0 + ch * (0.22 + Math.floor(k / 2) * 0.36)) + 'px;filter:drop-shadow(0 2px 2px #000);pointer-events:none'; t.textContent = TOK[p.i]; B.appendChild(t); }); });
+      Object.entries(groups).forEach(([pos, L]) => { const [x0, y0, cw, ch] = cellBox(+pos); L.forEach((p, k) => { const t = document.createElement('div'); t.style.cssText = 'position:absolute;z-index:5;font-size:' + C * 0.3 + 'px;line-height:1;left:' + (x0 + cw * (0.08 + (k % 2) * 0.46)) + 'px;top:' + (y0 + ch * (0.22 + Math.floor(k / 2) * 0.36)) + 'px;filter:drop-shadow(0 2px 2px #000);pointer-events:none'; t.textContent = TOK[p.i]; B.appendChild(t); }); });
       for (const d of B.querySelectorAll('[data-sq]')) d.onclick = () => { sel = +d.dataset.sq; paint(); showSq(sel); };
       $('hpPl').innerHTML = pl.map(p => '<div style="' + (p.out ? 'opacity:.4;text-decoration:line-through' : '') + (p.i === turn ? ';color:#ffd35a' : '') + '">' + TOK[p.i] + ' ' + TNAME[p.i] + ': <b>🪙' + p.cash.toLocaleString() + '</b>' + (p.jail ? ' 🚔' : '') + (p.free ? ' 🎟️' : '') + '</div>').join('') + (hood ? '<div style="margin-top:4px;font-size:12px">🛑 The Corner pot: 🪙' + pot + '</div>' : '');
+      { // your properties: one stack per color (count on it); tap any card to look at it
+        const mine = {}; HBOARD.forEach((sq, i) => { if (own[i] === 0) { const k = sq.g || sq.k; (mine[k] = mine[k] || []).push(i); } });
+        const keys = Object.keys(mine); if (keys.length) { let hh = '<div style="margin-top:6px;font:800 11px system-ui;color:#ffd35a">Your spots</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">';
+          for (const k of keys) { const L = mine[k], col = GRP[k] ? GRP[k][0] : k === 'bus' ? '#9ca3af' : k === 'ut' ? '#facc15' : '#6b7280', all = HBOARD.filter(q => (q.g || q.k) === k).length;
+            hh += '<div style="position:relative;width:46px;height:' + (30 + (L.length - 1) * 9) + 'px">' + L.map((i, n) => '<div data-mine="' + i + '" title="' + esc(HBOARD[i].n) + '" style="position:absolute;left:0;top:' + n * 9 + 'px;width:46px;height:30px;border-radius:4px;background:#f3eee0;border:1px solid #111;box-shadow:0 1px 3px #000;overflow:hidden;cursor:pointer"><div style="height:8px;background:' + col + '"></div><div style="font:800 6.5px/1.05 system-ui;color:#111;padding:1px 2px;text-align:center">' + esc(HBOARD[i].n) + '</div></div>').join('') +
+              '<div style="position:absolute;right:-5px;top:-6px;background:' + (L.length === all ? '#22c55e' : '#111') + ';color:#fff;border:1px solid #fff;border-radius:9px;font:900 10px system-ui;padding:0 4px;z-index:3">' + L.length + '/' + all + '</div></div>'; }
+          hh += '</div>'; $('hpPl').insertAdjacentHTML('beforeend', hh); for (const el of $('hpPl').querySelectorAll('[data-mine]')) el.onclick = () => { sel = +el.dataset.mine; paint(); showSq(sel); }; } }
     }
     function showSq(i) { const sq = HBOARD[i], o = own[i]; let t = '<b>' + esc(sq.n) + '</b><br>';
       if (sq.k === 'p') t += 'Price 🪙' + sq.price + ' · ' + (o != null ? 'Owned by ' + TOK[o] + ' ' + TNAME[o] : 'For sale') + '<br>Rent 🪙' + sq.r[0] + ' (×2 with the whole color)<br>1–3 trap houses: 🪙' + sq.r[1] + ' / 🪙' + sq.r[2] + ' / 🪙' + sq.r[3] + '<br>Dope boy’s house: 🪙' + sq.r[4] + '<br>Supplier’s house: 🪙' + sq.r[5] + '<br>Each build: 🪙' + GRP[sq.g][1] + ' · Now: ' + BLD_NAME(lvl[i] || 0);
@@ -445,10 +452,11 @@
     const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]] };
     const dieFace = v => '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect x="3" y="3" width="94" height="94" rx="18" fill="#fbfbf6" stroke="#222" stroke-width="3"/>' + PIPS[v].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + (v === 1 ? '#c62828' : '#111') + '"/>').join('') + '</svg>';
     async function rollDice() {
-      const B = $('hpB'), Dt = $('hpDice'); if (Dt) Dt.style.visibility = 'hidden'; B.querySelectorAll('.hpDie').forEach(d => d.remove());
+      const Wp0 = $('hpWrap'); let B = $('hpDL'); if (!B && Wp0) { B = document.createElement('div'); B.id = 'hpDL'; B.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden'; Wp0.parentNode.appendChild(B); } // the dice sit over the screen, not on the board, so they stay in view while it scrolls
+      const Dt = $('hpDice'); if (Dt) Dt.style.visibility = 'hidden'; B.querySelectorAll('.hpDie').forEach(d => d.remove()); $('hpB').querySelectorAll('.hpDie').forEach(d => d.remove());
       const p = pl[turn], XY = cellXY(p.pos); // throw from the side the roller sits on
-      const sz = C * 0.95, mid = N / 2, from = [mid + XY.nx * (N / 2 - C * 2.2), mid + XY.ny * (N / 2 - C * 2.2)], land = [[mid - sz * 1.15, N * 0.66], [mid + sz * 0.15, N * 0.68]];
-      const dice = [0, 1].map(k => { const d = document.createElement('div'); d.className = 'hpDie'; d.style.cssText = 'position:absolute;z-index:8;width:' + sz + 'px;height:' + sz + 'px;left:0;top:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6));pointer-events:none'; d.innerHTML = dieFace(1 + rnd(6)); B.appendChild(d); return d; });
+      const vw = B.clientWidth || N, vh = B.clientHeight || N, sz = Math.min(C * 0.95, vw * 0.12), mid = vw / 2, from = [mid + XY.nx * vw * 0.42, vh / 2 + XY.ny * vh * 0.42], land = [[mid - sz * 1.15, vh * 0.62], [mid + sz * 0.15, vh * 0.64]]; // thrown from the roller's side of the screen, land in the middle of it
+      const dice = [0, 1].map(k => { const d = document.createElement('div'); d.className = 'hpDie'; d.style.cssText = 'position:absolute;z-index:8;width:' + sz + 'px;height:' + sz + 'px;left:0;top:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6));pointer-events:none'; const cube = root.DICE3D ? root.DICE3D.make(sz, dieFace) : null; if (cube) { d.appendChild(cube); d.cube = cube; } else d.innerHTML = dieFace(1 + rnd(6)); B.appendChild(d); return d; });
       let a = 1 + rnd(6), b = 1 + rnd(6); const T = 900;
       const anims = dice.map((d, k) => { const [x0, y0] = from, [x1, y1] = land[k], sp = (k ? 1 : -1) * sz * 0.5, r = (k ? 1 : -1) * (540 + rnd(360));
         return d.animate([
@@ -458,10 +466,9 @@
           { transform: 'translate(' + (x1 + (x0 - x1) * 0.04) + 'px,' + (y1 + (y0 - y1) * 0.04 - sz * 0.25) + 'px) rotate(' + r * 0.95 + 'deg) scale(1.1)', offset: 0.88 },
           { transform: 'translate(' + x1 + 'px,' + y1 + 'px) rotate(' + (r - r % 360 + (k ? 8 : -6)) + 'deg) scale(1)' }
         ], { duration: T, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' }); });
-      A().sfx('card'); const t0 = performance.now();
-      while (performance.now() - t0 < T * 0.8) { dice[0].innerHTML = dieFace(1 + rnd(6)); dice[1].innerHTML = dieFace(1 + rnd(6)); await wait(85); }
-      dice[0].innerHTML = dieFace(a); dice[1].innerHTML = dieFace(b); await Promise.all(anims.map(x => x.finished.catch(() => {}))); A().sfx('click');
-      if (Dt) Dt.textContent = '⚀⚁⚂⚃⚄⚅'[a - 1] + ' ' + '⚀⚁⚂⚃⚄⚅'[b - 1]; await wait(250); return [a, b]; }
+      A().sfx('card'); const tumbles = dice.map((d, k) => d.cube ? d.cube.roll(k ? b : a, T + 250 + k * 60) : Promise.resolve()); // they really tumble and land on the number
+      if (!dice[0].cube) { dice[0].innerHTML = dieFace(a); dice[1].innerHTML = dieFace(b); } await Promise.all(anims.map(x => x.finished.catch(() => {})).concat(tumbles)); A().sfx('click');
+      if (Dt) Dt.textContent = '⚀⚁⚂⚃⚄⚅'[a - 1] + ' ' + '⚀⚁⚂⚃⚄⚅'[b - 1]; setTimeout(() => { for (const d of dice) { d.style.transition = 'opacity .5s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 600); } if (Dt) Dt.style.visibility = ''; }, 2600); await wait(250); return [a, b]; }
     function pay(p, amt, to) { // to: player index, 'bank', or 'pot'
       p.cash -= amt; if (to === 'pot') { if (hood) pot += amt; } else if (typeof to === 'number') pl[to].cash += amt; }
     async function settle(p, to) { // sell buildings, then properties, if they’re in the hole
