@@ -284,7 +284,7 @@
 
   /* ---------------- Run the Block (our own property-trading style) ---------------- */
   // building levels: 1–3 boarded-up trap houses, 4 the dope boy's house, 5 the supplier's house
-  const GRP = { br: ['#6d4c2e', 50], lb: ['#7fc8e8', 50], pk: ['#d94c8c', 100], or: ['#ef8a1e', 100], rd: ['#d32f2f', 150], ye: ['#f2d024', 150], gr: ['#2e8b57', 200], db: ['#1e3a8a', 200], tl: ['#14b8a6', 100], pu: ['#7c3aed', 150], gd: ['#b8860b', 200] };
+  const GRP = { br: ['#6d4c2e', 50], lb: ['#7fc8e8', 50], pk: ['#d94c8c', 100], or: ['#ef8a1e', 100], rd: ['#d32f2f', 150], ye: ['#f2d024', 150], gr: ['#2e8b57', 200], db: ['#1e3a8a', 200], tl: ['#14b8a6', 100], pu: ['#7c3aed', 150], gd: ['#b8860b', 200], cn: ['#111111', 250] };
   const P = (n, g, price, r) => ({ k: 'p', n, g, price, r }), BUS = n => ({ k: 'bus', n, price: 200 }), UT = n => ({ k: 'ut', n, price: 150 });
   // 64 squares around an octagon: 8 corners (one every 8) and 7 squares on each side, 11 color sets
   const HBOARD = [
@@ -296,6 +296,9 @@
     { k: 'gojail', n: 'GOT KNOCKED' }, P('Chop Shop Court', 'ye', 270, [23, 115, 345, 825, 1000, 1175]), UT('Water Bill'), P('Rim Shop Road', 'ye', 280, [24, 120, 360, 850, 1025, 1200]), { k: 'hustle', n: 'Hustle' }, P('Strip Club Street', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), P('Hustler’s Hill Road', 'gr', 300, [26, 130, 390, 900, 1100, 1275]), P('Dealership Drive', 'gr', 320, [28, 150, 450, 1000, 1200, 1400]),
     { k: 'party', n: 'BLOCK PARTY' }, BUS('Greyhound'), P('Jewelry Row', 'gd', 330, [30, 155, 465, 1025, 1225, 1425]), { k: 'news', n: 'Hood News' }, P('Penthouse Place', 'gd', 340, [32, 160, 480, 1050, 1250, 1450]), { k: 'tax', n: 'Lawyer Fees', amt: 150 }, P('Yacht Club Road', 'gd', 350, [34, 170, 500, 1075, 1275, 1475]), { k: 'hustle', n: 'Hustle' },
     { k: 'robbed', n: 'GOT ROBBED' }, P('Trap House Place', 'db', 360, [35, 175, 500, 1100, 1300, 1500]), { k: 'news', n: 'Hood News' }, P('Kingpin Court', 'db', 380, [40, 190, 550, 1250, 1500, 1750]), { k: 'comeup', n: 'THE COME UP' }, P('Plug’s House Boulevard', 'db', 400, [50, 200, 600, 1400, 1700, 2000]), { k: 'hustle', n: 'Hustle' }, { k: 'tax', n: 'Tow Lot', amt: 75 }];
+  // THE CORNERS: a property on every bend of the octagon (between the straight sides), the richest set on the board
+  const CNR = [['Liquor Store Corner', 400], ['Bus Stop Corner', 410], ['Chicken Spot Corner', 420], ['Pay Phone Corner', 430], ['Gas Station Corner', 440], ['Church Steps Corner', 450], ['Check Cashin’ Corner', 460], ['Trap Corner', 480]];
+  { const L = HBOARD.splice(0); for (let k = 0; k < 8; k++) { HBOARD.push(...L.slice(k * 8, k * 8 + 8)); const [n, pr] = CNR[k]; HBOARD.push(P(n, 'cn', pr, [60 + k * 4, 280 + k * 10, 800 + k * 25, 1800 + k * 40, 2200 + k * 50, 2600 + k * 60])); } }
   const NS = HBOARD.length, JAIL = HBOARD.findIndex(q => q.k === 'jail'), SQ = n => HBOARD.findIndex(q => q.n === n);
   const HUSTLE = [['Your cousin paid you back. Collect 🪙150.', 'get', 150], ['Got caught slippin’. Pay 🪙50.', 'pay', 50], ['Hit a lick. Collect 🪙200.', 'get', 200], ['Car got booted. Pay 🪙75.', 'pay', 75], ['Go to Plug’s House Boulevard.', 'to', 'Plug’s House Boulevard'], ['Take the bus to Payday. Collect 🪙200.', 'to', 0],
     ['The feds kicked in the door. Go straight to County.', 'jail'], ['Bail money from your grandma. Keep this to get out of County free.', 'free'], ['Go back 3 spaces. You forgot your stash.', 'back', 3], ['Ride to the Jitney Stand.', 'to', 'Jitney Stand'], ['Won the dice game. Collect 🪙100 from each player.', 'each', 100], ['Paid for everybody’s food. Pay each player 🪙50.', 'eachpay', 50],
@@ -362,9 +365,14 @@
     const pl = [0, 1, 2, 3].map(i => ({ i, cash: 1500, pos: 0, jail: 0, free: 0, out: false, ai: i > 0, dbl: 0 })), own = {}, lvl = {};
     let pot = 0, turn = 0, round = 0, log = [], sel = -1, resolve = null, quit = false, decks = { hustle: shuffle(HUSTLE.slice()), news: shuffle(NEWS.slice()) };
     // where each square sits on the octagon: side k (0 = bottom, going around clockwise), slot j (0 = the corner square)
-    const OCT = Math.tan(Math.PI / 8), cellXY = i => { const k = Math.floor(i / 8), jx = i % 8, D = C * 1.5, ph = (90 + 45 * k) * Math.PI / 180, r = N / 2 - D / 2, sm = 2 * r * OCT - D * 0.62, nx = Math.cos(ph), ny = Math.sin(ph), tx = Math.cos(ph + Math.PI / 2), ty = Math.sin(ph + Math.PI / 2), o = -sm / 2 + (sm / 8) * (jx + 0.5); // a gap at every bend so no squares touch
-      return { x: N / 2 + nx * r + tx * o, y: N / 2 + ny * r + ty * o, rot: 45 * k, w: sm / 8, h: D, nx, ny }; };
-    const BEND = ['🚧', '🛢️', '🚦', '🗑️', '🧯', '🛞', '🚥', '🪦'], bendXY = k => { const D = C * 1.5, R = (N / 2 - D / 2) / Math.cos(Math.PI / 8), a = (67.5 + 45 * k) * Math.PI / 180; return [N / 2 + R * Math.cos(a), N / 2 + R * Math.sin(a)]; };
+    const OCT = Math.tan(Math.PI / 8), cellXY = i => { const k = Math.floor(i / 9), jx = i % 9, D = C * 1.5, Li = 2 * (N / 2 - D) * OCT, w = Li / 9, rin = N / 2 - D;
+      const side = kk => { const ph = (90 + 45 * kk) * Math.PI / 180; return { nx: Math.cos(ph), ny: Math.sin(ph), tx: Math.cos(ph + Math.PI / 2), ty: Math.sin(ph + Math.PI / 2) }; };
+      const S0 = side(k);
+      if (jx < 8) { const o = -4 * w + w * (jx + 0.5), r = rin + D / 2; return { x: N / 2 + S0.nx * r + S0.tx * o, y: N / 2 + S0.ny * r + S0.ty * o, rot: 45 * k, w, h: D, nx: S0.nx, ny: S0.ny }; }
+      // the bend: its inner edge runs from the last straight square's inner corner to the next side's first one, so they all touch
+      const S1 = side((k + 1) % 8), a = [N / 2 + S0.nx * rin + S0.tx * 4 * w, N / 2 + S0.ny * rin + S0.ty * 4 * w], b = [N / 2 + S1.nx * rin - S1.tx * 4 * w, N / 2 + S1.ny * rin - S1.ty * 4 * w];
+      const ph = (90 + 45 * k + 22.5) * Math.PI / 180, nx = Math.cos(ph), ny = Math.sin(ph), wb = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return { x: (a[0] + b[0]) / 2 + nx * D / 2, y: (a[1] + b[1]) / 2 + ny * D / 2, rot: 45 * k + 22.5, w: wb, h: D, nx, ny }; };
     const octPath = (inset) => { const a = N / 2 - inset, pts = []; for (let k = 0; k < 8; k++) { const ang = (22.5 + 45 * k) * Math.PI / 180, R = a / Math.cos(Math.PI / 8); pts.push(((N / 2 + R * Math.cos(ang)) / N * 100).toFixed(2) + '% ' + ((N / 2 + R * Math.sin(ang)) / N * 100).toFixed(2) + '%'); } return 'polygon(' + pts.join(',') + ')'; };
     const say = t => { log.unshift(t); log = log.slice(0, 5); const L = $('hpLog'); if (L) L.innerHTML = log.map(x => '<div>' + x + '</div>').join(''); };
     panel('<div class="bgside" style="width:min(20vw,170px)"><div class="panel" id="hpPl"></div><div class="panel" id="hpLog" style="font-size:12px;min-height:70px"></div></div>' +
@@ -380,10 +388,10 @@
     const count = (k, who) => HBOARD.filter((sq, i) => sq.k === k && own[i] === who).length;
     const worth = p => p.cash + HBOARD.reduce((a, sq, i) => a + (own[i] === p.i ? (sq.price || 0) + (lvl[i] || 0) * (sq.g ? GRP[sq.g][1] : 0) : 0), 0);
     const FS = []; // font size that fits each square's name (worked out once, so words never break)
-    const sideOf = i => i % 8 === 0 ? -1 : Math.floor(i / 8);
+    const sideOf = i => i % 9 === 0 ? -1 : Math.floor(i / 9);
     function paint() {
       const B = $('hpB'); let h = '';
-      HBOARD.forEach((sq, i) => { const X = cellXY(i), corner = i % 8 === 0, col = sq.g ? GRP[sq.g][0] : null, o = own[i], side = sideOf(i);
+      HBOARD.forEach((sq, i) => { const X = cellXY(i), corner = i % 9 === 0, col = sq.g ? GRP[sq.g][0] : null, o = own[i], side = sideOf(i);
         const icon = sq.k === 'bus' ? '🚌' : sq.k === 'ut' ? (sq.n === 'Light Bill' ? '💡' : sq.n === 'Gas Bill' ? '🔥' : '🚰') : sq.k === 'hustle' ? '❓' : sq.k === 'news' ? '📰' : sq.k === 'tax' ? '💸' : sq.k === 'go' ? '💵' : sq.k === 'jail' ? '🚔' : sq.k === 'gojail' ? '🚨' : sq.k === 'corner' ? '🛑' : sq.k === 'robbed' ? '🔫' : sq.k === 'comeup' ? '🤑' : sq.k === 'party' ? '🎉' : '';
         const name = sq.k === 'hustle' ? 'HUSTLE' : sq.k === 'news' ? 'HOOD NEWS' : sq.k === 'go' ? 'PAYDAY' : sq.k === 'jail' ? 'COUNTY JAIL' : sq.k === 'gojail' ? 'GOT KNOCKED' : sq.k === 'corner' ? 'THE CORNER' : sq.n.toUpperCase();
         const price = sq.price ? '🪙' + sq.price : sq.k === 'tax' ? 'PAY 🪙' + sq.amt : sq.k === 'go' ? 'COLLECT 🪙200' : sq.k === 'corner' ? (hood && pot ? 'POT 🪙' + pot : hood ? 'POT' : 'FREE') : sq.k === 'jail' ? 'JUST VISITING' : sq.k === 'robbed' ? 'LOSE 15%' : sq.k === 'comeup' ? 'COLLECT $$$' : sq.k === 'party' ? '+🪙25 EACH' : '';
@@ -395,7 +403,6 @@
           '<div class="tn" data-fit="' + i + '" style="flex:1;min-height:0;overflow:hidden;padding:1px 2px;font:800 ' + fs + 'px/1.08 system-ui;word-break:keep-all;overflow-wrap:normal;hyphens:none;white-space:normal;display:flex;align-items:' + (col ? 'flex-start' : 'center') + ';justify-content:center;padding-top:' + C * 0.04 + 'px">' + esc(name) + '</div>' +
           (price ? '<div style="flex:none;font:700 ' + Math.max(5, C * (corner ? 0.1 : 0.15)) + 'px system-ui;padding-bottom:' + C * 0.04 + 'px;white-space:nowrap">' + price + '</div>' : '') + '</div>' +
           (o != null ? '<div style="position:absolute;right:1px;bottom:1px;font-size:' + C * 0.24 + 'px;line-height:1">' + TOK[o] + '</div>' : '') + '</div>'; });
-      for (let k = 0; k < 8; k++) { const [bx2, by2] = bendXY(k); h += '<div style="position:absolute;left:' + bx2 + 'px;top:' + by2 + 'px;transform:translate(-50%,-50%);font-size:' + C * 0.62 + 'px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 2px #000)">' + BEND[k] + '</div>'; }
       h = '<div style="position:absolute;inset:0;background:#111;clip-path:' + octPath(-2) + '"></div><div style="position:absolute;inset:0;background:#2b2a26;clip-path:' + octPath(1) + '"></div>' + h; h += '<div style="position:absolute;left:' + (N / 2 - (N / 2 - C * 1.6) * 0.92) + 'px;top:' + (N / 2 - (N / 2 - C * 1.6) * 0.92) + 'px;width:' + (N - C * 3.2) * 0.92 + 'px;height:' + (N - C * 3.2) * 0.92 + 'px;clip-path:' + octPath(0) + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#3a3732 0 10px,#35322d 10px 20px)"><div style="display:flex;align-items:flex-end;gap:' + C * 0.1 + 'px">' + bigHomie(C * 2.6) + '<div style="font:900 ' + C * 0.95 + 'px Impact,system-ui;color:#ffd35a;letter-spacing:2px;text-shadow:3px 3px 0 #000;transform:rotate(-8deg);margin-bottom:' + C * 0.5 + 'px">RUN THE BLOCK</div></div><div id="hpDice" style="font-size:' + C * 0.8 + 'px">🎲🎲</div><div style="color:#ddd;font:700 ' + C * 0.26 + 'px system-ui">' + (hood ? 'Hood rules' : 'Regular rules') + '</div></div>';
       const keep = [...B.querySelectorAll('.hpDie')]; B.innerHTML = h; keep.forEach(d => B.appendChild(d)); if (keep.length && $('hpDice')) $('hpDice').style.visibility = 'hidden';
       // shrink any name whose longest word doesn't fit (done once per square)
