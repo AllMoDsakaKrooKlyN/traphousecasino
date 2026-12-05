@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trap House Theater screen</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}#p{position:absolute;inset:0;width:100%;height:100%}
+#tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border:0;color:#ffe08a;font:800 clamp(14px,5vw,30px) system-ui;cursor:pointer;text-shadow:0 2px 6px #000}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font:700 clamp(12px,4vw,22px) system-ui;text-align:center;padding:10px;background:#111}</style></head>
+<body><div id="p"></div><button id="tap">🔊 Tap for sound</button><div id="msg"></div>
+<script>
+// The theater screen inside the game: one YouTube video for the whole room, everybody at the same spot.
+// It lives on the website (not inside the app) because YouTube needs a real web address to play.
+var q = new URLSearchParams(location.search), V = (q.get('v') || '').replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 11), S = Math.max(0, Math.floor(+q.get('s') || 0)), t0 = Date.now(), P = null, ready = false;
+function say(o) { try { parent.postMessage(Object.assign({ thYT: 1 }, o), '*'); } catch (e) {} }
+function want() { return S + (Date.now() - t0) / 1000; } // where the room is right now
+function fail(t) { var m = document.getElementById('msg'); m.textContent = t; m.style.display = 'flex'; document.getElementById('tap').style.display = 'none'; }
+if (!V) fail('Nothing on the screen right now.');
+window.onYouTubeIframeAPIReady = function () {
+  if (!V) return;
+  P = new YT.Player('p', { videoId: V, playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, start: S, rel: 0, modestbranding: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
+    events: { onReady: function () { ready = true; try { P.mute(); P.playVideo(); } catch (e) {} say({ ready: 1 }); },
+      onError: function (e) { fail(e.data === 101 || e.data === 150 || e.data === 153 ? 'This video’s owner doesn’t let it play outside YouTube. Ask the owner to post a different one.' : 'This video can’t play right now.'); say({ err: e.data }); } } });
+};
+document.getElementById('tap').onclick = function () { if (!P || !ready) return; try { P.unMute(); P.setVolume(100); var d = P.getDuration(); if (d > 0 && Math.abs(P.getCurrentTime() - want()) > 3 && want() < d) P.seekTo(want(), true); P.playVideo(); } catch (e) {} this.style.display = 'none'; say({ sound: 1 }); };
+// keep everybody together: if this phone drifts more than 5 seconds off, jump to the room's spot
+setInterval(function () { if (!P || !ready) return; try { var d = P.getDuration(), w = want(); if (d > 0 && w < d && Math.abs(P.getCurrentTime() - w) > 5) P.seekTo(w, true); if (P.getPlayerState() === 2) P.playVideo(); } catch (e) {} }, 8000);
+addEventListener('message', function (e) { var m = e.data || {}; if (!P || !ready) return; try { if (m.cmd === 'mute') P.mute(); if (m.cmd === 'unmute') P.unMute(); } catch (x) {} });
+</script><script src="https://www.youtube.com/iframe_api"></script></body></html>

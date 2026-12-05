@@ -12,13 +12,15 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount']);
+const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2'];
 
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url); let p = Object.fromEntries(url.searchParams);
     if (req.method === 'POST') { try { const t = await req.text(); if (t) p = Object.assign(p, JSON.parse(t)); } catch (e) {} }
+    if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return env.HUB.get(env.HUB.idFromName('main')).fetch(req);
     const op = String(p.op || '');
     if (!MINE.has(op)) { // pass it through to Google (accounts, saves, payments, codes, old tables)
       try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + url.searchParams.toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
@@ -38,7 +40,29 @@ export class Hub {
   async isOwner(tok) { this.own = this.own || new Map(); const c = this.own.get(tok); if (c && Date.now() - c.at < 10 * 60000) return c.owner;
     let owner = false; try { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); const g = await r.json(); owner = !!(g.ok && g.owner); } catch (e) {}
     this.own.set(tok, { owner, at: Date.now() }); return owner; }
+  // ---------- theaters & drive-ins: one websocket per person (text chat only, up to 100 a room, nothing saved) ----------
+  thBroadcast(room, obj, skip) { const msg = JSON.stringify(obj); for (const w of this.state.getWebSockets(room)) if (w !== skip) { try { w.send(msg); } catch (e) {} } }
+  thRoster(room) { return this.state.getWebSockets(room).map(w => w.deserializeAttachment()).filter(x => x && x.pid).map(x => ({ i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look })); }
+  async webSocketMessage(ws, raw) {
+    let m; try { m = JSON.parse(String(raw).slice(0, 5000)); } catch (e) { return; } const me = ws.deserializeAttachment() || {}, room = me.room, now = Date.now(), clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
+    if (!room) return;
+    if (m.t === 'join' && !me.pid) { const pid = String(m.pid || '').toLowerCase(); if (!/^[a-z0-9]{12,32}$/.test(pid)) { ws.close(1008, 'bad id'); return; }
+      for (const w of this.state.getWebSockets(room)) { const x = w.deserializeAttachment(); if (w !== ws && x && x.pid === pid) { try { w.close(1000, 'again'); } catch (e) {} } } // same player twice: keep the new one
+      let ni = (await this.state.storage.get('thn_' + room)) || 0; ni++; await this.state.storage.put('thn_' + room, ni);
+      const x = { room, i: ni, pid, name: clean(m.name, 14) || 'Player', car: String(m.car || '').slice(0, 1500), look: String(m.look || '').slice(0, 2600), at: now }; ws.serializeAttachment(x);
+      this.thChat = this.thChat || {}; ws.send(JSON.stringify({ t: 'hi', you: x.i, roster: this.thRoster(room), chat: (this.thChat[room] || []).slice(-25), lob: this.lob || (await this.state.storage.get('lob')) || {} }));
+      this.thBroadcast(room, { t: 'add', p: { i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look } }, ws); return; }
+    if (!me.pid) return;
+    if (m.t === 'say') { if (now - (me.last || 0) < 700) return; me.last = now; ws.serializeAttachment(me); const text = clean(m.text, 200); if (!text) return;
+      this.thChat = this.thChat || {}; const L = this.thChat[room] || (this.thChat[room] = []); const c = { i: me.i, name: me.name, text, at: now }; L.push(c); if (L.length > 40) L.shift(); this.thBroadcast(room, { t: 'chat', c }); return; }
+    if (m.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} }
+  }
+  async webSocketClose(ws) { const me = ws.deserializeAttachment(); if (me && me.room && me.i) this.thBroadcast(me.room, { t: 'del', i: me.i }, ws); }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
   async fetch(req) {
+    if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') { const room = new URL(req.url).searchParams.get('room') || '';
+      if (!TH_ROOMS.includes(room)) return new Response('no such room', { status: 400 }); if (this.state.getWebSockets(room).length >= 100) return new Response('full', { status: 429 });
+      const pair = new WebSocketPair(); this.state.acceptWebSocket(pair[1], [room]); pair[1].serializeAttachment({ room }); return new Response(null, { status: 101, webSocket: pair[0] }); }
     const p = await req.json().catch(() => ({})), op = String(p.op || ''), now = Date.now(), d = new Date().toISOString().slice(0, 10);
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
     if (this.hits > (+this.env.DAILY_LIMIT || 90000) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
@@ -60,12 +84,13 @@ export class Hub {
       const kind = p.kind === 'inv' ? 'inv' : 'msg', b = { id: now.toString(36), kind, text: clean(p.text, 200), code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), game: clean(p.game, 30), at: now, taken: '' };
       if (kind === 'inv' && !b.code) return json({ ok: false, error: 'Start a table first.' }); if (kind === 'msg' && !b.text) return json({ ok: false, error: 'Type a message.' });
       const L = ((await this.state.storage.get('bc')) || []).filter(x => now - x.at < 3600e3); L.push(b); await this.state.storage.put('bc', L.slice(-10)); this.bc = L.slice(-10); return json({ ok: true, id: b.id }); }
+    if (op === 'thCount') { const o = {}; for (const k of TH_ROOMS) o[k] = this.state.getWebSockets(k).length; return json({ ok: true, rooms: o }); }
     // the owner's lobby-wide switches (sit-and-earn, random drops) and the theater screen: every open game reads them with bcGet
     if (op === 'lobSet') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
       const L = (await this.state.storage.get('lob')) || {}, num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
       if (p.earn !== undefined) L.earn = num(p.earn, 0, 100000); if (p.bags !== undefined) L.bags = num(p.bags, 0, 100); if (p.gear !== undefined) L.gear = p.gear ? 1 : 0;
       if (p.movie !== undefined) { const m = String(p.movie || ''); L.movie = /^[A-Za-z0-9_\-]{11}$/.test(m) ? { yt: m, at: num(p.at, 0, 99999) * 1000 ? now - num(p.at, 0, 99999) * 1000 : now, title: clean(p.title, 60) } : null; }
-      L.v = now; await this.state.storage.put('lob', L); this.lob = L; return json({ ok: true, lob: L }); }
+      L.v = now; await this.state.storage.put('lob', L); this.lob = L; for (const r of TH_ROOMS) this.thBroadcast(r, { t: 'lob', lob: L }); return json({ ok: true, lob: L }); }
     if (op === 'bcGet') { if (!this.lob) this.lob = (await this.state.storage.get('lob')) || {}; if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; return json({ ok: true, lob: this.lob, list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
     if (op === 'bcClaim') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); if (!this.bc) this.bc = (await this.state.storage.get('bc')) || [];
       const b = this.bc.find(x => x.id === String(p.id || '') && x.kind === 'inv'); if (!b || now - b.at > 15 * 60000) return json({ ok: false, error: 'That invite is over.' });
