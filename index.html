@@ -42,8 +42,10 @@ var join = (location.search.match(/[?&]join=([A-Za-z0-9]{3,8})/) || [])[1];
 var url = APP + (join ? '&join=' + join.toUpperCase() : '');
 document.getElementById('go').href = url; document.getElementById('go2').href = url;
 // Android: pick the app or the browser. iPhone, iPad and computers: play in the browser (Add to Home Screen makes it an app).
-var web = 'play/' + (join ? '?join=' + join.toUpperCase() : ''), g = document.getElementById('go2'), msg = document.getElementById('msg');
+var friend = (location.search.match(/[?&]friend=([a-z0-9]{12,32})/i) || [])[1];
+var web = 'play/' + (join ? '?join=' + join.toUpperCase() : friend ? '?friend=' + friend.toLowerCase() : ''), g = document.getElementById('go2'), msg = document.getElementById('msg');
 var inv = join ? 'You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + join.toUpperCase() + '</b>. ' : '';
+if (friend) inv = 'Somebody wants to be your friend in the game. Already have the app? Open it, tap ➕ Add by Friends, then 📷 Scan their QR. ';
 if (/android/i.test(navigator.userAgent)) {
   g.textContent = '📲 Download the app';
   var p2 = document.createElement('a'); p2.className = 'b'; p2.href = web; p2.textContent = '▶ Play in the browser'; p2.style.background = '#ffd35a'; g.after(p2);

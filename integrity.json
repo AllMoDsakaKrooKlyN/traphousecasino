@@ -1,8 +1,8 @@
 {
  "files": {
   "index.html": {
-   "sha256": "77df8a2615e7250e7ad92bb87bafb227f5719d02baeec7bd2daa53ee58f841de",
-   "size": 3974
+   "sha256": "f85c39cbbd5063463d2f2194901f3aa6f3b44eee4e62eaa3179d794087652031",
+   "size": 4247
   },
   "play/icon.png": {
    "sha256": "6d899964809bf6da51e104a2350a1c22252ee8ac4bacdc453351641c9ac7ea48",
@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "b1c87614fc0f89ee5a55febc92e46b5248180f301d5e651bd9c1aea2dc47e306",
-   "size": 264304
+   "sha256": "0dacbef69b7210813bcddab303d1370c3c3ced700bd516f19788cc9376e920ef",
+   "size": 269353
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -140,6 +140,10 @@
    "sha256": "03b8bdc475302a8085f21f01ebe5fecacf701c7b779e558afb5675c3715b4bf1",
    "size": 13676
   },
+  "play/js/jsqr.js": {
+   "sha256": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
+   "size": 256885
+  },
   "play/js/leaf.js": {
    "sha256": "687d8318d06acad96b4078f4ba4138c187bf5362c12304eb76682f6dbf100cad",
    "size": 2189
@@ -237,8 +241,8 @@
    "size": 83320
   },
   "play/js/updates.js": {
-   "sha256": "56426a9b2a0c65348bb5bbbf1805927cd9f8e5fdfded32c57700d5fc09f47c5f",
-   "size": 30321
+   "sha256": "6c34b2a5820feb563c38961eb988eddfae9e1f8291fd6c19bf93e7f2c95020e4",
+   "size": 30694
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -261,7 +265,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "7ffa842bcdc9ae5580846bb8073b7177dfe024604a9a57ee675b73d73ce29f28",
+   "sha256": "f06f93d621eb3e0ee0831f6bec1903d2a0368696212bf1d7efe07b19d78c6bd5",
    "size": 4
   },
   "privacy.html": {
@@ -276,14 +280,14 @@
    "sha256": "9b2e7dbc1addf94b375e8e68e82104592d8d1fab40508c03da3e5941ac8691cf",
    "size": 74535
   },
-  "www-188.zip": {
-   "sha256": "d82b51b0678c5ea5777130bca367c424e63f7ad9075a871ab29531cb78a29bdb",
-   "size": 2087897
+  "www-189.zip": {
+   "sha256": "36b29380862dcbeeaab95d416864cd71f1a2ab8a80a1dfd2e5e5ceb7dbecab3a",
+   "size": 2147501
   },
   "www.json": {
-   "sha256": "164320bd612fdb2bee61b933fa2e5e2f98f37c289180e48f2a9ef33b0d2c277b",
+   "sha256": "9e5e387d3edb9460a2bd09e81483367265552f69eb823ddc354eb06658d8d121",
    "size": 118
   }
  },
- "made": "2026-12-05T22:05:06Z"
+ "made": "2026-12-05T22:13:57Z"
 }
