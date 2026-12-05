@@ -128,7 +128,9 @@
         passTimer = 9 + Math.random() * 12; api.paint(); });
     return true;
   }
-  function restSpot(l) { const s = api.SEAT[l], local = l === 0 ? [1.6, 1.03, 1.7] : [0.45, 1.03, 1.2], c = Math.cos(s.ry), sn = Math.sin(s.ry); return [s.pos[0] + local[0] * c + local[2] * sn, local[1], s.pos[2] - local[0] * sn + local[2] * c]; }
+  // where a player's stuff sits: ON the tabletop in front of them (a little to their right), never past the edge or in their lap, whatever shape the table is
+  function restSpot(l) { const s = api.SEAT[l], px = s.pos[0], pz = s.pos[2], d = Math.hypot(px, pz) || 1, dx = -px / d, dz = -pz / d, RX = 4.2, RZ = 2.7, edge = 1 / Math.hypot(dx / RX, dz / RZ), inset = l === 0 ? 0.75 : 0.6;
+    const cx = -dx * (edge - inset), cz = -dz * (edge - inset), side = l === 0 ? 1.4 : 0.55; return [cx + dz * side * -1, 1.03, cz - dx * side * -1]; }
 
   // ---------- pouring a shot ----------
   function glassOf(l) { return itemsOf(l).find(n => GLASSES[n.kind]); }
