@@ -37,6 +37,7 @@ function handle_(p) {
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
     if (op === 'sig') return sig_(p);
+    if (op === 'acctN') return acctN_(p);
     if (op === 'stPut') return stPut_(p);
     if (op === 'blkGet') return blkGet_(p);
     if (op === 'blkHit') return blkHit_(p);
@@ -674,3 +675,8 @@ function appFromGithub_(dir) { const C = CacheService.getScriptCache(); if (C.ge
   const b = UrlFetchApp.fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app/' + (a.path || a.file), { muteHttpExceptions: true }); const bytes = b.getResponseCode() === 200 ? b.getBlob().getBytes() : [];
   if (bytes.length < 500000) return; if (a.sha256) { const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); if (h !== a.sha256) return; }
   dir.createFile(Utilities.newBlob(bytes, 'application/vnd.android.package-archive', a.file)); C.remove('APP_APK'); }
+
+// ---------- how many real accounts exist (each Google sign-in or game username is one row, so nobody is counted twice) ----------
+function acctN_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const C = CacheService.getScriptCache(); let n = C.get('ACCT_N');
+  if (n === null) { const sh = book_(), last = sh.getLastRow(); let c = 0; if (last >= 2) { const v = sh.getRange(2, 1, last - 1, 1).getValues(), seen = {}; v.forEach(function (r) { const k = String(r[0] || ''); if (k && !seen[k]) { seen[k] = 1; c++; } }); } n = String(c); C.put('ACCT_N', n, 300); }
+  return { ok: true, n: +n }; }

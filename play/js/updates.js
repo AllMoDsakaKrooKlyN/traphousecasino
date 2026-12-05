@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [185, 'Owner counts', ['🔧 Bug fixes and maintenance.']],
     [184, 'Banner size', ['📐 The banner settings now show the picture size that fills the whole banner. Crew banners: 1000 × 200. Profile banners: 1000 × 250.', '🔧 Bug fixes and maintenance.']],
     [183, 'Banner pictures resize to fit', ['🏳️ Pictures you put on a banner now get shrunk to fit, so your whole picture shows on the banner with nothing cut off. The empty space around it gets a soft, dark copy of your picture.', '✂️ Crop now starts with your whole picture showing. Slide or pinch to make it bigger, drag to move it.', '🔧 Bug fixes and maintenance.']],
     [182, 'Banners fit themselves', ['🏳️ Any picture you put on a banner now gets fit to the banner by itself. It keeps the busiest part of your picture (faces, logos, words) instead of empty edges. Want a different part? Tap ✂️ Crop.', '🔧 Bug fixes and maintenance.']],
