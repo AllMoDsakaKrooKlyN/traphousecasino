@@ -36,9 +36,9 @@
   const RUNG = { crack: { w: 13, d: 8.5, h: 6.5, wall: '#4a4438', floor: '#4a3a2a', busted: 2 }, corner: { w: 15, d: 9, h: 7, wall: '#6a5e4a', floor: '#5a4a38', busted: 1 }, dope: { w: 17, d: 9.5, h: 7.5, wall: '#5e5040', floor: '#3a2a1e', busted: 0 },
     supplier: { w: 19, d: 10, h: 8, wall: '#4a4a44', floor: '#2a2a2e' }, plug: { w: 21, d: 11, h: 9, wall: '#2a3a4a', floor: '#d8d4c8' }, king: { w: 24, d: 12, h: 10, wall: '#3a2a10', floor: '#e8e2d0' }, lord: { w: 26, d: 13, h: 11, wall: '#1a2a3a', floor: '#f0ece0' } };
 
-  let SCR = null, SKY = null, WALLS = null;
+  let SCR = null, SKY = null, WALLS = null, MOV = [];
   function build(W3, scene, place, dec) {
-    SCR = null; scene.house3d = true; // the street acts (cars, chases, walkers) stay off: this is a real room
+    SCR = null; MOV = []; scene.house3d = true; // the street acts (cars, chases, walkers) stay off: this is a real room
     const m = W3.m, R = RUNG[place.home] || RUNG.dope, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.4, shin: 40, outline: 0.01 }, o || {}));
     // take out the round painted wall and the painted floor: this is a real room now
     const got = key => { try { return m(key); } catch (e) { return null; } }, drop = [got('wallsP'), got('walls'), got('plane40')].filter(Boolean); scene.kids = scene.kids.filter(k => !(k.mesh && drop.includes(k.mesh)));
@@ -74,6 +74,7 @@
     bx(toon('#5a3a1a'), [-W / 2 + 0.17, 2.1, 5.5], [0.06, 4.2, 2]); cy(toon('#c9a227', { spec: 2 }), [-W / 2 + 0.25, 2.1, 4.8], [0.08, 0.1, 0.08], [0, 0, Math.PI / 2]);
     // ---------- the furniture (each one in its own spot) ----------
     const it = k => byId(k, dec[k]);
+    let K0 = scene.kids.length; const POS = dec._pos || {}, mv = (key, k0) => { const ks = scene.kids.splice(k0); if (!ks.length) return; let cx = 0, cz = 0; for (const q of ks) { cx += q.pos ? q.pos[0] : 0; cz += q.pos ? q.pos[2] : 0; } cx /= ks.length; cz /= ks.length; const o = POS[key] || [0, 0], g = W3.group([o[0], 0, o[1]], [0, 0, 0], ks); scene.kids.push(g); MOV.push({ k: key, c: [cx, 1, cz], g, lim: [-W / 2 + 0.8, W / 2 - 0.8, back + 0.8, 7.6] }); }; // you can drag any of these around the room
     // couch: along the left wall, facing into the room
     { const c = it('d_couch'), st = c ? c[2] : R.busted ? 2 : 0, col = c ? c[3] : R.busted ? '#5a4a3a' : '#4a2a1e', col2 = c ? c[4] : '#2a2a2a', g = W3.group([-W / 2 + 1.3, 0, -3.4], [0, Math.PI / 2, 0]), k = (mt, p, s2, r) => g.kids.push(W3.node(m('box', box(1, 1, 1)), mt, p, r || [0, 0, 0], s2));
       const M = toon(col, { spec: st === 1 ? 1.6 : 0.3, shin: st === 1 ? 120 : 20 }), len = st === 4 ? 6 : st === 3 ? 3 : 4.2;
@@ -82,6 +83,7 @@
       if (st === 0) k(W3.mat('#e8f4ff', { alpha: 0.25, blend: true, spec: 2.5, shin: 200 }), [0, 0.95, 0], [len + 0.08, 1.0, 1.66]); // the plastic cover
       if (st === 4) { const g2 = W3.group([-W / 2 + 4.4, 0, -6.9], [0, 0, 0]); g2.kids.push(W3.node(m('box', box(1, 1, 1)), M, [0, 0.55, 0], [3.2, 0.55, 1.6])); g2.kids.push(W3.node(m('box', box(1, 1, 1)), M, [0, 1.3, -0.65], [3.2, 1.1, 0.35])); scene.kids.push(g2); }
       scene.kids.push(g); }
+    mv('d_couch', K0);
     // TV: on the back wall, left of the middle (you stand in the middle)
     { const t = it('d_tv'), st = t ? t[2] : R.busted ? 0 : 1, frame = toon(t ? t[3] : '#111', { spec: 1.4, shin: 120 }), scr = W3.mat(['#1e3a8a', '#0f172a', '#312e81', '#e5e7eb', '#1e3a8a'][st], { unlit: true }), x = -W * 0.26;
       if (st === 0) { bx(toon('#7a5a3a'), [x, 0.6, back + 1.2], [1.6, 1.2, 1.2]); bx(frame, [x, 1.95, back + 1.2], [1.8, 1.5, 1.4]); bx(W3.mat('#3a4a5a', { unlit: true }), [x, 1.95, back + 1.92], [1.4, 1.1, 0.02]); SCR = { c: [x, 1.95, back + 1.94], w: 1.4, h: 1.1 }; }
@@ -92,6 +94,7 @@
         n(m('sph', sphere(10)), W3.mat('#fffbe6', { unlit: true }), [0, H - 0.45, 0.93], [0, 0, 0], [0.18, 0.18, 0.05]); SCR = { c: [0, H * 0.55, back + 0.24], w: sw, h: sh }; }
       else if (st === 5 && BIG[place.home]) { const sw = W - 2.4, sh = Math.min(H - 1.6, sw * 0.56); bx(frame, [0, 0.8 + sh / 2, back + 0.22], [sw + 0.3, sh + 0.3, 0.14]); bx(W3.mat('#1e3a8a', { unlit: true }), [0, 0.8 + sh / 2, back + 0.3], [sw, sh, 0.02]); for (let i = 0; i < 40; i++) n(m('sph6', sphere(6)), W3.mat('#ffcc33', { unlit: true }), [-sw / 2 - 0.15 + (i % 20) * (sw + 0.3) / 19, i < 20 ? 0.65 : 0.95 + sh, back + 0.32], [0, 0, 0], [0.08, 0.08, 0.04]); SCR = { c: [0, 0.8 + sh / 2, back + 0.32], w: sw, h: sh }; }
       else { const w2 = st === 2 ? 4.2 : 3.4; bx(frame, [x, 2.9, back + 0.22], [w2, w2 * 0.56, 0.12]); bx(scr, [x, 2.9, back + 0.29], [w2 * 0.94, w2 * 0.5, 0.02]); bx(toon('#2a2a2a'), [x, 0.4, back + 0.6], [w2 * 0.9, 0.8, 0.8]); SCR = { c: [x, 2.9, back + 0.31], w: w2 * 0.94, h: w2 * 0.5 }; } }
+    K0 = scene.kids.length;
     // rug: under the middle
     { const r = it('d_rug'); if (r || !R.busted) { const st = r ? r[2] : 0, c = r ? r[3] : '#7a1020', c2 = r ? r[4] : '#c9a227';
       const tex = W3.canvasTex('h3rug_' + (r ? r[0] : 'def'), 256, 256, (x, w, h) => { x.fillStyle = c; x.fillRect(0, 0, w, h); x.strokeStyle = c2; x.lineWidth = 10; x.strokeRect(14, 14, w - 28, h - 28);
@@ -101,6 +104,7 @@
         if (st === 0) for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 20, 8 + Math.random() * 12, 0, 0, 7); x.fill(); } });
       if (st === 3) n(m('cyl', cylinder(1, 1, 1, 40)), W3.mat([1, 1, 1], { tex, spec: 0.1 }), [0, 0.015, -0.3], [0, 0, 0], [5.8, 0.02, 5.8]);
       else n(m('h3rugP', plane(1, 1)), W3.mat([1, 1, 1], { tex, spec: 0.1 }), [0, 0.015, -0.3], [0, 0, 0], [12, 1, 8.4]); } }
+    mv('d_rug', K0);
     // wall art: on the back wall, right of the middle
     const wallTaken = (() => { const t = it('d_tv'); return t && (t[2] === 3 || (t[2] === 5 && BIG[place.home])); })();
     { const a = it('d_art'); const st = wallTaken ? -1 : a ? a[2] : R.busted ? -1 : 0, x = W * 0.3, y = H * 0.55 + (W > 16 ? 0 : 0), c = a ? a[3] : '#c9a227', c2 = a ? a[4] : '#111';
@@ -112,13 +116,16 @@
           if (st === 3) for (let i = 0; i < 3; i++) { g.fillStyle = '#111'; g.fillRect(14 + i * 80, 30, 70, 120); g.fillStyle = c; g.beginPath(); g.arc(49 + i * 80, 80, 26, 0, 7); g.fill(); }
           if (st === 4) { g.fillStyle = c; g.font = '900 120px Impact, sans-serif'; g.fillText('$', w / 2, h / 2 + 42); } });
         bx(toon(c2 === '#111' ? '#2a1a0a' : c2, { spec: 1.6 }), [px, H * 0.78, back + 0.2], [3.4, 2.5, 0.08]); bx(W3.mat([1, 1, 1], { tex, unlit: st === 2 }), [px, H * 0.78, back + 0.25], [3.1, 2.2, 0.02]); } }
+    K0 = scene.kids.length;
     // lamp: the back left corner
-    { const l = it('d_lamp'), st = l ? l[2] : 0, c = l ? l[3] : '#fff2c0', x = -W / 2 + 1.2, z = back + 1.2;
+    if (dec.d_lamp !== 'off') { const l = it('d_lamp'), st = l ? l[2] : 0, c = l ? l[3] : '#fff2c0', x = -W / 2 + 1.2, z = back + 1.2;
       if (st === 0) { cy(toon('#111'), [0, H - 0.6, -0.5], [0.03, 1.2, 0.03]); n(m('sph', sphere(10)), W3.mat('#fff2c0', { unlit: true }), [0, H - 1.25, -0.5], [0, 0, 0], [0.18, 0.22, 0.18]); }
       else if (st === 1) { cy(toon('#2a2d33'), [x, 0.03, z], [0.45, 0.06, 0.45]); cy(toon('#2a2d33'), [x, 2, z], [0.05, 4, 0.05]); cy(W3.mat(c, { unlit: true }), [x, 4.1, z], [0.5, 0.6, 0.5]); }
       else if (st === 2) { bx(toon('#2a2a2e'), [x, 0.6, z], [0.9, 1.2, 0.9]); cy(W3.mat(c, { alpha: 0.8, blend: true, unlit: true }), [x, 1.75, z], [0.25, 1.1, 0.25]); }
       else if (st === 3) { bx(W3.mat(c, { unlit: true }), [0, H - 0.2, back + 0.22], [W - 0.5, 0.08, 0.06]); bx(W3.mat(c, { unlit: true }), [-W / 2 + 0.22, H - 0.2, back / 2 + 4], [0.06, 0.08, -back + 7]); bx(W3.mat(c, { unlit: true }), [W / 2 - 0.22, H - 0.2, back / 2 + 4], [0.06, 0.08, -back + 7]); }
       else { cy(toon('#c9a227', { spec: 2.4 }), [0, H - 0.7, -1], [0.05, 1.4, 0.05]); n(m('h3ch', torus(1, 0.06, 24, 6)), toon('#c9a227', { spec: 2.4 }), [0, H - 1.5, -1], [0, 0, 0], [1.2, 1.2, 1.2]); for (let i = 0; i < 16; i++) { const a2 = i / 16 * 6.283; n(m('sph6', sphere(6)), W3.mat(c, { unlit: true }), [Math.sin(a2) * 1.2, H - 1.75, -1 + Math.cos(a2) * 1.2], [0, 0, 0], [0.12, 0.3, 0.12]); } } }
+    mv('d_lamp', K0);
+    K0 = scene.kids.length;
     // plant: the back right corner
     { const p = it('d_plant'), st = p ? p[2] : R.busted ? 0 : 1, c = p ? p[3] : '#2f5a1a', x = W / 2 - 1.2, z = back + 1.2;
       cy(toon(p && p[5] ? p[4] : '#7a3a1a', { spec: p && p[5] ? 2.4 : 0.3 }), [x, 0.45, z], [0.5, 0.9, 0.5]);
@@ -127,6 +134,8 @@
       else if (st === 2) { cy(toon('#7a5a3a'), [x, 2.2, z], [0.12, 3, 0.12]); for (let i = 0; i < 6; i++) n(m('sph', sphere(8)), toon(c), [x + Math.sin(i) * 0.8, 3.8, z + Math.cos(i) * 0.8], [0, i, 0.5], [0.9, 0.1, 0.3]); }
       else if (st === 3) for (let i = 0; i < 6; i++) n(m('sph', sphere(8)), toon(['#e11d48', '#f472b6', '#facc15', c][i % 4]), [x + (rnd() - 0.5) * 0.6, 1.4 + rnd() * 0.5, z + (rnd() - 0.5) * 0.6], [0, 0, 0], [0.18, 0.18, 0.18]);
       else { cy(toon('#5a3a1a'), [x, 1.6, z], [0.1, 1.8, 0.1]); for (let i = 0; i < 14; i++) bx(toon('#16a34a'), [x + (rnd() - 0.5) * 1.2, 2.2 + rnd() * 1.2, z + (rnd() - 0.5) * 1.2], [0.3, 0.02, 0.15], [rnd(), rnd() * 3, 0]); } }
+    mv('d_plant', K0);
+    K0 = scene.kids.length;
     // bar / fridge: along the right wall
     { const b = it('d_bar'), st = b ? b[2] : R.busted ? 0 : 1, c = b ? b[3] : '#e5e7eb', x = W / 2 - 1.0, z = -4.6;
       if (st === 0) { bx(toon(c === '#e5e7eb' ? '#1d4ed8' : c), [x, 0.45, z], [1.4, 0.9, 1.0]); bx(toon('#f8fafc'), [x, 0.95, z], [1.45, 0.1, 1.05]); }
@@ -134,6 +143,8 @@
       else if (st === 2) { bx(toon('#3a2010', { spec: 0.8 }), [x - 0.2, 0.9, z], [1.0, 1.8, 3.6]); bx(toon(c, { spec: 2, shin: 160 }), [x - 0.2, 1.85, z], [1.1, 0.08, 3.7]); for (let i = 0; i < 6; i++) cy(toon(['#14532d', '#7c2d12', '#c9a227'][i % 3], { spec: 2, alpha: 0.9 }), [x + 0.55, 2.4, z - 1.5 + i * 0.6], [0.1, 0.5, 0.1]); }
       else if (st === 3) { bx(toon('#9ca3af', { spec: 1.6 }), [x, 1.6, z], [1.3, 3.2, 1.3]); bx(W3.mat('#cfe8ff', { alpha: 0.5, blend: true, spec: 2.5 }), [x - 0.66, 1.6, z], [0.02, 2.9, 1.1]); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) cy(toon(['#e11d48', '#16a34a', '#facc15', '#2563eb'][(i + j) % 4]), [x - 0.3, 0.5 + j * 0.75, z - 0.4 + i * 0.27], [0.08, 0.3, 0.08]); }
       else { bx(toon('#111', { spec: 1.2 }), [W / 2 - 0.3, 2.6, z], [0.4, 4.4, 4.4]); for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) cy(toon(c, { spec: 3, shin: 220 }), [W / 2 - 0.55, 0.8 + j * 0.85, z - 1.8 + i * 0.72], [0.09, 0.45, 0.09]); } }
+    mv('d_bar', K0);
+    K0 = scene.kids.length;
     // speakers: both sides of the TV
     { const s = it('d_speaker'); if (s || !R.busted) { const st = s ? s[2] : 1, c = s ? s[3] : '#111', x0 = wallTaken ? 0 : -W * 0.26, k = (x, hgt, w2) => { bx(toon(c, { spec: 0.8 }), [x, hgt / 2, back + 0.8], [w2, hgt, 0.9]); cy(toon('#333'), [x, hgt * 0.62, back + 1.27], [w2 * 0.32, 0.05, w2 * 0.32], [Math.PI / 2, 0, 0]); };
       if (st === 0) { bx(toon(c), [x0 + 2.4, 0.4, back + 1.4], [1.2, 0.6, 0.4]); }
@@ -141,6 +152,7 @@
       else if (st === 2) for (const sx of [-1, 1]) { k(x0 + sx * 2.7, 1.2, 1.2); k(x0 + sx * 2.7, 1.2, 1.2); bx(toon(c), [x0 + sx * 2.7, 1.8, back + 0.8], [1.2, 1.2, 0.9]); }
       else if (st === 3) k(x0 + 2.7, 1.8, 1.1);
       else for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) bx(toon(c, { spec: 0.8 }), [x0 + sx * 2.8, 0.7 + j * 1.35, back + 0.8], [1.4, 1.3, 1.0]); } }
+    mv('d_speaker', K0);
     // busted spots: trash on the floor, a bucket under the leak
     // ---------- the outside: your room is one corner of the house. The rest of the house is closed up beside it (you can't see in),
     //            and the street runs down the other side: the block, the corner store, the cars, the people. All of it at night. ----------
@@ -181,8 +193,8 @@
       if (root.CARS) for (let i = 0; i < (rich ? 3 : 2); i++) try { let cfg = root.CARS.randomCar(seed + i * 11); const c = root.CARS.build(W3, cfg); const g = G2(RX - 2.4, 0, z0 + 1 + i * 7, i % 2 ? 0 : Math.PI); g.kids.push(c); } catch (e) {}
       if (poor) { bx(T('#a8a8a8', { alpha: 0.7, blend: true }), [xw + 2, 0.6, z1 + 4], [1, 0.9, 0.7]); bx(T('#d8cfb8'), [-W / 2 - 3, 0.15, z1 + 4.5], [3, 0.3, 2], [0, 0.4, 0]); }
       // the people on the block: a couple standing out front, posted up (shadows at night, so it's anybody)
-      const shade = T('#1b1716', { outline: 0.006 }); for (let i = 0; i < (rich ? 4 : 3); i++) { const px = rich ? (i < 2 ? HX + HW / 2 - 3.6 + i * 2.2 : xw + 2.2) : xw + 1.6 + (i % 2) * 0.9, pz = rich && i < 2 ? z1 + 3.2 : z1 + 2 + i * 1.4; const g = G2(px, 0, pz, pr(i + 50) * 6);
-        K(g, shade, [0, 0.8, 0], [0.45, 1.6, 0.3]); g.kids.push(W3.node(m('sph', sphere(10)), shade, [0, 1.95, 0], [0, 0, 0], [0.24, 0.27, 0.24])); if (pr(i + 60) < 0.5) g.kids.push(W3.node(m('sph', sphere(6)), W3.mat('#ff7a1a', { unlit: true }), [0.2, 1.9, 0.2], [0, 0, 0], [0.04, 0.04, 0.04])); }
+      const pr2 = i => (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(seed + i * 977 + 13); for (let i = 0; i < (rich ? 4 : 3); i++) { const px = rich ? (i < 2 ? HX + HW / 2 - 3.6 + i * 2.2 : xw + 2.2) : xw + 1.8 + (i % 2) * 1.1, pz = rich && i < 2 ? z1 - 3 - i * 2 : z1 - 3 - i * 2.6; // posted up down the sidewalk, out of your way const g = G2(px, 0, pz, pr(i + 50) * 6);
+        try { const P = W3.buildPlayer(root.ANIME.randomLook(pr2(i))); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); } catch (e) {} }
       // the big money spots stay hood: iron fence with spikes, a pit bull, the whips lined up, guards and lights at the lord's compound
       if (rich) { for (let i = 0; i < 30; i++) cy(T('#111', { spec: 0.8 }), [xw + 3.2, 1.1, z0 - 4 + i * ((z1 - z0 + 12) / 29)], [0.04, 2.2, 0.04]); bx(T('#111'), [xw + 3.2, 2.1, (z0 + z1) / 2 + 2], [0.06, 0.08, z1 - z0 + 12]);
         { const g = G2(xw + 1.4, 0, z1 + 5.5, -0.8), dog = T('#7a7066'); K(g, dog, [0, 0.45, 0], [0.4, 0.4, 0.9]); K(g, dog, [0, 0.65, 0.5], [0.32, 0.32, 0.35]); for (const lx of [-0.15, 0.15]) for (const lz of [-0.3, 0.3]) K(g, dog, [lx, 0.15, lz], [0.1, 0.3, 0.1]); }
@@ -195,5 +207,5 @@
   // hook into the room builder: houses get the real room when you're not at the card table
   const P = root.WORLD.World.prototype, old = P.buildRoom;
   P.buildRoom = function (opts) { const scene = old.call(this, opts); try { const pl = root.PLACES && opts && opts.house3d && root.PLACES.byId(opts.room); if (pl && pl.home) build(this, scene, pl, opts.house3d || {}); } catch (e) { console.log('house3d', e); } return scene; };
-  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR, sky: () => SKY, walls: () => WALLS, size: id => { const p = root.PLACES && root.PLACES.byId(id); if (!p || !p.home) return null; const R0 = RUNG[p.home], i = +(String(id).match(/(\d+)$/) || [0, 0])[1], g = 1 + 0.22 * Math.min(17, i) / 17; return { w: R0.w * g, d: R0.d * g, h: R0.h }; } };
+  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR, movable: () => MOV, sky: () => SKY, walls: () => WALLS, size: id => { const p = root.PLACES && root.PLACES.byId(id); if (!p || !p.home) return null; const R0 = RUNG[p.home], i = +(String(id).match(/(\d+)$/) || [0, 0])[1], g = 1 + 0.22 * Math.min(17, i) / 17; return { w: R0.w * g, d: R0.d * g, h: R0.h }; } };
 })(window);

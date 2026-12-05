@@ -39,8 +39,8 @@
   function leave(quiet) { const was = H.on; try { if (was) setTimeout(paintCard, 50); } catch (e) {} H.on = false; document.body.classList.remove('inHouse'); stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } } catch (e) {} if (was && !quiet) A.goHome(); }
   // the camera circles the house: drag to turn it, pinch (or the + − buttons) to zoom, all the way out to a bird's-eye view
   const ORB = { yaw: 0.42, pitch: 0.72, k: 1 };
-  function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const back = -(R0.d + 1), c = [0, 0.6, (back + 8.2) / 2];
-    const dist = (R0.w * 0.9 + 14) * ORB.k, cp = Math.cos(ORB.pitch);
+  function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const back = -(R0.d + 1), c = [R0.w * 0.14, 0.6, (back + 8.2) / 2]; // aim a little right of the room so the whole room sits left of the buttons
+    const dist = (Math.max(R0.w * 1.12, R0.d * 1.4) + 15) * ORB.k, cp = Math.cos(ORB.pitch);
     return { pos: [c[0] + Math.sin(ORB.yaw) * cp * dist, c[1] + Math.sin(ORB.pitch) * dist, c[2] + Math.cos(ORB.yaw) * cp * dist], at: c, fov: 52 }; }
   function orbit(el) { const pts = new Map(); let pinch = 0;
     el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
@@ -70,19 +70,21 @@
     document.getElementById('hiStop').onclick = stopVideo;
   }
   function playVideo(file) { stopVideo(); H.url = URL.createObjectURL(file); const v = document.createElement('video'); v.src = H.url; v.playsInline = true; v.loop = true; v.controls = false; v.setAttribute('playsinline', '');
-    v.style.cssText = 'position:fixed;z-index:15;object-fit:cover;background:#000;pointer-events:none;box-shadow:0 0 30px rgba(255,255,230,.25)'; document.body.appendChild(v); H.video = v; v.play().catch(() => {});
+    v.muted = false; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1'; document.body.appendChild(v); H.tex = null; H.vNode = null; H.video = v; v.play().catch(() => {});
     const s = document.getElementById('hiStop'); if (s) s.style.display = ''; A.toast('📺 Playing on your TV. It’s just on your phone.', 3000); }
-  function stopVideo() { if (H.video) { try { H.video.pause(); } catch (e) {} H.video.remove(); H.video = null; } if (H.url) { URL.revokeObjectURL(H.url); H.url = ''; } const s = document.getElementById('hiStop'); if (s) s.style.display = 'none'; }
-  function placeVideo(R) { const v = H.video, S2 = root.HOUSE3D && root.HOUSE3D.screen(); if (!v) return; if (!S2 || !R) { v.style.visibility = 'hidden'; return; }
-    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.project([S2.c[0] + a * S2.w / 2, S2.c[1] + b * S2.h / 2, S2.c[2]])), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys); if (!(r - l > 20) || !isFinite(l)) { v.style.visibility = 'hidden'; return; }
-    Object.assign(v.style, { visibility: document.getElementById('dlg') && document.getElementById('dlg').classList.contains('on') ? 'hidden' : 'visible', left: Math.round(l) + 'px', top: Math.round(t) + 'px', width: Math.round(r - l) + 'px', height: Math.round(b - t) + 'px' }); }
+  function stopVideo() { if (H.vNode && H.vScene) { H.vScene.kids = H.vScene.kids.filter(k => k !== H.vNode); } H.vNode = null; H.tex = null; if (H.video) { try { H.video.pause(); } catch (e) {} H.video.remove(); H.video = null; } if (H.url) { URL.revokeObjectURL(H.url); H.url = ''; } const s = document.getElementById('hiStop'); if (s) s.style.display = 'none'; }
+  // the video is painted onto the TV itself, so it stays on the wall and you stand in front of it
+  function placeVideo(R) { const v = H.video, S2 = root.HOUSE3D && root.HOUSE3D.screen(); if (!v || !R || !S2 || !A.scene) return; const scene = A.scene(), W3 = A.W3(); if (!scene || !W3) return;
+    if (!H.tex) { const c = document.createElement('canvas'); c.width = c.height = 2; H.tex = R.texture(c, { clamp: true }); }
+    if (v.readyState >= 2 && v.videoWidth) R.retex(H.tex, v);
+    if (!H.vNode || H.vScene !== scene || !scene.kids.includes(H.vNode)) { H.vNode = W3.node(W3.m('hiVid', root.G3.plane(1, 1)), W3.mat([1, 1, 1], { tex: H.tex, unlit: true, twoSide: true }), [S2.c[0], S2.c[1], S2.c[2] + 0.02], [Math.PI / 2, 0, 0], [S2.w, 1, S2.h]); H.vScene = scene; scene.kids.push(H.vNode); } }
+
   // ---------- the Your stuff side and the closet: the whole house from out front, you standing in front of it in what you've got on,
   //            your car at the curb, your pet next to you. Everything you change shows right here. ----------
   function yardOn() { return !!myHouse(); }
   function yard(W3, scene) { const S = A.state(), p = myHouse(), sz = root.HOUSE3D.size(p.id), xw = sz.w / 2 + 0.15, z1 = 8.35, ax = xw - 3.2, az = z1 + 2.4, out = { ax, az, xw };
     scene.kids = scene.kids.filter(k => k !== W3.table);
-    try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0]; const g = W3.group([ax, 0, az], [0, 0.25, 0]); g.kids.push(P); scene.kids.push(g); out.P = P; } catch (e) {}
+    try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([ax, 0, az], [0, 0.25, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); out.P = P; } catch (e) {}
     if (root.CARS && S.car) try { const c = root.CARS.build(W3, root.CARS.cfgOf(S.car)); const g = W3.group([xw + 6.6, 0, z1 + 4.5], [0, 0, 0]); g.kids.push(c); scene.kids.push(g); out.car = c; } catch (e) {}
     if (root.PETS && S.pet) try { const cfg = root.PETS.cfgOf(S.pet); if (cfg.p_pet !== 'none') { const pg = root.PETS.build(W3, cfg); pg.pos = [ax - 1.3, 0, az + 0.8]; pg.rot = [0, 0.4, 0]; pg.scl = [1.2, 1.2, 1.2]; scene.kids.push(pg); out.pet = pg; } } catch (e) {}
     H.yard = out; return out; }
@@ -96,5 +98,20 @@
     return { pos: [y.ax + d * 0.35, ty + d * 0.12, y.az + d], at: [y.ax + d * 0.42, ty, y.az], fov: 42 }; }
   function yardFrame(dt) { const y = H.yard; if (!y) return; if (y.pet && root.PETS) try { root.PETS.tick(y.pet, dt); } catch (e) {} if (y.car && root.CARS) try { root.CARS.tick(y.car, performance.now() / 1000, dt); } catch (e) {} const R = A.R(); if (R) { R.cam.far = 220; const sk = root.HOUSE3D.sky(); if (sk) { if (!H.bg0) H.bg0 = R.bg.slice(); R.bg = hex(sk); } } }
   function yardOff() { H.yard = null; const R = A.R(); if (R && !H.on) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } }
+  // ---------- move your stuff: put a finger (or the mouse) on a piece of furniture and drag it where you want it ----------
+  const DR = { it: null, id: null, last: null };
+  function dragOk() { return H.on || (A && A.decorOpen && A.decorOpen()); }
+  function itemAt(x, y) { const R = A.R(), M = root.HOUSE3D && root.HOUSE3D.movable ? root.HOUSE3D.movable() : []; let best = null, bd = 55;
+    if (!R) return null; for (const it of M) { const s = R.project([it.c[0] + it.g.pos[0], it.c[1], it.c[2] + it.g.pos[2]]); const d = Math.hypot(s[0] - x, s[1] - y); if (isFinite(d) && d < bd) { bd = d; best = it; } } return best; }
+  function relXY(e) { const R = A.R(), c = R && R.canvas, r = c ? c.getBoundingClientRect() : { left: 0, top: 0 }; return [e.clientX - r.left, e.clientY - r.top]; }
+  function onDown(e) { if (!dragOk() || DR.it) return; const t = e.target; if (!t || !(t.id === 'gl' || t.id === 'hiTouch' || t.tagName === 'CANVAS')) return;
+    const [x, y] = relXY(e), it = itemAt(x, y); if (!it) return; DR.it = it; DR.id = e.pointerId; DR.last = [x, y]; e.stopPropagation(); e.preventDefault(); A.toast && A.toast('✋ Drag it where you want it', 1200); }
+  function onMove(e) { const it = DR.it; if (!it || e.pointerId !== DR.id) return; e.stopPropagation(); e.preventDefault(); const R = A.R(), [x, y] = relXY(e), mx = x - DR.last[0], my = y - DR.last[1]; DR.last = [x, y];
+    const p = [it.c[0] + it.g.pos[0], 0, it.c[2] + it.g.pos[2]], s0 = R.project(p), sx = R.project([p[0] + 1, 0, p[2]]), sz = R.project([p[0], 0, p[2] + 1]);
+    const a = sx[0] - s0[0], b = sz[0] - s0[0], c = sx[1] - s0[1], d = sz[1] - s0[1], det = a * d - b * c; if (Math.abs(det) < 1e-3) return;
+    const dx = (d * mx - b * my) / det, dz = (-c * mx + a * my) / det, L = it.lim;
+    it.g.pos[0] = Math.max(L[0] - it.c[0], Math.min(L[1] - it.c[0], it.g.pos[0] + dx)); it.g.pos[2] = Math.max(L[2] - it.c[2], Math.min(L[3] - it.c[2], it.g.pos[2] + dz)); }
+  function onUp(e) { const it = DR.it; if (!it || e.pointerId !== DR.id) return; DR.it = null; e.stopPropagation(); const S = A.state(); S.decorPos = S.decorPos || {}; S.decorPos[it.k] = [Math.round(it.g.pos[0] * 100) / 100, Math.round(it.g.pos[2] * 100) / 100]; A.save(); snapSoon(); }
+  addEventListener('pointerdown', onDown, true); addEventListener('pointermove', onMove, true); addEventListener('pointerup', onUp, true); addEventListener('pointercancel', onUp, true);
   root.HOUSEIN = { _yard: () => H.yard, attach(a) { A = a; paintCard(); }, paintCard, after, snapSoon, yardOn, yard, yardCam, yardFrame, yardOff, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
 })(window);

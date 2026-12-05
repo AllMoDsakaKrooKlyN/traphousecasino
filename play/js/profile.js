@@ -43,7 +43,7 @@
     scene.kids.push(W3.node(m('pfPlane', G.plane(40, 40)), W3.mat([1, 1, 1], { tex: fl, spec: 0.2 }), [0, 0, 0]));
     scene.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon('#1a1424'), [0, 6, -9], [0, 0, 0], [40, 12, 0.3]));
     const L = P.who.look || {};
-    try { const pl = W3.group([-3.4, 0, 1.4], [0, 0.45, 0]); const body = W3.buildPlayer(L); if (body.parts && body.parts.legs) { body.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); body.pos = [0, 2.62, 0]; } pl.kids.push(body); scene.kids.push(pl); } catch (e) {}
+    try { const pl = W3.group([-3.4, 0, 1.4], [0, 0.45, 0]); const body = W3.buildPlayer(L); if (body.parts && body.parts.legs) { body.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); body.pos = [0, body.standY || 2.62, 0]; } pl.kids.push(body); scene.kids.push(pl); } catch (e) {}
     if (root.CARS) try { const cfg = L.car ? root.CARS.unpack(L.car) : null; if (cfg || P.who.mine) { const car = root.CARS.build(W3, cfg || root.CARS.DEFAULT); const g = W3.group([0.4, 0, -2.6], [0, -0.35, 0]); g.kids.push(car); scene.kids.push(g); P.car = car; } } catch (e) {}
     if (root.PETS) try { const cfg = L.pet ? root.PETS.unpack(L.pet) : null; if (cfg && cfg.p_pet !== 'none') { const pg = root.PETS.build(W3, cfg); pg.pos = [-1.4, 0, 2.8]; pg.rot = [0, -0.3, 0]; pg.scl = [1.3, 1.3, 1.3]; scene.kids.push(pg); P.pet = pg; } else P.pet = null; } catch (e) { P.pet = null; }
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);

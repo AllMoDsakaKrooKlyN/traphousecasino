@@ -189,7 +189,7 @@
     const z = o.z !== undefined ? o.z : -7.0 - Math.random() * 0.8, lim = ringX(z, o.cart ? 1.4 : 0.9); let x0 = o.x !== undefined ? o.x : -14 * dir; if (Math.abs(x0) > lim) x0 = Math.sign(x0) * lim; const holder = W3.group([x0, 0, z], [0, dir * Math.PI / 2, 0]); holder.scl = [0.62, 0.62, 0.62];
     let P;
     if (def.kind === 'dog') { P = dog(W3); holder.kids.push(P); }
-    else { const look = Object.assign({ anime: 1 }, root.ANIME.DEFAULT, def.look, fiendLook(def)); P = W3.buildPlayer(look); const up = W3.group([0, 2.62, 0]); up.kids.push(P); holder.kids.push(up); }
+    else { const look = Object.assign({ anime: 1 }, root.ANIME.DEFAULT, def.look, fiendLook(def)); P = W3.buildPlayer(look); const up = W3.group([0, P.standY || 2.62, 0]); up.kids.push(P); holder.kids.push(up); }
     if (def.kind === 'fiend' || def.kind === 'tweaker') rag(W3, P, holder, forceCart !== null ? forceCart : def.kind === 'fiend' && Math.random() < 0.6);
     ctx.scene.kids.push(holder);
     const speed = o.speed || (def.kind === 'tweaker' ? 2.6 : def.kind === 'dog' ? 3.2 : def.kind === 'og' ? 1.3 : 1.8);
@@ -219,7 +219,7 @@
     // on the curb everybody stands up to shoot dice
     if (ctx.players) for (const pl of ctx.players) { const P = pl.P; if (!P || !P.parts || !P.parts.legs) continue;
       const stand = curb && ctx.mode === 'game';
-      if (stand) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0.35]; P.__stood = 1; }
+      if (stand) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0.35]; P.__stood = 1; }
       else if (P.__stood) { P.parts.legs.forEach(L => { L[0].rot = [-1.45, 0, 0]; L[1].rot = [1.45, 0, 0]; }); P.pos = [0, 0, 0]; P.__stood = 0; } }
     if (W2.scene !== ctx.scene) { W2.list = []; W2.scene = ctx.scene; W2.next = 4 + Math.random() * 6; if (bubbleEl) bubbleEl.style.display = 'none'; }
     const hood = !!hoodOf(cur) && (ctx.mode === 'game' || ctx.mode === 'table');
@@ -241,7 +241,7 @@
   function actBubble(text, P, ctx) { if (!ACT.el) { ACT.el = document.createElement('div'); ACT.el.style.cssText = 'position:fixed;z-index:5;pointer-events:none;background:#fff;color:#111;font:700 13px system-ui;border-radius:12px;padding:5px 10px;box-shadow:0 3px 10px rgba(0,0,0,.4);transform:translate(-50%,-100%);white-space:nowrap'; document.body.appendChild(ACT.el); }
     if (!text) { ACT.el.style.display = 'none'; return; } const h = P && P.parts && P.parts.head && P.parts.head.world; if (!h) return; const q = ctx.R.project([h[12], h[13] + 0.35, h[14]]);
     ACT.el.textContent = text; ACT.el.style.display = 'block'; ACT.el.style.left = Math.max(90, Math.min(innerWidth - 90, q[0])) + 'px'; ACT.el.style.top = Math.max(70, Math.min(innerHeight - 40, q[1])) + 'px'; }
-  const person = (W3, look) => { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); const up = W3.group([0, 2.62, 0]); up.kids.push(P); return { P, up }; };
+  const person = (W3, look) => { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); const up = W3.group([0, P.standY || 2.62, 0]); up.kids.push(P); return { P, up }; };
   const sitPose = P => { if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [-1.45, 0, 0]; L[1].rot = [1.45, 0, 0]; }); };
   const rightArm = P => P.parts && P.parts.arms && (P.parts.arms.find(a => a.s === -1) || P.parts.arms[1]);
   function holdThing(W3, P, build) { const a = rightArm(P); if (!a || !a.hand) return null; const H = root.EMOTES ? EMOTES.PROP_HOLD : { pos: [0, -0.07, -0.06], rot: [Math.PI, 0, 0], sc: 0.35 }; const g = W3.group(H.pos.slice(), H.rot.slice()); g.scl = [H.sc, H.sc, H.sc]; build(g); a.hand.kids.push(g); return g; }

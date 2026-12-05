@@ -52,10 +52,10 @@
     for (let i = 0; i < 22; i++) add(m('sph', sphere(6)), toon(['#e11d48', '#f8fafc', '#facc15', '#4a3a2a'][i % 4]), [(rnd() - 0.5) * 40, 0.06, 0.5 + rnd() * 3.2], [0, 0, 0], [0.2, 0.06, 0.15]);
     if (root.CARS) for (let i = 0; i < 3; i++) try { const c = root.CARS.build(W3, root.CARS.randomCar(77 + i * 13)); const g = W3.group([-8 + i * 11, 0, 6.6], [0, i % 2 ? 0 : Math.PI, 0]); g.kids.push(c); scene.kids.push(g); } catch (e) {}
     // the bouncer by the door, and a few people posted up out front (shadows)
-    const shade = toon('#1b1716', { outline: 0.006 }), stand = (x, z, ry, big) => { const g = W3.group([x, 0, z], [0, ry, 0]); g.kids.push(W3.node(m('box', box(1, 1, 1)), shade, [0, 0.85, 0], [0, 0, 0], [big ? 0.7 : 0.45, 1.7, big ? 0.42 : 0.3])); g.kids.push(W3.node(m('sph', sphere(10)), shade, [0, 2.05, 0], [0, 0, 0], [0.25, 0.28, 0.25])); scene.kids.push(g); };
-    stand(4.6, -1.6, 0.2, 1); stand(-2.4, 1.2, 0.8); stand(-1.6, 1.8, -2.2); stand(8.4, 0.6, 2.6);
+    const pr = rnd0(41), stand = (x, z, ry, big) => { const g = W3.group([x, 0, z], [0, ry, 0]); try { const look = root.ANIME.randomLook(pr); if (big) look.g = 'boy'; const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; if (big) P.scl = P.scl.map(v => v * 1.12); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); } catch (e) {} scene.kids.push(g); }; // real people posted up out front (the big one works the door)
+    stand(6.2, -1.4, -0.5, 1); stand(-4.6, -0.4, 0.9);
     // you, out front
-    try { const S = A.state(), P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0]; const g = W3.group([0.5, 0, 1.2], [0, 0.15, 0]); g.kids.push(P); scene.kids.push(g); F.me3d = g; } catch (e) {}
+    try { const S = A.state(), P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([0.5, 0, 1.2], [0, 0.15, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); F.me3d = g; } catch (e) {}
     // the people in the lot (live)
     lotPeople(W3, scene, m, toon);
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
@@ -66,13 +66,13 @@
     const L = [...F.roster.values()].filter(p => p.i !== F.me).slice(0, LOT_MAX), rnd = rnd0(99);
     // the regulars who are always out there (computer folks), so the lot is never dead; real players take their spots
     const amb = Math.max(0, 7 - L.length), ar = rnd0(7);
-    for (let k = 0; k < amb; k++) { try { const look = root.ANIME.randomLook(ar), P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0];
-      const g = W3.group([-34 + (k % 4) * 4.2 + ar() * 1.5, 0, -6 + Math.floor(k / 4) * 5 + ar()], [0, ar() * 6.28, 0]); g.kids.push(P); scene.kids.push(g); } catch (e) {} }
+    for (let k = 0; k < amb; k++) { try { const look = root.ANIME.randomLook(ar), P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
+      const g = W3.group([-34 + (k % 4) * 4.2 + ar() * 1.5, 0, -6 + Math.floor(k / 4) * 5 + ar()], [0, ar() * 6.28, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); } catch (e) {} }
     if (root.CARS) for (let k = 0; k < 4; k++) try { const c = root.CARS.build(W3, root.CARS.randomCar(301 + k * 17)); const cg = W3.group([-22 - k * 5.5, 0, -15.5], [0, Math.PI / 2, 0]); cg.kids.push(c); scene.kids.push(cg); } catch (e) {}
     // a little crowd spot: a car with the trunk open and music, a cooler, a dice game on the ground
     bx3(W3, scene, m, toon('#1d4ed8'), [-29, 0.5, 0.5], [1.4, 1, 0.9]); for (let i = 0; i < 2; i++) scene.kids.push(W3.node(m('box', box(1, 1, 1)), toon('#f8fafc'), [-26 + i * 0.3, 0.05, 1.5], [0, i, 0], [0.18, 0.18, 0.18]));
     L.forEach((p, k) => { const x = -38 + (k % 8) * 3.6 + (rnd() - 0.5), z = -10 + Math.floor(k / 8) * 4.2 + (rnd() - 0.5), g = W3.group([x, 0, z], [0, rnd() * 6.28, 0]);
-      let look = null; try { look = JSON.parse(p.look); } catch (e) {} if (k < 18) { try { const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0]; g.kids.push(P); } catch (e) {} }
+      let look = null; try { look = JSON.parse(p.look); } catch (e) {} if (k < 18) { try { const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); } catch (e) {} }
       else { const sh = toon('#1b1716'); g.kids.push(W3.node(m('box', box(1, 1, 1)), sh, [0, 0.85, 0], [0, 0, 0], [0.45, 1.7, 0.3])); g.kids.push(W3.node(m('sph', sphere(10)), sh, [0, 2.05, 0], [0, 0, 0], [0.25, 0.28, 0.25])); }
       scene.kids.push(g); F.nodes.push({ p, g, at: [x, 2.5, z] });
       if (k < 6 && root.CARS && p.car) try { const cfg = root.CARS.unpack(JSON.parse(p.car)); const c = root.CARS.build(W3, cfg); const cg = W3.group([-40 + k * 5.5, 0, -15.5], [0, Math.PI / 2, 0]); cg.kids.push(c); scene.kids.push(cg); } catch (e) {} });

@@ -117,7 +117,7 @@
     const soft = (c, o) => world.mat(c, Object.assign({ toon: 2, spec: 0.12, shin: 24, rim: 0.25 }, o || {}));
     const P = world.group(); P.parts = {}; P.anime3d = true; P.maya = true; P.scl = [1.22, 1.22, 1.22]; P.look = L;
     const body = world.group(); P.kids.push(body); P.parts.body = body;
-    const K = 3.66, rootG = world.group([0, 0.45 - 0.696 * K, 0.0]); rootG.scl = [K * (boy ? 1.04 : 1), K * (boy ? 1.04 : 1), K * (boy ? 1.04 : 1)]; body.kids.push(rootG);
+    const K = 3.66, rootG = world.group([0, 0.45 - 0.696 * K, 0.0]); P.standY = -1.22 * (0.45 - 0.6951 * K * (boy ? 1.04 : 1)); /* standing straight: the soles right on the ground */ rootG.scl = [K * (boy ? 1.04 : 1), K * (boy ? 1.04 : 1), K * (boy ? 1.04 : 1)]; body.kids.push(rootG);
     // the skeleton, posed in code
     const B = J.bones, node = [], skinNode = [], arms = [];
     B.forEach((b, i) => {

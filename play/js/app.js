@@ -184,12 +184,13 @@
   let CARINFO = null, PETNODES = [];
   function carInfo() { if (!window.CARS) return null; const seed = s => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
     return { mine: CARS.cfgOf(S.car), seats: [0, 1, 2, 3].map(i => i === 0 ? CARS.cfgOf(S.car) : looks[i] && looks[i].car ? CARS.unpack(looks[i].car) : CARS.randomCar(seed(names[i] + i))), names: names.slice() }; }
+  function decorFull() { return Object.assign({}, S.decor || {}, { _pos: S.decorPos || {} }); } // what's in your room and where you dragged it
   function rebuildScene() {
     PETNODES = [];
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
-    if (mode === 'housein') { scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];
-      try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); } P.pos = [0, 2.62, 0]; const g = W3.group([0, 0, 1.2], [0, 0, 0]); g.kids.push(P); scene.kids.push(g); } catch (e) {}
+    if (mode === 'housein') { YARD = 0; FRONTON = 0; if (window.HOUSEIN) HOUSEIN.yardOff(); scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: decorFull() }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];
+      try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); } P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([0, 0, 1.2], [0, 0, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); } catch (e) {}
       if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'profile' && window.PROFILE) { scene = PROFILE.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
@@ -198,9 +199,9 @@
     if (window.HOUSEIN) HOUSEIN.yardOff(); FRONTON = 0;
     if (window.FRONT && mode === 'home' && (HPAGE !== 1 || !(window.HOUSEIN && HOUSEIN.yardOn()))) { scene = FRONT.build(W3, HPAGE); players = []; CARINFO = null; FRONTON = 1; YARD = 0; if (window.PARTY) PARTY.reset(scene); return; } // the main menu: out front of the casino, the lot on the left
     if (window.HOUSEIN && HOUSEIN.yardOn() && ((mode === 'home' && HPAGE === 1) || (mode === 'closet' && (edKind === 'closet' || edKind === 'decor')))) { // your stuff: the whole house from out front, you, your car, your pet
-      scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HOUSEIN.yard(W3, scene); if (window.PARTY) PARTY.reset(scene); YARD = 1; return; }
+      scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: decorFull() }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HOUSEIN.yard(W3, scene); if (window.PARTY) PARTY.reset(scene); YARD = 1; return; }
     YARD = 0;
-    scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room, house3d: mode === 'home' || mode === 'closet' ? (S.decor || {}) : null }); // at home your real house is around you
+    scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room, house3d: mode === 'home' || mode === 'closet' ? decorFull() : null }); // at home your real house is around you
     players = [];
     for (let i = 0; i < 4; i++) {
       const seat = W3.group(SEAT[i].pos, [0, SEAT[i].ry, 0]);
@@ -419,6 +420,7 @@
   // tap somebody in the lot: their card (record, add friend, mute, block, report)
   { const cv = document; if (cv) { let dn = null; cv.addEventListener('pointerdown', e => { dn = e.target && (e.target.id === 'gl' || e.target.id === 'home') ? [e.clientX, e.clientY] : null; }); cv.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 10 || !FRONTON || HPAGE !== -1 || !window.FRONT) return; const p = FRONT.picks(e.clientX, e.clientY, R); if (p && window.PROFILE) PROFILE.mini({ pid: p.pid, name: p.name, look: (() => { try { return JSON.parse(p.look); } catch (x) { return null; } })(), game: S.game }); }); } }
   if (window.HOUSEIN) HOUSEIN.attach({ state: () => S, save: () => save(), toast, sfx, R: () => R, goHome: () => goHome(), openEditor: k => openEditor(k), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
+    scene: () => scene, W3: () => W3, decorOpen: () => mode === 'closet' && edKind === 'decor',
     enterHouse: () => { endTry(false); closeDialog(); mode = 'housein'; show('hangScr'); rebuildScene(); } });
   if ($('hHouse')) $('hHouse').onclick = () => { sfx('click'); openEditor('house'); };
   if ($('hLegal')) $('hLegal').onclick = () => { sfx('click'); legalPage(); };
@@ -516,7 +518,7 @@
       if (edTab === 'item1' || edTab === 'item2') { const k = edTab === 'item1' ? 0 : 1; html = [['none', 'Nothing']].concat(CAT.items).map(([v, nm]) => optHtml(S.items[k] === v, !owned('items', v), esc(nm), price('items', v), 'data-v="' + v + '"')).join(''); }
       if (edTab === 'felt') html = CAT.felt.map(([v, nm]) => optHtml(S.felt === v, !owned('felt', v), '<span class="sw" style="background:' + v.split('~')[0] + (v.includes('~') ? ';border:3px solid #ffcc33;box-shadow:0 0 8px #ffe08a' : '') + '"></span>' + esc(nm), price('felt', v), 'data-v="' + v + '"')).join('');
       if (edKind === 'decor') { const cur = (S.decor || {})[edTab], hp = PLACES.byId(S.room) || {}, big = HOUSE3D.BIG[hp.home];
-        html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">Tap to try it in your house. Your stuff stays where you put it.</p>' + optHtml(!cur, false, '✖ Nothing', 0, 'data-v="none"') +
+        html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">Tap to try it in your house. Your stuff stays where you put it.</p>' + optHtml(!cur || cur === 'off', false, edTab === 'd_lamp' ? '✖ No light (take the hanging bulb down)' : '✖ Nothing', 0, 'data-v="none"') +
           HOUSE3D.ITEMS[edTab].map(it => it[0] === 'd_tvmega' && !big ? '' : optHtml(cur === it[0], !owned(edTab, it[0]), esc(it[1]) + '<br><span class="sw" style="background:' + it[3] + ';display:inline-block;width:18px;height:18px;border-radius:5px;border:2px solid ' + it[4] + '"></span>', price(edTab, it[0]), 'data-v="' + it[0] + '"')).join('') + (big ? '' : '<p class="sub" style="grid-column:1/-1">👑 The MEGA wall TV only fits The plug houses and up.</p>'); }
       else if (edKind === 'house') { const rk = String(edTab).split(':')[1], L = PLACES.PLACES.filter(p => p.home === rk), cur = PLACES.byId(S.room);
         html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">Where your spot is. The main menu sits right in it. The bigger the house, the more people fit when you hang out at your place.' + (cur && cur.home ? ' Now: <b>' + esc(cur.name) + '</b>.' : '') + '</p>' + L.map(p => optHtml(S.room === p.id, !owned('room', p.id), esc(p.name) + '<br><small style="opacity:.75">👥 fits ' + p.cap + '</small>', price('room', p.id), 'data-v="' + p.id + '"')).join(''); }
@@ -541,7 +543,7 @@
     sfx('click');
     if (edTab === 'extras' && edKind === 'table') { dialog('<h3>🪪 Name Change Card</h3><p>Lets you change your display name one more time. Costs ' + coinHtml(NAME_CARD_PRICE, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => buyNameCard(() => { paintGrid(); setTimeout(() => changeName(), 80); })]]); return; }
     const apply = (trial) => {
-      if (edKind === 'decor') { S.decor = S.decor || {}; if (v === 'none') delete S.decor[edTab]; else S.decor[edTab] = v; }
+      if (edKind === 'decor') { S.decor = S.decor || {}; if (v === 'none') { if (edTab === 'd_lamp') S.decor[edTab] = 'off'; else delete S.decor[edTab]; } else S.decor[edTab] = v; }
       else if (edKind === 'house') S.room = v;
       else if (edKind === 'decks') { S.deck = +v; for (const k in texCache) delete texCache[k]; }
       else if (edKind === 'closet') { const num = ['skin', 'eyes', 'hairColor', 'color', 'color2', 'eyeStyle', 'mouth'].includes(edTab); S.look[edTab] = num ? +v : v; if (edTab === 'g') { S.look.hair = v === 'boy' ? 'spiky' : 'bob'; ANIME.fixLook(S.look); } }
@@ -1705,7 +1707,7 @@
   const BOOT = { g: null, t: 0, onTap: null };
   function bootleg3d(onTap) { if (!W3 || !scene || mode !== 'home' || BOOT.g) return false; const zFront = FRONTON;
     const L = Object.assign(ANIME.randomLook(), { g: 'boy', outfit: 'jacket~plain', color: 9, color2: 0, hat: 'none', glasses: 'none' });
-    let P; try { P = W3.buildPlayer(L); } catch (e) { return false; } if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0];
+    let P; try { P = W3.buildPlayer(L); } catch (e) { return false; } if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
     const back = window.HOUSE3D && HOUSE3D.size(S.room) ? -(HOUSE3D.size(S.room).d) + 0.6 : -8.2, z = Math.min(-8.2, Math.max(back + 0.8, -12));
     const g = W3.group([-9, 0, zFront ? -1.4 : z], [0, Math.PI / 2, 0]); g.kids.push(P); const bag = W3.node(W3.m('box', G3.box(1, 1, 1)), W3.mat('#23262d', { toon: 2 }), [0.55, 1.4, 0], [0, 0, 0], [0.4, 0.5, 0.25]); g.kids.push(bag);
     scene.kids.push(g); BOOT.g = g; BOOT.t = 0; BOOT.scene = scene; BOOT.onTap = onTap;
@@ -1758,5 +1760,5 @@
   if (window.MAYA && S.set.quality !== 'low') setTimeout(() => MAYA.whenReady(() => { try { upgradePlayers(); } catch (e) { console.log('model', e); } }), 0);
   try { init3D(); } catch (e) { $('err3d').style.display = 'flex'; $('err3d').innerHTML = '<div><h2>3D isn’t available</h2><p class="sub">' + esc(e.message) + '</p></div>'; }
   setTimeout(() => { $('loading').style.display = 'none'; goHome(); paintHomeGame(); paintAcct(); }, 400);
-  window.__BW = { _scene: () => ({ n: scene && scene.kids.length, h3: !!(scene && scene.house3d), mode, YARD, FRONTON, HPAGE }), _online: n => { ONLINE.n = n; paintOnline(); }, headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
+  window.__BW = { _sc: () => scene, _scene: () => ({ n: scene && scene.kids.length, h3: !!(scene && scene.house3d), mode, YARD, FRONTON, HPAGE }), _online: n => { ONLINE.n = n; paintOnline(); }, headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
 })();

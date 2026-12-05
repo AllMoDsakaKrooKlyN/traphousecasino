@@ -93,7 +93,7 @@
     buildScene(W3, scene); H.nodes = []; const st = H.st0; if (!st) return;
     for (const mb of st.members) { const sp = spotOf(mb.spot); if (!sp) continue; let look = null; try { look = JSON.parse(mb.look); } catch (e) {}
       const seat = W3.group([sp.pos[0], sp.sit ? 0.15 : 0, sp.pos[1]], [0, sp.pos[2], 0]); const P = W3.buildPlayer(look || null); seat.kids.push(P);
-      if (!sp.sit && P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0.35]; }
+      if (!sp.sit && P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0.35]; }
       scene.kids.push(seat); H.nodes.push({ i: mb.i, P, seat });
       if (root.PETS && mb.pet) { try { const cfg = root.PETS.unpack(JSON.parse(mb.pet)); if (cfg.p_pet !== 'none') { const g = root.PETS.build(W3, cfg); g.pos = [sp.pos[0] + 0.9, 0, sp.pos[1] + 0.9]; g.rot = [0, sp.pos[2], 0]; g.scl = [1.3, 1.3, 1.3]; scene.kids.push(g); H.nodes.push({ pet: g }); } } catch (e) {} } }
   }

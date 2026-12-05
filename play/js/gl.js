@@ -171,6 +171,7 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       return t;
     }
+    retex(t, src) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (e) {} } // a video frame onto a texture
     resize() {
       const c = this.canvas, w = Math.round(c.clientWidth * this.ratio), h = Math.round(c.clientHeight * this.ratio);
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
