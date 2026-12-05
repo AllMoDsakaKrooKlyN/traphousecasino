@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [172, 'Walk into the stores', ['🛍️ Walk in means walk in: you get out, walk to the door and you’re inside a real store (glass cases, hat walls, clothing racks, a car showroom).', '🐶 Your pet rides with you. Let them out and they come in the stores with you.', '🚗 Cars don’t go through each other anymore, and traffic stops for you.', '🚶 People walk their own lanes, not through trees and poles.', '🔧 Bug fixes and maintenance.']],
     [171, 'Admin fit', ['👑 Admin fit puts on the whole one-of-one set: the suit, The Big One and the hand piece.', '🔧 Bug fixes and maintenance.']],
     [170, 'Your custom suit & full screen', ['👑 The owner’s custom suit is back.', '⛶ Tap any camera in a call or the hangout to see it full screen, ✕ to go back.', '🙈 When you hide everything, a button up top brings it all back.', '🎬 Drive-in movies line up with the screen better.', '🔧 Bug fixes and maintenance.']],
     [169, 'Profile banner & table stuff', ['🏳️ Banner button right next to Picture and Bio on your profile, and it saves even if you signed in again.', '🚬 Ashtrays, drinks and the rest sit on the table now, not off the edge.', '🔧 Bug fixes and maintenance.']],
