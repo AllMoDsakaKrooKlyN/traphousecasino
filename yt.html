@@ -4,7 +4,7 @@
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}#p{position:absolute;inset:0;width:100%;height:100%}
 #tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border:0;color:#ffe08a;font:800 clamp(14px,5vw,30px) system-ui;cursor:pointer;text-shadow:0 2px 6px #000}
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font:700 clamp(12px,4vw,22px) system-ui;text-align:center;padding:10px;background:#111}</style></head>
-<body><div id="p"></div><button id="tap">🔊 Tap for sound</button><div id="msg"></div>
+<body><div id="p"></div><div id="shield" style="position:absolute;inset:0;z-index:2;background:transparent"></div><button id="tap" style="z-index:3">🔊 Tap for sound</button><div id="msg"></div>
 <script>
 // The theater screen inside the game: one YouTube video for the whole room, everybody at the same spot.
 // It lives on the website (not inside the app) because YouTube needs a real web address to play.
@@ -22,6 +22,8 @@ window.onYouTubeIframeAPIReady = function () {
 document.getElementById('tap').onclick = function () { if (!P || !ready) return; try { P.unMute(); P.setVolume(100); var d = P.getDuration(); if (d > 0 && Math.abs(P.getCurrentTime() - want()) > 3 && want() < d) P.seekTo(want(), true); P.playVideo(); } catch (e) {} this.style.display = 'none'; say({ sound: 1 }); };
 // keep everybody together: if this phone drifts more than 5 seconds off, jump to the room's spot
 setInterval(function () { if (!P || !ready) return; try { var d = P.getDuration(), w = want(); if (d > 0 && w < d && Math.abs(P.getCurrentTime() - w) > 5) P.seekTo(w, true); if (P.getPlayerState() === 2) P.playVideo(); } catch (e) {} }, 8000);
+// nobody can tap YouTube's own stuff (the "More videos" panel, titles, logos) and get pulled out of the game; if it ever pauses, it starts right back up
+setInterval(function () { if (!P || !ready) return; try { if (P.getPlayerState() === 2) P.playVideo(); } catch (e) {} }, 1000);
 addEventListener('message', function (e) { var m = e.data || {}; if (!P || !ready) return; try { if (m.cmd === 'mute') P.mute(); if (m.cmd === 'unmute') { P.unMute(); P.setVolume(100); var d = P.getDuration(); if (d > 0 && Math.abs(P.getCurrentTime() - want()) > 3 && want() < d) P.seekTo(want(), true); P.playVideo(); document.getElementById('tap').style.display = 'none'; say({ sound: 1 }); } } catch (x) {} });
 // the game shows its own 🔊 button up top, so the screen stays clear
 if (q.get('ui') === '0') document.getElementById('tap').style.display = 'none';
