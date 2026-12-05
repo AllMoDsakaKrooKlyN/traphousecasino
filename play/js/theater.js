@@ -49,7 +49,7 @@
   function enter(id) {
     const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
-    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus();
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = !isSpot() || T.room[0] === 'bb1'; T.clean = false;
     A.enter(); buildUI(); connect();
   }
   function connect() {
@@ -224,11 +224,14 @@
   }
   // ---------- every frame: the camera, the screen, the flicker ----------
   function frame(dt, R) {
-    if (!T.on) return; const t = performance.now() / 1000;
+    if (!T.on) return; const t = performance.now() / 1000; if (T.pfN !== T.scr) { T.pfN = T.scr; paintFit(); }
     if (T.exit) T.exit.hidden = Math.sin(t * 7) + Math.sin(t * 13.3) > 1.5;
     const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
     const Bd = BOUNDS[T.room[0]]; if (Bd) { pos[0] = Math.max(-Bd[0], Math.min(Bd[0], pos[0])); pos[1] = Math.max(1, Math.min(Bd[1], pos[1])); pos[2] = Math.max(Bd[2], Math.min(Bd[3], pos[2])); } // stay inside the building
-    R.cam.far = 220; R.cam.near = 0.2; A.camTo(pos, T.focus, isDrive() ? 50 : 54);
+    let at = T.focus; const fov = isDrive() ? 50 : 54;
+    if (T.fit && T.scr) { const S = T.scr, tn = Math.tan(fov * Math.PI / 360), asp = Math.max(0.4, innerWidth / Math.max(1, innerHeight)), d = Math.max(S.h / 2 / tn, S.w / 2 / (tn * asp)) * (T.clean ? 1.04 : 1.18); // the whole screen fits, a little room around it
+      pos[0] = S.c[0]; pos[1] = S.c[1] - (T.clean ? 0 : S.h * 0.06); pos[2] = S.c[2] + d; at = [S.c[0], pos[1], S.c[2]]; }
+    R.cam.far = 260; R.cam.near = 0.2; A.camTo(pos, at, fov);
     placeScreen(R);
   }
   function proj(R, v) { const q = R.project(v), c = R.cam, f = [c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]], d = [v[0] - c.pos[0], v[1] - c.pos[1], v[2] - c.pos[2]];
@@ -254,13 +257,16 @@
     ui.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
     ui.innerHTML = '<div id="thTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' +
       '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;align-items:center"><button class="btn ghost" id="thLeave" style="padding:6px 12px">‹ Leave</button><span id="thInfo" style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px"></span></div>' +
-      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div>' +
+      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thFit" style="padding:6px 10px" title="See the whole screen">📺</button><button class="btn ghost" id="thClean" style="padding:6px 10px" title="Hide everything and just watch">🙈</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div><button class="btn ghost" id="thShow" style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:6px 12px;pointer-events:auto;display:none;opacity:.75">👁 Show</button>' +
       '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">' + (isSpot() ? '💬 ' + esc(T.room[1].replace(/^\S+\s/, '')) : '🎬 Theater chat') + '</div>' +
       '<div id="thChat" style="background:rgba(0,0,0,.5);border-radius:0 12px 0 0;padding:6px 8px;max-height:26vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000;min-height:40px"></div>' +
       '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="' + (isSpot() ? 'Say something…' : 'Say something (no mics in here)…') + '" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
     document.body.appendChild(ui);
     document.getElementById('thLeave').onclick = () => leave();
     document.getElementById('thWho').onclick = () => whoList();
+    document.getElementById('thFit').onclick = () => { T.fit = !T.fit; if (!T.fit) { T.focus = homeFocus(); } paintFit(); };
+    const clean = on => { T.clean = on; if (on) T.fit = true; for (const el of ui.children) if (el.id !== 'thTouch' && el.id !== 'thShow') el.style.visibility = on ? 'hidden' : ''; document.getElementById('thShow').style.display = on ? '' : 'none'; paintFit(); };
+    document.getElementById('thClean').onclick = () => clean(true); document.getElementById('thShow').onclick = () => clean(false); paintFit();
     document.getElementById('thHide').onclick = () => { const c = document.getElementById('thChatBox'); c.style.display = c.style.display === 'none' ? '' : 'none'; };
     if (A.isOwner()) document.getElementById('thOwner').onclick = () => ownerScreen();
     document.getElementById('thForm').onsubmit = e => { e.preventDefault(); const i = document.getElementById('thText'), t = i.value.trim(); if (!t) return;
@@ -286,13 +292,15 @@
     const pts = new Map(); let down = null, pinch = 0;
     el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) down = { x: e.clientX, y: e.clientY, t: Date.now(), moved: 0 }; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     el.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (T.fit && (Math.abs(dx) + Math.abs(dy) > 2)) { T.fit = false; paintFit(); }
       if (pts.size === 1) { if (down) down.moved += Math.abs(dx) + Math.abs(dy); T.yaw -= dx * 0.006; T.pitch = Math.max(0.05, Math.min(1.2, T.pitch + dy * 0.004)); }
       else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } });
     const up = e => { pts.delete(e.pointerId); if (down && pts.size === 0 && down.moved < 12 && Date.now() - down.t < 400) pick(e.clientX, e.clientY); if (pts.size === 0) down = null; pinch = 0; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   }
-  function zoom(k) { T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
+  function paintFit() { const b = document.getElementById('thFit'); if (b) { b.className = 'btn ' + (T.fit ? 'purple' : 'ghost'); b.style.display = T.scr ? '' : 'none'; } }
+  function zoom(k) { if (T.fit) { T.fit = false; paintFit(); } T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
   function pick(x, y) { const R = A.R(); if (!R) return; let best = null, bd = 1e9;
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
