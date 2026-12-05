@@ -75,11 +75,10 @@
   const ONLINE = { n: null, at: 0 };
   async function onlineTick() { if (!isOwner()) { const b = $('ownOnline'); if (b) b.remove(); return; } try { const u = fastSrv(); if (!u) return; const j = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvStat' }) }).then(r => r.json()); if (j && j.ok) { ONLINE.n = Math.max(0, (+j.online || 0)); ONLINE.at = Date.now(); } } catch (e) {} paintOnline(); }
   function paintOnline() { let b = $('ownOnline'); if (!isOwner() || ONLINE.n === null || mode !== 'home') { if (b) b.style.display = 'none'; return; }
-    if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:8px 12px;pointer-events:none;white-space:nowrap'; document.body.appendChild(b); }
-    { const bag = $('hCoinsBag'), ref = bag && bag.offsetWidth ? bag : $('hCoins'), r = ref ? ref.getBoundingClientRect() : null; b.style.left = (r ? Math.round(r.right + 10) : 14) + 'px'; } // up in the top bar next to your money, the same spot on every page
-    if (false) { document.body.appendChild(b); }
-    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' on right now (you too)';
-    { const ic = document.querySelector('#home .topbar > div:last-child'), lim = ic ? ic.getBoundingClientRect().left - 8 : innerWidth; if (b.getBoundingClientRect().right > lim) b.textContent = '🟢 ' + ONLINE.n + ' on'; } } // short version when the screen is narrow
+    // a small chip that sits in the row of top buttons (it takes its own space, so it never covers anything)
+    const row = document.querySelector('#home .topbar > div:last-child'); if (!row) return;
+    if (!b || b.parentNode !== row) { if (b) b.remove(); b = document.createElement('div'); b.id = 'ownOnline'; b.className = 'iconBtn'; b.title = 'Playing right now (counts you)'; b.style.cssText = 'width:auto;padding:0 9px;font:800 13px system-ui;color:#7cff9a;border-color:#2bd66b;pointer-events:none;white-space:nowrap'; row.insertBefore(b, row.firstChild); }
+    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n; }
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
   const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).catch(() => {}); } catch (e) {} };
