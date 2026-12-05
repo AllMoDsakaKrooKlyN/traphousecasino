@@ -37,6 +37,7 @@ function handle_(p) {
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
     if (op === 'sig') return sig_(p);
+    if (op === 'sess') return sess_(p);
     if (op === 'acctN') return acctN_(p);
     if (op === 'stPut') return stPut_(p);
     if (op === 'blkGet') return blkGet_(p);
@@ -677,6 +678,13 @@ function appFromGithub_(dir) { const C = CacheService.getScriptCache(); if (C.ge
   dir.createFile(Utilities.newBlob(bytes, 'application/vnd.android.package-archive', a.file)); C.remove('APP_APK'); }
 
 // ---------- how many real accounts exist (each Google sign-in or game username is one row, so nobody is counted twice) ----------
-function acctN_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const C = CacheService.getScriptCache(); let n = C.get('ACCT_N');
-  if (n === null) { const sh = book_(), last = sh.getLastRow(); let c = 0; if (last >= 2) { const v = sh.getRange(2, 1, last - 1, 1).getValues(), seen = {}; v.forEach(function (r) { const k = String(r[0] || ''); if (k && !seen[k]) { seen[k] = 1; c++; } }); } n = String(c); C.put('ACCT_N', n, 300); }
+function acctN_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const C = CacheService.getScriptCache(); let n = C.get('ACCT_N2');
+  if (n === null) { const sh = book_(), last = sh.getLastRow(); let c = 0; if (last >= 2) { const v = sh.getRange(2, 1, last - 1, 1).getValues(), seen = {}; v.forEach(function (r) { const k = String(r[0] || ''); if (k && !seen[k] && !ownerCell_(k)) { seen[k] = 1; c++; } /* the owner doesn't count */ }); } n = String(c); C.put('ACCT_N2', n, 300); }
   return { ok: true, n: +n }; }
+
+// ---------- one phone at a time per account. The newest phone to open the game takes the account; the other one gets told
+// and can take it back. A phone that stops checking in for 6 minutes lets go on its own.
+function sess_(p) { const tok = String(p.tok || ''), dev = String(p.dev || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24); if (!/^[a-f0-9]{32}$/.test(tok) || dev.length < 8) return { ok: false, error: 'Sign in first.' };
+  const C = CacheService.getScriptCache(), k = 'ss_' + fp_(tok).slice(3, 27), now = Date.now(); let cur = null; try { cur = JSON.parse(C.get(k) || 'null'); } catch (e) {}
+  if (p.take || !cur || cur.d === dev || now - cur.at > 6 * 60000) { C.put(k, JSON.stringify({ d: dev, at: now }), 900); return { ok: true, mine: true }; }
+  return { ok: true, mine: false }; }

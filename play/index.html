@@ -255,6 +255,21 @@ body.inHouse #bootMan{display:none!important}
 <div id="dlg"><div class="panel" id="dlgBox"></div></div>
 <div class="toast" id="toast"></div>
 
+<script>/* no sound when the game is in the background (app minimized, phone locked, tab switched): every sound source goes quiet and comes back when you return */
+(function () { var ACS = [], O = window.AudioContext || window.webkitAudioContext, hid = false, paused = [];
+  if (O) { var W = function (a, b) { var c = new O(a, b); ACS.push(c); return c; }; W.prototype = O.prototype; try { Object.setPrototypeOf(W, O); } catch (e) {} window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W; }
+  function set(h) { if (h === hid) return; if (h && window.CAST && CAST.on && CAST.on()) return; hid = h;
+    ACS.forEach(function (c) { try { if (h) { if (c.state === 'running') { c._bwOn = 1; c.suspend(); } } else if (c._bwOn) { c._bwOn = 0; c.resume(); } } catch (e) {} });
+    if (h) { paused = []; document.querySelectorAll('audio,video').forEach(function (m) { if (!m.paused) { paused.push(m); try { m.pause(); } catch (e) {} } }); }
+    else { paused.forEach(function (m) { try { var p = m.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }); paused = []; }
+    document.querySelectorAll('iframe').forEach(function (f) { var src = f.getAttribute('src') || f.dataset.bwSrc || '';
+      if (/yt\.html/.test(src)) { try { f.contentWindow.postMessage({ cmd: h ? 'hide' : 'show' }, '*'); } catch (e) {} }
+      else if (h && src && src !== 'about:blank' && /^https?:/.test(src)) { f.dataset.bwSrc = src; f.setAttribute('src', 'about:blank'); }
+      else if (!h && f.dataset.bwSrc) { f.setAttribute('src', f.dataset.bwSrc); delete f.dataset.bwSrc; } }); }
+  window.BWhide = set;
+  document.addEventListener('visibilitychange', function () { set(document.hidden); });
+  addEventListener('pagehide', function () { set(true); }); addEventListener('pageshow', function () { if (!document.hidden) set(false); });
+})();</script>
 <script src="js/bags.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/engine.js"></script>
