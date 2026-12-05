@@ -197,7 +197,7 @@
     CARINFO = mode === 'game' ? carInfo() : null;
     if (window.HOUSEIN) HOUSEIN.yardOff(); FRONTON = 0;
     if (window.FRONT && mode === 'home' && (HPAGE !== 1 || !(window.HOUSEIN && HOUSEIN.yardOn()))) { scene = FRONT.build(W3, HPAGE); players = []; CARINFO = null; FRONTON = 1; YARD = 0; if (window.PARTY) PARTY.reset(scene); return; } // the main menu: out front of the casino, the lot on the left
-    if (window.HOUSEIN && HOUSEIN.yardOn() && ((mode === 'home' && HPAGE === 1) || (mode === 'closet' && edKind === 'closet'))) { // your stuff: the whole house from out front, you, your car, your pet
+    if (window.HOUSEIN && HOUSEIN.yardOn() && ((mode === 'home' && HPAGE === 1) || (mode === 'closet' && (edKind === 'closet' || edKind === 'decor')))) { // your stuff: the whole house from out front, you, your car, your pet
       scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HOUSEIN.yard(W3, scene); if (window.PARTY) PARTY.reset(scene); YARD = 1; return; }
     YARD = 0;
     scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room, house3d: mode === 'home' || mode === 'closet' ? (S.decor || {}) : null }); // at home your real house is around you
@@ -262,7 +262,7 @@
     if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
     try { bootFrame(dt); } catch (e) {}
     if (FRONTON && window.FRONT) { FRONT.frame(dt, R, HPAGE); const c = FRONT.cam(HPAGE === 1 ? 0 : HPAGE); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; R.cam.far = 260; } else if (R && R.cam.far === 260) delete R.cam.far;
-    if (YARD && window.HOUSEIN) { HOUSEIN.yardFrame(dt); const c = HOUSEIN.yardCam(mode === 'closet', edTab); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; }
+    if (YARD && window.HOUSEIN) { HOUSEIN.yardFrame(dt); const c = HOUSEIN.yardCam(mode === 'closet' ? (edKind === 'decor' ? 'decor' : true) : false, edTab); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; }
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
     else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein' && !YARD && !FRONTON && !(scene && scene.house3d)) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
@@ -450,7 +450,7 @@
     c.innerHTML = '<div style="font-weight:900;color:#ffd35a;margin-bottom:4px">' + esc(it[1]) + '</div><div style="opacity:.8;font-size:12px;margin-bottom:6px">' + esc(cls) + '</div><div style="font-weight:800">What it does</div><div>🧳 Trunk holds <b>' + coinHtml(CARS.trunkOf({ c_car: v }), 1) + '</b></div><div style="opacity:.75;font-size:11px;margin-top:4px">Money in the trunk is safe from stickup kids.</div>';
   }
   function openEditor(kind) {
-    endTry(false); edKind = kind; if (kind === 'decor' && window.HOUSEIN) HOUSEIN.hideUI(true); mode = kind === 'decor' ? 'housein' : kind === 'house' ? 'closet' : kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet';
+    endTry(false); edKind = kind; if (kind === 'decor' && window.HOUSEIN) HOUSEIN.hideUI(true); mode = kind === 'decor' ? (window.HOUSEIN && HOUSEIN.yardOn() ? 'closet' : 'housein') : kind === 'house' ? 'closet' : kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet';
     if (kind === 'garage') setTimeout(() => carCard(CARS.cfgOf(S.car).c_car), 50);
     rebuildScene(); setCam(kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet');
     show('edit'); paintCoins();
@@ -562,11 +562,11 @@
   let TRY = null;
   function endTry(keep) {
     if (!TRY) return; const t = TRY; TRY = null; const bar = $('tryBar'); if (bar) bar.remove();
-    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad', 'car', 'pet']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
+    if (!keep) { for (const k of ['look', 'gear', 'items', 'gad', 'car', 'pet']) S[k] = JSON.parse(t.snap[k] || 'null') || S[k]; S.felt = t.snap.felt; S.room = t.snap.room; S.decor = JSON.parse(t.snap.decor || '{}'); S.deck = t.snap.deck; for (const k in texCache) delete texCache[k]; rebuildScene(); paintGrid(); }
   }
   function tryOn(cat, val, label, apply) {
     endTry(false);
-    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), car: JSON.stringify(S.car || {}), pet: JSON.stringify(S.pet || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), felt: S.felt, room: S.room, deck: S.deck } };
+    TRY = { snap: { look: JSON.stringify(S.look), gear: JSON.stringify(S.gear || {}), car: JSON.stringify(S.car || {}), pet: JSON.stringify(S.pet || {}), items: JSON.stringify(S.items), gad: JSON.stringify(S.gad), decor: JSON.stringify(S.decor || {}), felt: S.felt, room: S.room, deck: S.deck } };
     apply(true);
     const p = price(cat, val), bar = document.createElement('div'); bar.id = 'tryBar';
     bar.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:rgba(12,8,22,.92);border:1px solid rgba(255,211,90,.55);border-radius:14px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:94vw';

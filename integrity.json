@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "f85e26061e2ac9108bd6708cdabb403c155397ee9259abac06d392838cff50a6",
-   "size": 236385
+   "sha256": "a59fa77c58064661e5f4a32a4ad85d6f6dba07e4460827fb611eed3cb1ff7d20",
+   "size": 236589
   },
   "play/js/bags.js": {
    "sha256": "67fe80917293adc68388675623e52e7ca3f64733bcdb807b9f8f8087f0235a5f",
@@ -101,8 +101,8 @@
    "size": 33724
   },
   "play/js/housein.js": {
-   "sha256": "c0681a9fb66859956a110198d37424a1f17924cf57ad63f3272121cb48cbe425",
-   "size": 16741
+   "sha256": "5227fcc132274794d3b1d086982e1fb7e2c8e8d2a7d6b08fbb28d12af6780027",
+   "size": 16941
   },
   "play/js/human.js": {
    "sha256": "ee88094c5ca157b58fd0f00bea78977ad54b64daf57371806cff15b024019d33",
@@ -197,8 +197,8 @@
    "size": 41805
   },
   "play/js/updates.js": {
-   "sha256": "32d49279f7cbe601b51b673b51327dcba55ae1d6b094c71c1d18d4057c858cc5",
-   "size": 14203
+   "sha256": "7f360e5477c1f631a034893ab8cb0b34656d6e57af5fa68c5933cd1a16101896",
+   "size": 14460
   },
   "play/js/voice.js": {
    "sha256": "3589a5fc37487711a777cab7ab5fee7a594260d0b37bfb972029cb410b80ec30",
@@ -221,7 +221,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "9d9b18720961e9b4689fd763b85e7b6f36160ccd3a8a1c9ddc5103bb0f66c396",
+   "sha256": "9efe5a55840d37eb5db13a22ccab7e8f9867c982d1f7d18313c63fa0aa1c801b",
    "size": 4
   },
   "privacy.html": {
@@ -236,14 +236,14 @@
    "sha256": "e7ac727a7ef1ad771661f8887df3e4fc75dbf86902d81577a7b2af54395e2e98",
    "size": 62143
   },
-  "www-143.zip": {
-   "sha256": "dcaf3a682897af4c4862a83b3601aad50920b4aa8d73336eff8558b3aaf78025",
-   "size": 1973626
+  "www-144.zip": {
+   "sha256": "fbf88e41ffa1725713a7b0363c43f17c04b5b1bdbaef8544aa77f6d3ad7a6023",
+   "size": 1973833
   },
   "www.json": {
-   "sha256": "b0b672d1aff8889f12989b37876c31ec78547ce8ca72da0511e02ed0cddc8350",
+   "sha256": "fc222441d7f36a8662ad65eb513adcc844bad62cc8568754c48b7bb5e0567a22",
    "size": 118
   }
  },
- "made": "2026-12-05T05:51:57Z"
+ "made": "2026-12-05T06:08:47Z"
 }

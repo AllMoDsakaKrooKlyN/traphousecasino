@@ -90,6 +90,7 @@
   const PART = { hair: 'head', hairColor: 'head', hat: 'head', eyes: 'face', eyeStyle: 'face', eyeItem: 'face', eyeSize: 'face', nose: 'face', lips: 'face', mouth: 'face', tats: 'face', face: 'face', glasses: 'face', earrings: 'head', earSide: 'head', pierce: 'face',
     necklace: 'chest', wrist: 'hands', shoes: 'feet', pants: 'legs', outfit: 'body', color: 'body', color2: 'body', g: 'body', skin: 'body' };
   function yardCam(closet, tab) { const y = H.yard; if (!y) return null; let hy = 3.9; try { const w = y.P && y.P.parts && y.P.parts.head && y.P.parts.head.world; if (w) hy = w[13]; } catch (e) {}
+    if (closet === 'decor') return { pos: [y.xw * 0.1, 8.4, y.az + 14], at: [y.xw + 2.2, 1.4, -1.5], fov: 50 }; // decorating: the same view of your house from out front, room on the left of the menu
     if (!closet) return { pos: [y.ax + 3, 5.6, y.az + 12], at: [y.ax + 5.5, 2.6, y.az - 4], fov: 46 };
     const part = PART[tab] || 'body', ty = { head: hy + 0.15, face: hy, chest: hy - 1.0, hands: hy - 2.2, legs: hy - 2.7, feet: 0.45, body: hy * 0.55 }[part], d = { head: 2.4, face: 1.7, chest: 3.0, hands: 3.2, legs: 4.2, feet: 2.8, body: 7.5 }[part];
     return { pos: [y.ax + d * 0.35, ty + d * 0.12, y.az + d], at: [y.ax + d * 0.42, ty, y.az], fov: 42 }; }
