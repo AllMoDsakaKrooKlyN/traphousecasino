@@ -45,6 +45,7 @@ function handle_(p) {
     if (op === 'payDecide') return payDecide_(p);
     if (op === 'psave') { const s = String(p.data || ''); if (s.length > 45000) return { ok: false, error: 'Too much to save.' }; return lock_(function () { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; pr.sh.getRange(pr.row, 3, 1, 2).setValues([[s, new Date()]]); return { ok: true }; }); }
     if (op === 'hi') return friendHi_(p);
+    if (op === 'intStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('INT_LAST') || '' };
     if (op === 'adStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('AD_LAST') || '' };
     if (op === 'srvList') return srvList_();
     if (op === 'srvSet') return srvSet_(p);
@@ -398,7 +399,7 @@ function mailCheck_() {
   return hits;
 }
 // runs every minute (set up by setUpEverything)
-function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} }
+function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} try { intCheck_(); } catch (e) {} }
 // one-time switch of the receipt check from every 5 minutes to every minute
 function mailEvery1_() { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('MAIL_1M') === '1') return; ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mailCheckRun') ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); pr.setProperty('MAIL_1M', '1'); }
 function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); }
@@ -452,4 +453,58 @@ function friendInv_(p) {
   if (!me || !to || !code) return { ok: false, error: 'Couldn’t send that invite.' };
   return lock_(function () { const c = CacheService.getScriptCache(); let inv = []; try { inv = JSON.parse(c.get('fi_' + to) || '[]'); } catch (e) {}
     inv = inv.filter(function (x) { return x.from !== me; }); inv.push({ from: me, name: clean_(p.name, 14) || 'A friend', code: code, at: Date.now() }); c.put('fi_' + to, JSON.stringify(inv.slice(-10)), 3600); return { ok: true }; });
+}
+
+/* ---------- Integrity check: once an hour, make sure nobody changed the code ----------
+   1. The server code that is LIVE (and the copy in the editor) must match server.js on GitHub.
+      If not: the owner gets an email and the GitHub copy is put back within 5 minutes.
+   2. The other files in this project (AutoDeploy, settings) must stay as they were: email if changed.
+   3. Once a day: every game file on the website must match integrity.json (size + SHA-256). Email if not.
+   Player saves are data, not code, so they are not checked here. Results: ?op=intStat */
+const INT_RAW_ = 'https://raw.githubusercontent.com/AllMoDsakaKrooKlyN/traphousecasino/main/';
+const INT_SITE_ = 'https://allmodsakakrooklyn.github.io/traphousecasino/';
+function intHex_(bytes) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+function intAlert_(subject, body) { try { GmailApp.sendEmail(ownerEmail_(), 'Trap House server: ' + subject, body + '\n\n(Sent by the integrity check in your Bid Whist Server script.)'); } catch (e) {} }
+function intCheck_(force) {
+  const pr = PropertiesService.getScriptProperties(), now = Date.now();
+  if (!force && now - (+pr.getProperty('INT_AT') || 0) < 3600000) return 'later';
+  pr.setProperty('INT_AT', String(now));
+  const out = [], api = 'https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId();
+  const auth = { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  const r = UrlFetchApp.fetch(INT_RAW_ + 'server.js?t=' + now, { muteHttpExceptions: true });
+  if (r.getResponseCode() === 200) {
+    const want = intHex_(r.getBlob().getBytes()), code = function (files) { const f = files.filter(function (x) { return x.name === 'Code'; })[0]; return f ? intHex_(Utilities.newBlob(f.source).getBytes()) : ''; };
+    const head = JSON.parse(UrlFetchApp.fetch(api + '/content', auth).getContentText()).files || [];
+    let live = '';
+    try { const dep = typeof AD_DEPLOY_ === 'string' ? JSON.parse(UrlFetchApp.fetch(api + '/deployments/' + AD_DEPLOY_, auth).getContentText()) : null;
+      const v = dep && dep.deploymentConfig && dep.deploymentConfig.versionNumber;
+      if (v) live = code(JSON.parse(UrlFetchApp.fetch(api + '/content?versionNumber=' + v, auth).getContentText()).files || []); } catch (e) {}
+    const deployedOk = pr.getProperty('AD_HASH') === Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, r.getContentText(), Utilities.Charset.UTF_8));
+    // right after a GitHub push the new code is still on its way; only judge once AutoDeploy says it is out
+    if (deployedOk && ((live && live !== want) || code(head) !== want)) {
+      pr.deleteProperty('AD_HASH');
+      out.push('server code did not match GitHub, putting the GitHub copy back');
+      intAlert_('code was changed', 'The server code ' + (live && live !== want ? 'that players use' : 'in the script editor') + ' did not match server.js on GitHub.\nThe GitHub copy is being put back (within 5 minutes).\nIf you did not change it, change your Google password and check who has access to the script.');
+    } else out.push('server code ok');
+    const others = head.filter(function (x) { return x.name !== 'Code'; }).map(function (x) { return x.name + ':' + intHex_(Utilities.newBlob(x.source || '').getBytes()); }).sort().join(',');
+    const base = pr.getProperty('INT_OTHERS');
+    if (!base) pr.setProperty('INT_OTHERS', others);
+    else if (base !== others) { out.push('other script files changed'); intAlert_('script files changed', 'A file other than the server code changed in the script (AutoDeploy or settings).\nIf that was not you or Claude, check the script now.\nTo accept the change, set the INT_OTHERS script property to empty.'); }
+    else out.push('other files ok');
+  } else out.push('github ' + r.getResponseCode());
+  if (force || now - (+pr.getProperty('INT_SITE_AT') || 0) > 86400000) {
+    pr.setProperty('INT_SITE_AT', String(now));
+    try {
+      const list = JSON.parse(UrlFetchApp.fetch(INT_RAW_ + 'integrity.json?t=' + now).getContentText()).files, names = Object.keys(list);
+      const res = UrlFetchApp.fetchAll(names.map(function (n) { return { url: INT_SITE_ + n + '?t=' + now, muteHttpExceptions: true }; }));
+      const bad = names.filter(function (n, i) { const b = res[i].getResponseCode() === 200 ? res[i].getBlob().getBytes() : []; return b.length !== list[n].size || intHex_(b) !== list[n].sha256; });
+      const was = pr.getProperty('INT_SITE_BAD') || '';
+      pr.setProperty('INT_SITE_BAD', bad.join(','));
+      if (bad.length && was === bad.join(',')) intAlert_('game files changed', 'These files on the game website do not match integrity.json:\n' + bad.join('\n'));
+      if (bad.length) pr.setProperty('INT_SITE_AT', String(now - 86400000 + 3600000)); // look again in an hour before alerting
+      out.push(bad.length ? 'site files differ: ' + bad.length : 'site files ok (' + names.length + ')');
+    } catch (e) { out.push('site check error ' + e); }
+  }
+  pr.setProperty('INT_LAST', new Date().toISOString() + ' ' + out.join('; '));
+  return out.join('; ');
 }
