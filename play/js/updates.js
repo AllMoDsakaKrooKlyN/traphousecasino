@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [114, 'Player count: active and gone quiet', ['👥 The owner’s player count now shows total ever, active (last 7 days), gone quiet (not back in 7+ days) and new today.']],
     [113, 'Player count for the owner', ['👥 The owner’s Developer settings now show how many people play: total, new today, new this week and on today.']],
     [112, 'Updates actually show up now', ['⬆️ Fixed: the app downloaded updates but kept showing the old game. Now it opens the newest files every time, and keeps a backup of your save inside the app.']],
     [111, 'Update check & hustle menu at the table', ['⬆️ Hit Play on an older version and the game offers the newest update first (it keeps all your stuff). If the files alone can’t update, it offers the app download.', '💼 New hustle button at the table: tap it for a drop-down of everything you can do right there (collect, call somebody over, cheat, hire, sell a brick, drop a tape, VIP), with your heat, packs and bricks.']],

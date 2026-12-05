@@ -554,5 +554,6 @@ function playerStats_() {
   const day = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd'), wk = Utilities.formatDate(new Date(Date.now() - 6 * 864e5), 'America/New_York', 'yyyy-MM-dd');
   const d = x => x instanceof Date ? Utilities.formatDate(x, 'America/New_York', 'yyyy-MM-dd') : String(x);
   const them = v.filter(function (r) { return !r[3]; });
-  return { total: them.length, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
+  const active = them.filter(function (r) { return d(r[2]) >= wk; }).length; // played in the last 7 days
+  return { total: them.length, active: active, quiet: them.length - active, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
 }
