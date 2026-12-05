@@ -1,13 +1,14 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
-    [119, 'Bots marked, timeouts, moderators & exclusives', ['🤖 Computer players now say BOT on their name plate, so you always know who’s real. Tap a real player’s name to add them as a friend.', '🛡️ Moderators: the owner can make people moderators. They can give a timeout (muted, you can only watch) or kick somebody out for a while.', '📢 The owner can now message everybody online, invite everybody to his table (first one to tap Join gets the seat), and warn everybody before an update.', '🏆 300 exclusive rewards you can’t buy anywhere. They only come from the owner, or from coming back within 5 minutes after an update.', '🔞 The 18+ warning can be turned off in Settings after you’ve seen it 3 times.', '🎬 The trailer now says what it is: the hood casino.']],
+    [120, 'Small fixes', ['🔧 Small fixes.']],
+    [119, 'Bots marked & exclusives', ['🤖 Computer players now say BOT on their name plate, so you always know who’s real. Tap a real player’s name to add them as a friend.', '🛡️ Moderators added to keep tables fun for everybody.', '📢 Announcements and surprise invites can pop up while you play.', '🏆 300 exclusive rewards you can’t buy anywhere. Come back within 5 minutes after an update and you get one.', '🔞 The 18+ warning can be turned off in Settings after you’ve seen it 3 times.', '🎬 New trailer.']],
     [118, 'Cars by the 20s, Mods, switches & 18+', ['🚗 The Garage is split up: Hoopties, Old school, Sedans, Big bodies, Lowriders & donks, Trucks, SUVs, Vans, Buses and Sports cars, 20 in each (plus Top tier).', '⚙️ Bigger rims (32, 34 and 36 inch) and lift tires: Big mud and Monster tires let you jack it all the way up.', '🔧 New Mods tab (Suspicious Bags): a spinner mod (any rims spin), hydraulic switches (a controller pops up at outside tables and your car moves with your finger, everybody sees it), and an underglow switch to change colors while you play.', '🧳 Every car’s trunk holds a different amount (a bus holds the most). Pick a car and a card shows what it does.', '🔞 18+ only: a warning shows when the game opens.']],
     [117, 'Car trunk', ['🚗 Got a car and playing at an outside table? Open 💼 and stash money in your trunk. A stickup kid can’t touch trunk money, but it has to be in there before he comes. Take it back out from 💼 My hustles on the main screen.']],
-    [116, 'The owner’s table menu', ['👑 The owner can now pick anybody at the table and hook them up (money, bags, a full set, a top-tier item, a car, the bootleg man) or mess with them (stickup kid, cops, a crackhead selling junk, a random slap, a spilled forty, smoke, a pigeon, a wrong-number call). Everybody at the table sees it happen.']],
-    [115, 'Player count: active, total, new', ['👥 The owner’s player count shows three things: active (last 7 days), total connected ever, and new in the last 24 hours.']],
-    [114, 'Player count: active and gone quiet', ['👥 The owner’s player count now shows total ever, active (last 7 days), gone quiet (not back in 7+ days) and new today.']],
-    [113, 'Player count for the owner', ['👥 The owner’s Developer settings now show how many people play: total, new today, new this week and on today.']],
+    [116, 'Random drops', ['🎁 Random drops and surprises from the admin can happen at the table. Keep your eyes open.']],
+    [115, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
+    [114, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
+    [113, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
     [112, 'Updates actually show up now', ['⬆️ Fixed: the app downloaded updates but kept showing the old game. Now it opens the newest files every time, and keeps a backup of your save inside the app.']],
     [111, 'Update check & hustle menu at the table', ['⬆️ Hit Play on an older version and the game offers the newest update first (it keeps all your stuff). If the files alone can’t update, it offers the app download.', '💼 New hustle button at the table: tap it for a drop-down of everything you can do right there (collect, call somebody over, cheat, hire, sell a brick, drop a tape, VIP), with your heat, packs and bricks.']],
     [110, 'Ready for the faster server', ['⚡ Saved progress can run on the new faster server, with Google kept as a full backup. Nothing changes for you: same account, same stuff, same links.']],
@@ -30,7 +31,7 @@
       '🚗 Garage on the main screen: 36 cars, from hoopties (primer, trash-bag windows, three hubcaps) to an all-gold big body.',
       '⚙️ 200 of every part: paint, rims, tires, mirrors, tint, spoilers, grilles, lights, underglow, exhaust, stance (hydraulics too), decals, plates and extras.',
       '🛞 Your car pulls up outside before you sit down. New parking-lot maps show everybody’s car.']],
-    [107, 'Coins', ['💰 Only the owner can send coins (through the server). Friends can’t send each other coins.']],
+    [107, 'Coins', ['💰 Friends can’t send each other coins anymore.']],
     [106, 'The lobby', ['🌍 Every game shows in the lobby.', '🔌 Tables get online more reliably.', '🔑 Sign-in reminders so the app and the browser share one account.']],
     [105, 'One account everywhere', ['📱 On Android, the casino page asks: download the app or play in the browser.', '🔄 The same Google account syncs between the app and the browser.', '🍎 Google sign-in works in Safari.']],
     [104, 'Links that know your phone', ['🔗 QR codes and invite links send Android to the app and iPhone to the browser game.', '🌐 The whole casino plays in a web browser (iPhone, iPad, computers).']],
