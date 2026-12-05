@@ -397,6 +397,7 @@
   // ---------- hooks the game calls ----------
   setInterval(() => { try { if (A) { tick(); gameTick(); bootlegMaybe(); paintCheat(); paintQuick(); if (hood() && heat() > 30 && Math.random() < heat() / 900) copsRoll(); } } catch (e) { console.log('hustle', e); } }, 5000);
   root.HUSTLE = {
+    _walkUp: k => walkUp(k), _bootleg: () => showBootleg(), // for testing (and the trailer)
     attach(a) { A = a; setTimeout(() => { tick(); paint(); }, 800); }, heat, paint, hub, info, slots, shop, onMsg, onCashOut, suspicious,
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },
     vipMult() { return A && hood() && unlocked('roller') && H().vip ? (iced('roller') ? 2.5 : 1.75) : 1; },

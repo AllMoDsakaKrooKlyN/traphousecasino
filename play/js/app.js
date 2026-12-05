@@ -1768,10 +1768,10 @@
   // the bootleg man in 3D: walks across the back of the room, behind you, stops a minute, walks off. Tap him to shop.
   const BOOT = { g: null, t: 0, onTap: null };
   function bootleg3d(onTap) { if (!W3 || !scene || mode !== 'home' || BOOT.g) return false; const zFront = FRONTON;
-    const L = Object.assign(ANIME.randomLook(), { g: 'boy', outfit: 'jacket~plain', color: 9, color2: 0, hat: 'none', glasses: 'none' });
-    let P; try { P = W3.buildPlayer(L); } catch (e) { return false; } if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
+    const L = ANIME.fixLook(Object.assign(ANIME.randomLook(), { g: 'boy', hair: 'undercut', outfit: 'leather~plain', color: 9, color2: 0, hat: 'h3_0', glasses: 'none', earrings: 'none' }));
+    let P; try { P = W3.buildPlayer(L); } catch (e) { return false; } if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); const k0 = zFront ? 0.55 : 1.22; P.pos = [0, (P.standY || 2.62) / 1.22 * k0, 0]; P.scl = [k0, k0, k0]; // out front everybody is door-sized
     const back = window.HOUSE3D && HOUSE3D.size(S.room) ? -(HOUSE3D.size(S.room).d) + 0.6 : -8.2, z = Math.min(-8.2, Math.max(back + 0.8, -12));
-    const g = W3.group([-9, 0, zFront ? -1.4 : z], [0, Math.PI / 2, 0]); g.kids.push(P); const bag = W3.node(W3.m('box', G3.box(1, 1, 1)), W3.mat('#23262d', { toon: 2 }), [0.55, 1.4, 0], [0, 0, 0], [0.4, 0.5, 0.25]); g.kids.push(bag);
+    const g = W3.group([-9, 0, zFront ? -1.4 : z], [0, Math.PI / 2, 0]); g.kids.push(P); const bk = k0 / 1.22, bag = W3.node(W3.m('box', G3.box(1, 1, 1)), W3.mat('#23262d', { toon: 2 }), [0.55 * bk, 1.4 * bk, 0], [0, 0, 0], [0.4 * bk, 0.5 * bk, 0.25 * bk]); g.kids.push(bag);
     scene.kids.push(g); BOOT.g = g; BOOT.t = 0; BOOT.scene = scene; BOOT.onTap = onTap;
     let b = $('bootTalk'); if (!b) { b = document.createElement('div'); b.id = 'bootTalk'; b.style.cssText = 'position:fixed;z-index:12;transform:translate(-50%,-100%);background:#fff;color:#111;font:800 12px system-ui;border-radius:12px;padding:4px 8px;white-space:nowrap;cursor:pointer'; b.textContent = 'Psst… deals! Tap me'; b.onclick = () => { if (BOOT.onTap) { sfx('click'); BOOT.onTap(); BOOT.t = Math.max(BOOT.t, 16); } }; document.body.appendChild(b); }
     return true; }

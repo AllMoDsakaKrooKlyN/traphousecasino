@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [173, 'Bootleg man & dice', ['🧥 The bootleg man out front is regular size now.', '🎲 Cee-lo, craps and Sic Bo leave each roll up long enough to see, with everybody’s roll listed.', '🔧 Bug fixes and maintenance.']],
     [172, 'Walk into the stores', ['🛍️ Walk in means walk in: you get out, walk to the door and you’re inside a real store (glass cases, hat walls, clothing racks, a car showroom).', '🐶 Your pet rides with you. Let them out and they come in the stores with you.', '🚗 Cars don’t go through each other anymore, and traffic stops for you.', '🚶 People walk their own lanes, not through trees and poles.', '🔧 Bug fixes and maintenance.']],
     [171, 'Admin fit', ['👑 Admin fit puts on the whole one-of-one set: the suit, The Big One and the hand piece.', '🔧 Bug fixes and maintenance.']],
     [170, 'Your custom suit & full screen', ['👑 The owner’s custom suit is back.', '⛶ Tap any camera in a call or the hangout to see it full screen, ✕ to go back.', '🙈 When you hide everything, a button up top brings it all back.', '🎬 Drive-in movies line up with the screen better.', '🔧 Bug fixes and maintenance.']],

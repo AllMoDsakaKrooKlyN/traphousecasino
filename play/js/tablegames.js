@@ -515,7 +515,7 @@
         if (bets.seven) { if (t === 7) pay('seven', 4); else lose('seven'); }
         if (!point) { if (t === 7 || t === 11) { if (bets.pass) A.bubble(0, '🔥 Natural ' + t + '! You take the pot +' + bets.pass, 1500); pay('pass', 1); lose('dont'); } else if ([2, 3, 12].includes(t)) { lose('pass'); if (t === 12) { bank += bets.dont; bets.dont = 0; } else pay('dont', 1); } else { point = t; A.bubble(0, '📍 Point ' + t, 1200); } }
         else if (t === point) { pay('pass', 1); lose('dont'); point = 0; } else if (t === 7) { lose('pass'); pay('dont', 1); point = 0; }
-        await sleep(900, run);
+        await sleep(1800, run); // time to see the roll
         if (bank <= 0 && !Object.values(bets).some(Boolean)) break;
       }
     } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank + Object.values(bets).reduce((a, b) => a + b, 0)); throw e; }
@@ -537,7 +537,7 @@
         if (r.b === 'small' && !trip && t <= 10) win = amt * 2; if (r.b === 'big' && !trip && t >= 11) win = amt * 2;
         if (r.b === 'odd' && !trip && t % 2) win = amt * 2; if (r.b === 'even' && !trip && !(t % 2)) win = amt * 2;
         if (r.b === 'triple' && trip) win = amt * 31; if (r.b === 'num') { const c = d.filter(x => x === pick).length; if (c) win = amt * (1 + c); }
-        bank += win; A.bubble(0, win ? '💰 +' + (win - amt) : '💸 −' + amt, 1300); A.sfx(win ? 'win' : 'no'); await sleep(900, run);
+        bank += win; A.bubble(0, win ? '💰 +' + (win - amt) : '💸 −' + amt, 1300); A.sfx(win ? 'win' : 'no'); await sleep(1800, run);
         if (bank <= 0) break;
       }
     } catch (e) { CUR = null; if (e.message === 'quit') A.coins(bank); throw e; }
@@ -557,10 +557,10 @@
       while (true) {
         alive(run); info('Cee-lo · Bankroll <b>' + bank + '</b> · everyone puts in, best roll takes it');
         const amt = await betSize(run, bank, 'Put in'); if (amt <= 0) break; bank -= amt; let pot = amt * 4; A.sfx('chip');
-        const res = [];
+        const res = [], board = (R, cur, sc) => '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font:700 13px system-ui">' + [0, 1, 2, 3].map(q => { const r = q < R.length ? R[q] : q === cur && sc ? sc : null; return '<span style="padding:3px 8px;border-radius:9px;background:' + (q === cur ? 'rgba(255,204,51,.35)' : 'rgba(0,0,0,.45)') + '">' + esc(A.name(q)) + ': ' + (r ? esc(r[2]) : q === cur ? '🎲…' : '—') + '</span>'; }).join('') + '</div>'; // everybody's roll so far
         for (let p = 0; p < 4; p++) { A.turn(p); let sc = null, tries = 0;
           if (p === 0) { await ask([], x => x, { buttons: [['roll', '🎲 Shoot']] }); alive(run); }
-          while (!sc && tries++ < 12) { const d = [roll(), roll(), roll()]; await toss(run, p, d); sc = ceeloScore(d); center('<div style="display:flex;align-items:center;gap:6px">' + d.map(n => dieImg(n)).join('') + '<span class="tgChips">' + esc(A.name(p)) + (sc ? ': ' + sc[2] : ': nothing, roll again') + '</span></div>'); await sleep(sc ? 900 : 500, run); }
+          while (!sc && tries++ < 12) { const d = [roll(), roll(), roll()]; await toss(run, p, d); sc = ceeloScore(d); center('<div style="display:flex;align-items:center;gap:6px">' + d.map(n => dieImg(n)).join('') + '<span class="tgChips">' + esc(A.name(p)) + (sc ? ': ' + sc[2] : ': nothing, roll again') + '</span></div>' + board(res, p, sc)); await sleep(sc ? 2200 : 1300, run); } // long enough to actually see what everybody rolled
           sc = sc || [1, 0, 'nothing']; res.push(sc); A.bubble(p, '🎲 ' + sc[2], 1300);
           if (sc[0] === 5) break; }
         let w = 0; res.forEach((r, p) => { if (r[0] > res[w][0] || (r[0] === res[w][0] && r[1] > res[w][1])) w = p; });
