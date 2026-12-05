@@ -547,7 +547,7 @@ function seen_(pid, own) {
   if (c.get(ck) === day) return; c.put(ck, day, 21600);
   lock_(function () { const sh = seenSheet_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];
     for (let i = 0; i < v.length; i++) if (v[i][0] === f) { if (v[i][2] !== day || (own && !v[i][3])) sh.getRange(i + 2, 3, 1, 2).setValues([[day, own || v[i][3] ? 1 : '']]); return; }
-    sh.appendRow([f, day, day, own ? 1 : '']); });
+    sh.appendRow([f, new Date(), day, own ? 1 : '']); });
 }
 function playerStats_() {
   const sh = seenSheet_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];
@@ -555,5 +555,6 @@ function playerStats_() {
   const d = x => x instanceof Date ? Utilities.formatDate(x, 'America/New_York', 'yyyy-MM-dd') : String(x);
   const them = v.filter(function (r) { return !r[3]; });
   const active = them.filter(function (r) { return d(r[2]) >= wk; }).length; // played in the last 7 days
-  return { total: them.length, active: active, quiet: them.length - active, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
+  const ms = x => x instanceof Date ? x.getTime() : Date.parse(String(x) + 'T12:00:00-05:00') || 0, new24 = them.filter(function (r) { return ms(r[1]) >= Date.now() - 864e5; }).length; // first time in the last 24 hours
+  return { total: them.length, active: active, new24: new24, quiet: them.length - active, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
 }

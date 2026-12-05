@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [115, 'Player count: active, total, new', ['👥 The owner’s player count shows three things: active (last 7 days), total connected ever, and new in the last 24 hours.']],
     [114, 'Player count: active and gone quiet', ['👥 The owner’s player count now shows total ever, active (last 7 days), gone quiet (not back in 7+ days) and new today.']],
     [113, 'Player count for the owner', ['👥 The owner’s Developer settings now show how many people play: total, new today, new this week and on today.']],
     [112, 'Updates actually show up now', ['⬆️ Fixed: the app downloaded updates but kept showing the old game. Now it opens the newest files every time, and keeps a backup of your save inside the app.']],
