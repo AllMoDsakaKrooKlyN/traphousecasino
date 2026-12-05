@@ -41,12 +41,12 @@
    "size": 11839
   },
   "play/js/city.js": {
-   "sha256": "5c8b3920f32192bdc175cc81dd6eecbf65d0ae7fbec43a5382f2a835990ba473",
-   "size": 22887
+   "sha256": "c950a4f505928a9c78cd3af0f856e8a4f558ac07b8785a2aee95befa3d8efa15",
+   "size": 23184
   },
   "play/js/crew.js": {
-   "sha256": "2abbeacdb6a9bb385eb67b8eb4c71174074aaa30ec5fff54c5e2b2c7327f69dc",
-   "size": 34647
+   "sha256": "ade4be654d2564b06bdc80a64324d97db2ff7634d6a18112212023ca5b2c5e68",
+   "size": 34857
   },
   "play/js/crewblock.js": {
    "sha256": "2eb3e09579c84aa215ce681676612029275a360a8e5013092e5f972ef9723796",
@@ -197,8 +197,8 @@
    "size": 14660
   },
   "play/js/profile.js": {
-   "sha256": "4be94a1ce868f854f4833773d50d2df21ff5527e34c8340d6a437f5a5b63f73e",
-   "size": 21810
+   "sha256": "3c8cabce4f77f0eaf821035f54609e3b0d7a28c18776692db0df1768283a86b3",
+   "size": 22568
   },
   "play/js/qr.js": {
    "sha256": "814d19d493a9db0767420cf86c261e6606c60e9156587463de3a333c68257ba8",
@@ -233,8 +233,8 @@
    "size": 83320
   },
   "play/js/updates.js": {
-   "sha256": "d824d905407ff92a3691ad7d92420c153c86bbd98e0684be2def41b295fd0a83",
-   "size": 27441
+   "sha256": "e9983c2577aec9d2e2ff4179d1a581a3805d7532d54742d2ce24635ed0455c4f",
+   "size": 27761
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -257,7 +257,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "2093474895a9cef09980364d47d6a01723022d4a6617503302ea3f24274eb339",
+   "sha256": "c33566042a5306a04e70d80cba5639590fc5acc47a32ade17cb260677bdf40e8",
    "size": 4
   },
   "privacy.html": {
@@ -269,17 +269,17 @@
    "size": 39315
   },
   "server.js": {
-   "sha256": "ed5ba716743c0bbfda65d1572c3db4176af043a4bb5c1be82fb7fe5c915ccd50",
-   "size": 71182
+   "sha256": "e7673f31a36a8fc100aad9b71d77a1b3eaa8c4db10e0ec324b46e34eaf45d781",
+   "size": 72721
   },
-  "www-178.zip": {
-   "sha256": "c7719e1b83e4b80c4003b8673a05be25b8cff4213bf0dadfeb49e43d78d78e04",
-   "size": 2080254
+  "www-179.zip": {
+   "sha256": "e692e7dd610c760a63f1ffbd8a3d9880bab8e75759b72879e993706b1d61df47",
+   "size": 2080622
   },
   "www.json": {
-   "sha256": "e1f675bd27594e3a890d6997c9b9011488d7e08a5b29059987c480a8b273359a",
+   "sha256": "52a8f23e2415caf1ac48bf0c9c8f79e94354caf28064d59091096324e671868d",
    "size": 118
   }
  },
- "made": "2026-12-05T14:59:39Z"
+ "made": "2026-12-05T15:22:44Z"
 }
