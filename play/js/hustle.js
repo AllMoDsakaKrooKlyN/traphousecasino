@@ -108,7 +108,7 @@
       shoe: (X, Y, Z) => { if (Y < 0.018) return GOLD; if (Y < 0.024) return GOLD2; const sw = Y - (0.03 + Math.max(-0.04, Math.min(0.06, Z - 0.02)) * 0.45); if (Math.abs(Z) < 0.11 && Math.abs(sw) < 0.006) return GOLD; return spark(X, Y, Z, 0.18) ? ICE : WHT; } });
     AN.OUTFITS.push([DEV, 'Developer fit (one of one)']); if (BL.hide) BL.hide('outfit', DEV);
   }
-  const DEV_READY = false; // the owner is picking his own 3D model for this fit; until then it stays off
+  const DEV_READY = true; // the owner's custom suit: on (the Admin fit button in the closet puts it on)
   if (DEV_READY) try { makeDev(); } catch (e) { console.log('dev fit', e); }
   const isBoss = () => !!(A && A.isOwner && A.isOwner());
   const devOn = () => isBoss() && (A.state().look || {}).outfit === DEV;

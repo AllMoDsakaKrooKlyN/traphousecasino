@@ -137,7 +137,7 @@
       } catch (e) { delete H.peers[mb.pid]; } })(); }
   }
   function gotStream(i, stream, mine) {
-    let t = H.tiles[i]; if (!t) { t = document.createElement('div'); t.style.cssText = 'position:fixed;z-index:19;width:84px;height:64px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.5);background:#000;pointer-events:none;transform:translate(-50%,-100%)'; const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = !!mine; v.style.cssText = 'width:100%;height:100%;object-fit:cover' + (mine ? ';transform:scaleX(-1)' : ''); t.appendChild(v); t.v = v; document.body.appendChild(t); H.tiles[i] = t; }
+    let t = H.tiles[i]; if (!t) { t = document.createElement('div'); t.style.cssText = 'position:fixed;z-index:19;width:84px;height:64px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.5);background:#000;pointer-events:auto;cursor:pointer;transform:translate(-50%,-100%)'; const v = document.createElement('video'); t.onclick = () => root.VIDFULL && root.VIDFULL(v); v.autoplay = true; v.playsInline = true; v.muted = !!mine; v.style.cssText = 'width:100%;height:100%;object-fit:cover' + (mine ? ';transform:scaleX(-1)' : ''); t.appendChild(v); t.v = v; document.body.appendChild(t); H.tiles[i] = t; }
     if (t.v.srcObject !== stream) { t.v.srcObject = stream; t.v.play().catch(() => {}); } t.style.display = stream.getVideoTracks().length ? '' : 'none';
     if (!stream.getVideoTracks().length && !mine) { const a = t.a || (t.a = new Audio()); a.srcObject = stream; a.play().catch(() => {}); }
   }

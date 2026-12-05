@@ -92,6 +92,7 @@
       const box = document.createElement('div'); box.className = 'vtile' + (l ? ' them' : ''); const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = l === 0; box.appendChild(v);
       const mic = document.createElement('div'); mic.className = 'vmic'; mic.textContent = '🎙️';
       document.body.appendChild(box); document.body.appendChild(mic); T = tiles[l] = { box, video: v, mic, an: null };
+      box.style.cursor = 'pointer'; box.onclick = () => root.VIDFULL && root.VIDFULL(v); // tap a camera to see it full screen
     }
     const stream = l === 0 ? local : peers[g] && peers[g].stream; if (!stream) return;
     if (T.video.srcObject !== stream) { T.video.srcObject = stream; T.video.play().catch(() => {}); T.an = null; }
@@ -138,4 +139,11 @@
   setInterval(() => { if (!on || !api) return; const h = humans().join(','); if (h !== lastHumans) { const old = lastHumans.split(',').filter(String).map(Number); lastHumans = h; for (const g of humans()) if (old.indexOf(g) < 0 && !peers[g]) sig(g, { t: 'hi' }).catch(() => {}); } }, 4000);
 
   root.VOICE = { attach(a) { api = a; }, menu, join, leave, paint, get on() { return on; }, place };
+})(window);
+// full screen for any live camera or video: a big copy of the picture with an Exit button (the small one keeps going underneath)
+(function (root) {
+  root.VIDFULL = function (src) { if (!src) return; let o = document.getElementById('vidFull'); if (o) o.remove(); o = document.createElement('div'); o.id = 'vidFull'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:#000;display:flex;align-items:center;justify-content:center';
+    const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = true; v.style.cssText = 'width:100%;height:100%;object-fit:contain' + (/scaleX\(-1\)/.test(src.style.transform) ? ';transform:scaleX(-1)' : '');
+    if (src.srcObject) v.srcObject = src.srcObject; else { v.src = src.currentSrc || src.src; v.currentTime = src.currentTime || 0; } o.appendChild(v); v.play().catch(() => {});
+    const x = document.createElement('button'); x.className = 'btn'; x.textContent = '✕ Exit full screen'; x.style.cssText = 'position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:auto;padding:8px 14px;opacity:.92'; x.onclick = () => o.remove(); o.appendChild(x); document.body.appendChild(o); };
 })(window);
