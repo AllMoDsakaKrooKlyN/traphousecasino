@@ -53,8 +53,8 @@
    "size": 18499
   },
   "play/js/devmenu.js": {
-   "sha256": "c21399c3bafb33b7774e411af8f2766e9a56d4187a1c600c97b94af373066f2a",
-   "size": 35649
+   "sha256": "6f69143a5eca3b641de8396f5134bb39d463a73ae35ec61d63aefeb241d1ebc5",
+   "size": 35873
   },
   "play/js/dj.js": {
    "sha256": "5c77b4fd76edde0069c2e186a440c990eca0cc730eeb56310b503e900ae7fff0",
@@ -221,8 +221,8 @@
    "size": 83320
   },
   "play/js/updates.js": {
-   "sha256": "f17d4ae19f393a4cd7d4ff015631af17b4dea225225bb85d57fa5c3df047faf4",
-   "size": 25369
+   "sha256": "dc458b9bade9552f021a5ddfea474f7b2ac7fdb560e2c0d2c8358ec0a8e106e7",
+   "size": 25431
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -245,7 +245,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "30f3032e967a0509e2dbd5b0d3bd5878d1aca70a86c468c88f28e9220298423c",
+   "sha256": "f0448ca7d8645d6c1d4902a2c058a37abfc44f1de59ab54163c80faaf72f6a4c",
    "size": 4
   },
   "privacy.html": {
@@ -253,21 +253,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "5a973d150c7f39b557ce1e82dc6180cb725127cb2fd563b9c0984054316ede4a",
-   "size": 39059
+   "sha256": "b22f7413822e7c2e9e0f4d43b30490b9b3c6a21ed09aace72a8aa86b514cb368",
+   "size": 39315
   },
   "server.js": {
    "sha256": "e7ac727a7ef1ad771661f8887df3e4fc75dbf86902d81577a7b2af54395e2e98",
    "size": 62143
   },
-  "www-174.zip": {
-   "sha256": "7816e9657353add6c8124b2db94a4d0866825e886e317133a4b757fabeb0e8ff",
-   "size": 2061587
+  "www-175.zip": {
+   "sha256": "01089e0b6668ace7f2040cd441c671ebbaaf3273aa6e036fe0dbda79900c49c8",
+   "size": 2061693
   },
   "www.json": {
-   "sha256": "c8fd4529b030580ef35b6f292296560edd34b2b5cca838380a15e8442c0e34cc",
+   "sha256": "3138ddaec0a78709672583daba6dec14c4d20f50d6f3c18c4f328d7b91270420",
    "size": 118
   }
  },
- "made": "2026-12-05T09:47:23Z"
+ "made": "2026-12-05T12:49:55Z"
 }

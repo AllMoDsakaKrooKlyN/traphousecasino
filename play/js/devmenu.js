@@ -45,13 +45,14 @@
     let b = $('dvBtn'); if (!usable()) { if (b) b.remove(); const p = $('dvPanel'); if (p) p.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'dvBtn'; b.className = 'btn'; b.textContent = '👑'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 118px);z-index:41;width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:rgba(40,28,4,.92);border:2px solid #ffcc33;box-shadow:0 0 12px rgba(255,204,51,.5)'; b.onclick = () => { A.sfx('click'); const p = $('dvPanel'); if (p) p.remove(); else list(); }; document.body.appendChild(b); }
   }
-  function panel(html) {
-    let p = $('dvPanel'); if (!p) { p = document.createElement('div'); p.id = 'dvPanel'; document.body.appendChild(p); }
+  let PANEL = 'dvPanel';
+  function panel(html, id) { id = id || PANEL; // the online list gets its own window, so the table menu clearing itself doesn't close it
+    let p = $(id); if (!p) { p = document.createElement('div'); p.id = id; document.body.appendChild(p); }
     p.style.cssText = 'position:fixed;left:64px;top:calc(40% - 118px);z-index:43;width:min(280px,72vw);max-height:62vh;overflow:auto;background:rgba(14,10,4,.97);border:1px solid #ffcc33;border-radius:14px;padding:8px;color:#fff;font:600 13px system-ui;box-shadow:0 10px 34px rgba(0,0,0,.7)';
     p.innerHTML = html; return p;
   }
   const btn = (attr, label) => '<button class="btn" ' + attr + ' style="display:block;width:100%;text-align:left;margin:3px 0;padding:7px 9px;font-size:13px">' + label + '</button>';
-  function list() {
+  function list() { PANEL = 'dvPanel';
     const P = people();
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
@@ -94,7 +95,7 @@
     if (LOB.gear && root.EXCLUSIVE && EXCLUSIVE.giveGear) { const r = Math.floor(t / 12e5); if (S.lobGR !== r) { S.lobGR = r; A.save(); if (Math.random() < 0.2) { const g = EXCLUSIVE.giveGear(S); A.save(); if (g) { A.sfx('win'); big('🎖️', 'Drop from the boss: ' + g + '! Nobody can buy this.'); } } } }
   } catch (e) {} }, 60000);
 
-  function actions(who, backTo) {
+  function actions(who, backTo) { PANEL = who && who.remote ? 'olPanel' : 'dvPanel';
     if (!who) return;
     const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
@@ -177,11 +178,11 @@
   async function remote(body) { const [op, toPid, arg, ts, sig] = String(body).split('|'); if (!op || !sig) return; const msg = 'dv|' + op + '|' + toPid + '|' + arg + '|' + ts;
     if (USED.has(sig) || Math.abs(now() - +ts) > 60 * 60000) return; USED.add(sig); if (!(await verify(msg, sig))) return; if (toPid !== A.myPid()) return; MSGNOW = msg; SIGNOW = sig; apply(op, arg); }
   // the owner's list of everybody online: search it, tap a name for the same menu you get at the table (works on anybody)
-  async function onlineList(q) { let L = []; try { const j = await fast('srvWho', { tok: A.tok() }); if (!j.ok) throw new Error(j.error); L = j.list || []; } catch (e) { A.toast('Couldn’t get the list: ' + esc(e.message)); return; }
+  async function onlineList(q) { PANEL = 'olPanel'; let L = []; try { const j = await fast('srvWho', { tok: A.tok() }); if (!j.ok) throw new Error(j.error); L = j.list || []; } catch (e) { A.toast('Couldn’t get the list: ' + esc(e.message)); return; }
     const draw = () => { const qq = (q || '').toLowerCase(), F = L.filter(x => !qq || String(x.name || '').toLowerCase().includes(qq) || String(x.pid).includes(qq)).filter(x => x.pid !== A.myPid());
       const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#7cff9a">🟢 Online now · ' + L.length + '<span style="font:600 11px system-ui;color:#ccc"> · today ' + ((A.counts && A.counts().today) || 0) + ' · ever ' + ((A.counts && A.counts().ever) || 0) + '</span></b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
         '<input id="dvQ" placeholder="🔍 Search a name…" value="' + esc(q || '') + '" style="width:100%;box-sizing:border-box;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid #555;background:#111;color:#fff">' +
-        (F.length ? F.slice(0, 80).map(x => btn('data-w="' + esc(x.pid) + '"', '🧑🏾 ' + esc(x.name || 'Player') + (x.where ? ' <span style="opacity:.6;font-size:11px">· ' + esc(x.where) + '</span>' : ''))).join('') : '<p>Nobody matches.</p>'));
+        (F.length ? F.slice(0, 80).map(x => btn('data-w="' + esc(x.pid) + '"', '🧑🏾 ' + esc(x.name || 'Player') + (x.where ? ' <span style="opacity:.6;font-size:11px">· ' + esc(x.where) + '</span>' : ''))).join('') : '<p>Nobody matches.</p>'), 'olPanel');
       p.querySelector('[data-x]').onclick = () => p.remove(); const qi = p.querySelector('#dvQ'); qi.oninput = () => { q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { draw(); const n = document.getElementById('dvQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
       p.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { A.sfx('click'); const x = L.find(y => y.pid === b.dataset.w); actions({ name: x.name || 'Player', pid: x.pid, remote: 1 }, () => draw()); }); };
     draw(); }

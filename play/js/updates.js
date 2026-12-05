@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [175, 'Owner list', ['🔧 Bug fixes and maintenance.']],
     [174, 'Movies stay in the game', ['🎬 YouTube’s “More videos” and links can’t pull you out of the game anymore. Movies start right back up if they pause.', '✨ The Trap House sign’s O is lit up again.', '🔧 Bug fixes and maintenance.']],
     [173, 'Bootleg man & dice', ['🧥 The bootleg man out front is regular size now.', '🎲 Cee-lo, craps and Sic Bo leave each roll up long enough to see, with everybody’s roll listed.', '🔧 Bug fixes and maintenance.']],
     [172, 'Walk into the stores', ['🛍️ Walk in means walk in: you get out, walk to the door and you’re inside a real store (glass cases, hat walls, clothing racks, a car showroom).', '🐶 Your pet rides with you. Let them out and they come in the stores with you.', '🚗 Cars don’t go through each other anymore, and traffic stops for you.', '🚶 People walk their own lanes, not through trees and poles.', '🔧 Bug fixes and maintenance.']],
