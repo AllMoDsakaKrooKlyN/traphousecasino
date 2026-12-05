@@ -11,13 +11,15 @@
   const GIVE = [
     ['c', '10000', '💰 $10,000'], ['c', '50000', '💰 $50,000'], ['c', '250000', '💰 $250,000'], ['c', '1000000', '💰 $1,000,000'],
     ['b', '1', '👜 1 bag'], ['b', '5', '👜 5 bags'], ['b', '20', '👜 20 bags'],
-    ['u', 'set', '🧥 A full hustle set'], ['u', 'lux', '💎 A top-tier item'], ['u', 'car', '🚗 A car'],
+    ['u', 'ex', '🏆 An exclusive (only from us)'], ['u', 'set', '🧥 A full hustle set'], ['u', 'lux', '💎 A top-tier item'], ['u', 'car', '🚗 A car'],
     ['x', '', '🧥 Send the bootleg man']];
   const MESS = [
     ['r', '', '🔫 Stickup kid robs them'], ['p', '', '🚓 Cops roll up on them'], ['k', '', '🧟 Crackhead tries to sell them junk'],
     ['s', '', '👋 Random slap + gibberish'], ['d', '', '🍺 Somebody spills a forty on them'], ['m', '', '💨 Unc blows smoke in their face'],
     ['g', '', '🐦 Pigeon gets them'], ['w', '', '📱 Wrong-number baby mama call']];
-  const CAPTION = { c: '💰 got spotted ', b: '👜 got bags', u: '🎁 got hooked up', x: '🧥 the bootleg man pulled up', r: '🔫 GOT ROBBED', p: '🚓 cops on them', k: '🧟 crackhead in their face', s: '👋 GOT SLAPPED', d: '🍺 got a forty spilled on them', m: '💨 got smoked out', g: '🐦 pigeon got them', w: '📱 baby mama on the phone' };
+  const PUNISH = [['T', '🔇 Timeout: muted, can only watch'], ['K', '🚫 Kick out of the game']];
+  const TIMES = [[5, '5 min'], [15, '15 min'], [60, '1 hour'], [360, '6 hours'], [1440, '1 day'], [10080, '1 week']];
+  const CAPTION = { T: '🔇 got a timeout', K: '🚫 got kicked out', M: '🛡️ is a moderator now', c: '💰 got spotted ', b: '👜 got bags', u: '🎁 got hooked up', x: '🧥 the bootleg man pulled up', r: '🔫 GOT ROBBED', p: '🚓 cops on them', k: '🧟 crackhead in their face', s: '👋 GOT SLAPPED', d: '🍺 got a forty spilled on them', m: '💨 got smoked out', g: '🐦 pigeon got them', w: '📱 baby mama on the phone' };
 
   // ---------- signatures ----------
   let PUB = null;
@@ -51,29 +53,84 @@
   const btn = (attr, label) => '<button class="btn" ' + attr + ' style="display:block;width:100%;text-align:left;margin:3px 0;padding:7px 9px;font-size:13px">' + label + '</button>';
   function list() {
     const P = people();
-    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:2px 0 6px">Tap somebody at the table.</div>' +
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
+      '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
+      '<div class="sub" style="margin:8px 0 6px">Tap somebody at the table.</div>' +
       (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
     p.querySelector('[data-x]').onclick = () => p.remove();
     p.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { A.sfx('click'); actions(P.find(x => x.seat === +b.dataset.p)); });
+    p.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { A.sfx('click'); announce(b.dataset.bc); });
   }
   function actions(who) {
     if (!who) return;
     const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
-      (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS));
+      (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS) + (who.ai ? '' : '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🚫 Kick & timeout</div>' + PUNISH.map(a => btn('data-pu="' + a[0] + '"', a[1])).join('') + '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🛡️ Moderator</div>' + btn('data-mod="1"', '🛡️ Make them a moderator') + btn('data-mod="0"', '✖️ Take moderator away')));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
     p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const k = b.dataset.a, a = (k[0] === 'g' ? GIVE : MESS)[+k.slice(1)]; if (a) send(who, a); });
+    p.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => howLong(who, b.dataset.pu, false));
+    p.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => send(who, ['M', b.dataset.mod]));
   }
-  async function send(who, a) {
+  async function send(who, a, asMod) {
     const [op, arg] = a, ts = now(), msg = 'dv|' + op + '|' + who.pid + '|' + arg + '|' + ts;
     if (!who.pid) { A.toast('That player’s game is too old for this. They need to update.'); return; }
     let sig = '';
-    try { const j = await fast('devSign', { tok: A.tok(), msg }); if (!j.ok) throw new Error(j.error || 'No.'); sig = j.sig; } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); return; }
+    try { const G = (A.state().modGrant || {}), j = asMod ? await fast('modSign', { grant: G.msg, gsig: G.sig, pid: A.myPid(), msg }) : await fast('devSign', { tok: A.tok(), msg }); if (!j.ok) throw new Error(j.error || 'No.'); sig = j.sig; } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); return; }
     A.toast('👑 Sent to ' + esc(who.name) + '.', 2000);
     const body = op + '|' + who.pid + '|' + arg + '|' + ts + '|' + sig;
     if (A.online()) A.send('dv.' + body); else onMsg(A.mySeat(), body); // by yourself: it plays out right here
   }
 
+  function howLong(who, op, asMod) {
+    const L = TIMES.filter(t => !asMod || t[0] <= 1440);
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + (op === 'T' ? '🔇 Timeout' : '🚫 Kick') + ' · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For how long?</div>' + L.map(t => btn('data-m="' + t[0] + '"', '⏱️ ' + t[1])).join(''));
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = () => asMod ? modList() : actions(who);
+    p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { send(who, [op, b.dataset.m], asMod); p.remove(); });
+  }
+  async function announce(kind) {
+    if (kind === 'inv' && !A.code()) { A.toast('Start a table first (▶ Play), then send the invite.'); return; }
+    let text = '';
+    if (kind === 'msg') { text = (prompt('Message for everybody online:') || '').trim(); if (!text) return; }
+    if (kind === 'upd') text = 'UPDATE';
+    if (kind === 'inv') text = A.name() + ' has a seat open. First one to tap Join gets it.';
+    try { const j = await fast('bcPost', { tok: A.tok(), kind: kind === 'inv' ? 'inv' : 'msg', text: kind === 'upd' ? '⏳UPDATE' : text, code: A.code(), game: A.gameName() }); if (!j.ok) throw new Error(j.error); A.toast('📢 Sent to everybody online.', 2500); } catch (e) { A.toast('Couldn’t send it: ' + esc(e.message)); }
+  }
+  // moderators: a 🛡️ button at the table, timeouts and kicks up to a day
+  function paintMod() {
+    let b = $('modBtn'); const on = A && !A.isOwner() && A.state().modGrant && A.inGame() && !NO_GAMES.includes(A.game());
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'modBtn'; b.className = 'btn'; b.textContent = '🛡️'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 118px);z-index:41;width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:rgba(10,24,40,.92);border:2px solid #7cc4ff'; b.onclick = () => { A.sfx('click'); const p = $('dvPanel'); if (p) p.remove(); else modList(); }; document.body.appendChild(b); }
+  }
+  function modList() {
+    const P = people().filter(x => !x.me && !x.ai);
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#7cc4ff">🛡️ Moderator</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:2px 0 6px">Somebody acting up? Give them a timeout (muted, they can only watch) or kick them out, up to a day.</div>' + (P.length ? P.map(x => '<div style="margin:6px 0 2px;font-weight:800">' + esc(x.name) + '</div>' + btn('data-t="' + x.seat + '"', '🔇 Timeout') + btn('data-k="' + x.seat + '"', '🚫 Kick out')).join('') : '<p>Nobody else at the table.</p>'));
+    p.querySelector('[data-x]').onclick = () => p.remove();
+    p.querySelectorAll('[data-t]').forEach(b => b.onclick = () => howLong(P.find(x => x.seat === +b.dataset.t), 'T', true));
+    p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => howLong(P.find(x => x.seat === +b.dataset.k), 'K', true));
+  }
+  // announcements from the owner reach every open game (checked every 30 seconds)
+  let bcSeen = null;
+  async function bcPoll() {
+    if (!A || !A.fast()) return; let j; try { j = await fast('bcGet'); } catch (e) { return; } if (!j || !j.ok) return;
+    const S = A.state(); if (bcSeen === null) { bcSeen = new Set(S.bcSeen || []); }
+    for (const b of (Array.isArray(j.list) ? j.list : [])) {
+      if (b.kind === 'inv') { const el = $('bcInv_' + b.id); if (b.taken) { if (el) el.remove(); continue; } if (el || bcSeen.has(b.id) || A.isOwner()) continue; invitePop(b); continue; }
+      if (bcSeen.has(b.id)) continue; bcSeen.add(b.id); S.bcSeen = [...bcSeen].slice(-30); A.save();
+      if (now() - b.at > 10 * 60000) continue;
+      if (b.text === '⏳UPDATE') updateCountdown(); else slide('📢', 'From the owner: ' + b.text, null, 9000);
+    }
+  }
+  function invitePop(b) {
+    const d = slide('🎟️', b.text + (b.game ? ' (' + b.game + ')' : ''), [['✅ Join', async () => { try { const j = await fast('bcClaim', { id: b.id, pid: A.myPid() }); if (!j.ok) { A.toast(esc(j.error || 'Too late.')); return; } bcSeen.add(b.id); A.join(j.code); } catch (e) { A.toast('Couldn’t join.'); } }], ['Nah', () => { bcSeen.add(b.id); }]], 60000);
+    d.id = 'bcInv_' + b.id;
+  }
+  function updateCountdown() {
+    if ($('updCd')) return; const d = document.createElement('div'); d.id = 'updCd';
+    d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;background:rgba(200,16,46,.95);color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 16px;font:800 15px system-ui;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+    document.body.appendChild(d); let t = 60; { const S = A.state(); S.updBack = now() + 6 * 60000; S.updBackFrom = now(); A.save(); }
+    const tick = () => { if (t > 0) d.innerHTML = '⏳ Game update in <b style="font-size:20px">' + t + '</b>s<br><small>Finish your hand. When it hits 0, close the game and open it again. 🏆 Come back within 5 minutes and get an exclusive reward you can’t buy.</small>'; else { d.innerHTML = '⬆️ Close the game all the way and open it again to get the update.<br><small>Your coins and stuff are saved. 🏆 Back in 5 minutes = an exclusive reward.</small>'; clearInterval(iv); setTimeout(() => d.remove(), 60000); } t--; };
+    tick(); const iv = setInterval(tick, 1000);
+  }
   // ---------- everybody's side ----------
   async function onMsg(seat, body) {
     const [op, toPid, arg, ts, sig] = String(body).split('|'); if (!op || !sig) return;
@@ -83,14 +140,17 @@
     const P = people(), who = P.find(x => x.pid === toPid); if (!who) return;
     const cap = CAPTION[op] || '👑'; try { A.bubble(who.seat, cap + (op === 'c' ? money(+arg) : ''), 4500); } catch (e) {}
     if (!who.me || toPid.startsWith('ai')) return; // only the one it's for gets the real thing
-    apply(op, arg);
+    MSGNOW = msg; SIGNOW = sig; apply(op, arg);
   }
+  const span = m => m >= 1440 ? (m / 1440) + ' day' + (m >= 2880 ? 's' : '') : m >= 60 ? (m / 60) + ' hour' + (m >= 120 ? 's' : '') : m + ' minutes';
+  let MSGNOW = '', SIGNOW = '';
   function apply(op, arg) {
     const S = A.state(), H = root.HUSTLE;
     if (op === 'c') { const n = Math.min(5000000, +arg || 0); A.addCoins(n); A.sfx('win'); big('💰', 'The owner spotted you ' + money(n) + '!'); }
     if (op === 'b') { const n = Math.min(100, +arg || 0); S.bags = (S.bags || 0) + n; A.save(); A.paintCoins(); A.sfx('win'); big('👜', 'The owner gave you ' + n + ' Suspicious Bag' + (n === 1 ? '' : 's') + '!'); }
     if (op === 'u') { let got = '';
       if (arg === 'set' && H && H.giveSet) got = H.giveSet();
+      if (arg === 'ex' && root.EXCLUSIVE) { got = EXCLUSIVE.give(S); A.save(); }
       if (arg === 'lux' || arg === 'car') { const cats = A.catalog().filter(c => arg === 'car' ? c[0] === 'c_car' : true), pool = [];
         for (const c of cats) for (const it of c[2]) { const pr = A.price(c[0], it[0]); if ((arg === 'car' || pr < 0) && !A.owned(c[0], it[0]) && !(root.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(c[0], it[0]))) pool.push([c[0], it[0], it[1]]); }
         if (pool.length) { const g = pick(pool); S.own[g[0] + ':' + g[1]] = 1; A.save(); got = g[2]; } }
@@ -107,6 +167,9 @@
     if (op === 'd') { splash('rgba(150,96,20,.55)'); walkBy('🧑🏿', pick(['My bad, my bad… nah, that was on purpose.', 'Oop! That was a full forty too.', 'You owe me a forty now.'])); }
     if (op === 'm') { if (root.PARTY && PARTY.exhale) try { PARTY.exhale(0, true); } catch (e) {} splash('rgba(200,200,200,.45)'); walkBy('👴🏿', pick(['*cough* That’s that good good, nephew.', 'Hold your breath, it’s free.', 'Whew. You smell like the function now.'])); }
     if (op === 'g') { splash('rgba(255,255,255,.35)'); big('🐦', pick(['A pigeon got you. Dead on the shoulder. That’s good luck… allegedly.', 'Pigeon bombed your fit. Somebody hand you a napkin.'])); }
+    if (op === 'K') { const m = Math.max(1, Math.min(10080, +arg || 5)); S.banUntil = now() + m * 60000; A.save(); A.kickNow('🚫 You got kicked out for ' + span(m) + '. You can come back at ' + new Date(S.banUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'); }
+    if (op === 'T') { const m = Math.max(1, Math.min(10080, +arg || 5)); S.muteUntil = now() + m * 60000; A.save(); A.toWatch(); big('🔇', 'You got a timeout for ' + span(m) + '. You can watch, but you can’t talk or play until it’s over.'); }
+    if (op === 'M') { if (arg === '1') { S.modGrant = { msg: MSGNOW, sig: SIGNOW }; A.save(); big('🛡️', 'The owner made you a moderator. You’ll see 🛡️ at tables: give people timeouts or kick them out when they act up.'); } else { delete S.modGrant; A.save(); big('🛡️', 'You’re not a moderator anymore.'); } }
     if (op === 'w') { ring(); walkBy('📱', pick(['“I KNOW you see me calling. Where my child support at?”', '“Don’t be acting brand new. You know who this is.”', '“So you just gonna sit at that table all night?”'])); }
   }
   const GIBBERISH = ['“Bloop-a-doop, the eagle flies at noon, cuzzo!”', '“Skrrrt… mama said the moon owe me five dollars!”', '“That’s for what you did in 2009!”', '“Snickerdoodle! SNICKERDOODLE!”', '“Wrong one. My bad. Still deserved it.”', '“Ya’ll got any more of them Tuesdays?”'];
@@ -117,14 +180,14 @@
   }
 
   // ---------- effects ----------
-  function slide(face, text, buttons) {
+  function slide(face, text, buttons, ms) {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;right:-330px;top:26%;z-index:47;width:min(300px,80vw);background:rgba(12,8,22,.95);border:1px solid rgba(255,211,90,.55);border-radius:16px;padding:10px 12px;color:#fff;font:600 14px system-ui;transition:right .5s;box-shadow:0 8px 30px rgba(0,0,0,.6)';
     d.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><span style="font-size:42px">' + face + '</span><span>' + esc(text) + '</span></div>' + (buttons ? '<div style="display:flex;gap:8px;margin-top:8px">' + buttons.map((b, i) => '<button class="btn' + (b[1] ? ' green' : ' ghost') + '" data-i="' + i + '" style="padding:6px 12px">' + b[0] + '</button>').join('') + '</div>' : '');
     document.body.appendChild(d); requestAnimationFrame(() => d.style.right = '12px');
     const go = () => { d.style.right = '-340px'; setTimeout(() => d.remove(), 600); };
     d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const f = buttons[+b.dataset.i][1]; if (f) f(); go(); });
-    setTimeout(go, buttons ? 14000 : 5200); return d;
+    setTimeout(go, ms || (buttons ? 14000 : 5200)); return d;
   }
   const walkBy = (face, text) => slide(face, text, null);
   function big(icon, text) { slide(icon, text, null); }
@@ -133,6 +196,11 @@
   function slapFx() { const o = document.createElement('div'); o.textContent = '👋💥'; o.style.cssText = 'position:fixed;left:50%;top:45%;z-index:48;font-size:120px;transform:translate(-50%,-50%) scale(.3);transition:transform .18s,opacity .6s .5s;pointer-events:none'; document.body.appendChild(o); requestAnimationFrame(() => o.style.transform = 'translate(-50%,-50%) scale(1.3)'); setTimeout(() => o.style.opacity = '0', 300); setTimeout(() => o.remove(), 1300); try { const AC = root.AudioContext || root.webkitAudioContext, a = new AC(), n = a.createBufferSource(), b = a.createBuffer(1, 4000, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 500); n.buffer = b; n.connect(a.destination); n.start(); } catch (e) {} }
   function ring() { try { const AC = root.AudioContext || root.webkitAudioContext, a = new AC(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(a.destination); const t = a.currentTime; for (let i = 0; i < 6; i++) { g.gain.setValueAtTime(0.04, t + i * 0.4); g.gain.setValueAtTime(0, t + i * 0.4 + 0.2); } o.start(t); o.stop(t + 2.4); } catch (e) {} }
 
-  setInterval(() => { try { paintBtn(); } catch (e) {} }, 1500);
-  root.DEV = { attach(a) { A = a; }, onMsg };
+  setInterval(() => { try { paintBtn(); paintMod(); } catch (e) {} }, 1500);
+  setTimeout(() => { bcPoll(); setInterval(bcPoll, 30000); }, 8000);
+  // came back after an update in time: an exclusive (only once, and only after the game was reopened)
+  setTimeout(() => { if (!A) return; const S = A.state(); if (S.updBack && now() <= S.updBack && now() - (S.updBackFrom || 0) > 30000 && root.EXCLUSIVE) { const got = EXCLUSIVE.give(S); delete S.updBack; A.save(); if (got) big('🏆', 'You came back for the update. Exclusive reward: ' + got + '!'); } else if (S.updBack && now() > S.updBack) { delete S.updBack; A.save(); } }, 5000);
+  const muted = () => !!A && (A.state().muteUntil || 0) > now(), banned = () => !!A && (A.state().banUntil || 0) > now();
+  const left = k => { const t = A.state()[k] || 0, m = Math.ceil((t - now()) / 60000); return m >= 60 ? Math.ceil(m / 60) + ' hr' : m + ' min'; };
+  root.DEV = { attach(a) { A = a; }, onMsg, muted, banned, why: () => banned() ? '🚫 You’re kicked out for ' + left('banUntil') + ' more.' : muted() ? '🔇 You’re in a timeout for ' + left('muteUntil') + ' more. You can watch, but you can’t talk or play.' : '' };
 })(window);

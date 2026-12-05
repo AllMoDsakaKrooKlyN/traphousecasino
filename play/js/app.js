@@ -308,7 +308,7 @@
     RUN++; if (NET.code) netLeave(); newOpponents(); names[0] = S.set.name || 'You';
     mode = 'game'; rebuildScene(); setCam('game'); show('game'); turnSeat = -1;
     for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) { e.style.display = 'none'; if (id === 'hand' || id === 'gDock') e.innerHTML = ''; } }
-    $('plates').innerHTML = [1, 2, 3].map(i => '<div class="plate" id="pl' + i + '"><span class="nm">' + esc(names[i]) + '</span><span class="tm">' + (S.game === 'dominoes' ? (i === 2 ? 'Partner' : 'Opponent') : '') + '</span></div>').join('');
+    $('plates').innerHTML = [1, 2, 3].map(i => '<div class="plate" id="pl' + i + '"><span class="nm">' + esc(names[i]) + '</span><span class="tm">' + (S.game === 'dominoes' ? (i === 2 ? 'Partner' : 'Opponent') : '') + (NET.on ? '' : ' · BOT') + '</span></div>').join(''); setTimeout(markBots, 0);
     paintPlates(); paintGadBox();
     TG().play(S.game, S.gameSub); setTimeout(presenceOn, 300);
   }
@@ -333,7 +333,7 @@
       last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]);
     const m = (last === 'regular' ? ['regular', 'hood'] : ['hood', 'regular'])[i] || last; S.set['rules_' + S.game] = m; Object.assign(S.set, R.set[m]); save();
   }
-  $('hPlay').onclick = async () => { sfx('click'); if (!(await updateGate())) return; if (isTableGame()) startTableGame(); else { await pickCardRules(); if (!(await soloHosted())) startGame(); } };
+  $('hPlay').onclick = async () => { sfx('click'); if (window.DEV && (DEV.banned() || DEV.muted())) { dialog('<p>' + esc(DEV.why()) + '</p>'); return; } if (!(await updateGate())) return; if (isTableGame()) startTableGame(); else { await pickCardRules(); if (!(await soloHosted())) startGame(); } };
   // A solo Bid Whist / Spades game runs as an open table on your phone: people in the public lobby can take a computer's seat.
   async function soloHosted() {
     if (S.set.openSolo === false || !window.P2P || !(S.game === 'whist' || S.game === 'spades')) return false;
@@ -511,12 +511,13 @@
   function openSettings(fromGame) {
     show('settings');
     const L = $('sList');
-    L.innerHTML = (isOwner() ? '<div class="row" style="background:rgba(255,211,90,.12);border-radius:12px;padding:8px 10px"><label>🛠️ Developer settings<small>Only you see this: payment methods, coin packs, payments.</small></label><button class="btn" id="sDev" style="padding:8px 14px;font-size:14px">Open</button></div><div class="row" style="background:rgba(255,211,90,.12);border-radius:12px;padding:8px 10px;margin-top:6px"><label>🖥️ Game servers<small>Only you see this: add as many Google servers as you want so more people can play.</small></label><button class="btn" id="sSrv" style="padding:8px 14px;font-size:14px">Open</button></div>' : '') + '<div class="row"><label>Display name<small>' + nameLeftText() + '</small></label><b style="margin-right:8px">' + esc(S.set.name || 'You') + '</b><button class="btn ghost" id="sName" style="padding:8px 12px;font-size:14px">✏️ Change</button></div>' +
+    L.innerHTML = (isOwner() ? '<div class="row" style="background:rgba(255,211,90,.12);border-radius:12px;padding:8px 10px"><label>🛠️ Developer settings<small>Only you see this: payment methods, coin packs, payments.</small></label><button class="btn" id="sDev" style="padding:8px 14px;font-size:14px">Open</button></div><div class="row" style="background:rgba(255,211,90,.12);border-radius:12px;padding:8px 10px;margin-top:6px"><label>🖥️ Game servers<small>Only you see this: add as many Google servers as you want so more people can play.</small></label><button class="btn" id="sSrv" style="padding:8px 14px;font-size:14px">Open</button></div>' : '') + (() => { let A = {}; try { A = JSON.parse(localStorage.getItem('bw_age') || '{}'); } catch (e) {} const can = (A.n || 0) >= 3 || A.off; return '<div class="row"><label>🔞 18+ warning when the game opens<small>' + (can ? 'Turn it off if you’ve seen it enough. You can turn it back on here any time.' : 'You can turn this off after you’ve seen it 3 times (' + (A.n || 0) + ' so far).') + '</small></label><button class="btn' + (A.off ? '' : ' ghost') + '" id="sAge" style="padding:8px 12px;font-size:14px"' + (can ? '' : ' disabled') + '>' + (A.off ? 'Off · turn on' : 'On · turn off') + '</button></div>'; })() + '<div class="row"><label>Display name<small>' + nameLeftText() + '</small></label><b style="margin-right:8px">' + esc(S.set.name || 'You') + '</b><button class="btn ghost" id="sName" style="padding:8px 12px;font-size:14px">✏️ Change</button></div>' +
       SETTINGS.map(([k, label, sub, opts]) => '<div class="row"><label>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</label><div class="seg">' + opts.map(([v, t]) => '<button data-k="' + k + '" data-v="' + JSON.stringify(v).replace(/"/g, '&quot;') + '" class="' + (S.set[k] === v ? 'on' : '') + '">' + t + '</button>').join('') + '</div></div>').join('') +
       '<div class="row"><label>Start over<small>Erase coins, purchases and stats.</small></label><button class="btn red" id="sReset" style="padding:8px 14px;font-size:14px">Reset</button></div>' +
       '<p class="sub" style="text-align:center;margin:14px 0 4px">Rule changes start with your next game.</p>';
     for (const b of L.querySelectorAll('[data-k]')) b.onclick = () => { sfx('click'); const k = b.dataset.k, v = JSON.parse(b.dataset.v), q = k === 'quality' && S.set.quality !== v; S.set[k] = v; save(); openSettings(fromGame); if (q) toast('Graphics change takes effect next time the app opens.'); };
     if ($('sDev')) $('sDev').onclick = () => { sfx('click'); PAY.devSettings(); };
+    if ($('sAge')) $('sAge').onclick = () => { sfx('click'); let A = {}; try { A = JSON.parse(localStorage.getItem('bw_age') || '{}'); } catch (e) {} A.off = A.off ? 0 : 1; try { localStorage.setItem('bw_age', JSON.stringify(A)); } catch (e) {} toast(A.off ? '🔞 The 18+ warning won’t show when the game opens. Turn it back on here any time.' : '🔞 The 18+ warning is back on.', 3500); $('sAge').textContent = A.off ? 'Off · turn on' : 'On · turn off'; $('sAge').className = 'btn' + (A.off ? '' : ' ghost'); };
     if ($('sSrv')) $('sSrv').onclick = () => { sfx('click'); openServers(); };
     $('sName').onclick = () => { sfx('click'); changeName(() => openSettings(fromGame)); };
     $('sReset').onclick = () => dialog('<h3>Start over?</h3><p>This erases your coins, everything you bought and your stats. It can’t be undone.</p>', [['Cancel', 'btn ghost'], ['Erase everything', 'btn red', () => { localStorage.removeItem('bidwhist'); location.reload(); }]]);
@@ -552,7 +553,7 @@
     if ($('gTalk')) $('gTalk').style.display = '';
     mode = 'game'; rebuildScene(); setCam('game'); show('game'); turnSeat = -1;
     $('plates').innerHTML = [1, 2, 3].map(i => '<div class="plate" id="pl' + i + '"><span class="nm">' + esc(names[i]) + '</span><span class="tm">' + (i === 2 ? 'Partner' : 'Opponent') + '</span></div>').join('');
-    paintScore(); paintContract(); paintGadBox(); if (online) paintNetPlates();
+    paintScore(); paintContract(); paintGadBox(); if (online) paintNetPlates(); else { for (let l = 1; l < 4; l++) { const tm = $('pl' + l) && $('pl' + l).querySelector('.tm'); if (tm) tm.textContent += ' · BOT'; } markBots(); }
     (G.kind === 'spades' ? spadesLoop(run) : gameLoop(run)).catch(e => { if (e.message !== 'quit') { console.error(e); toast('Something went wrong: ' + esc(e.message)); } });
   }
   function paintScore() {
@@ -787,11 +788,15 @@
     for (let l = 1; l < 4; l++) { const el = $('pl' + l); if (!el) continue; const s = NET.table.seats[gl(l)]; const pid = s && !s.ai && s.pid && s.pid !== myPid() ? s.pid : '';
       const fr = pid && (S.friends || []).find(f => f.pid === pid); let tag = el.querySelector('.frTag');
       if (pid && !tag) { tag = document.createElement('span'); tag.className = 'frTag'; tag.style.cssText = 'margin-left:4px;font-size:12px'; const nm = el.querySelector('.nm'); (nm || el).appendChild(tag); }
-      if (tag) tag.textContent = !pid ? '' : fr ? (fr.pending ? ' ⏳' : ' 👥') : ' ➕';
+      if (tag) tag.textContent = !pid ? '' : fr ? (fr.pending ? ' ⏳ sent' : ' 👥 friend') : ' ➕ add friend';
       el.style.pointerEvents = 'auto'; el.onclick = !pid || fr ? null : () => { sfx('click'); friendRequest(pid, s.name).then(paintNetPlates); }; } // tap their name: the request goes right away
-    for (let l = 1; l < 4; l++) { const el = $('pl' + l); if (!el) continue; const g = gl(l), s = NET.table.seats[g]; const tm = el.querySelector('.tm'); if (tm) tm.textContent = (l === 2 ? 'Partner' : 'Opponent') + (s && !s.ai && NET.ai.has(g) ? ' · computer playing' : s && s.ai ? ' · computer' : ''); }
+    for (let l = 1; l < 4; l++) { const el = $('pl' + l); if (!el) continue; const g = gl(l), s = NET.table.seats[g]; const tm = el.querySelector('.tm'); if (tm) tm.textContent = (l === 2 ? 'Partner' : 'Opponent') + (s && !s.ai && NET.ai.has(g) ? ' · bot playing for them' : s && s.ai ? ' · BOT' : ' · real person'); }
+    markBots();
     const mine = $('gMine'); if (mine) mine.style.display = NET.ai.has(NET.seat) ? 'block' : 'none';
   }
+  function markBots() { for (let l = 1; l < 4; l++) { const el = $('pl' + l); if (!el) continue; const g = NET.on ? gl(l) : l, s = NET.on && NET.table ? NET.table.seats[g] : null, bot = !NET.on || (s && (s.ai || NET.ai.has(g)));
+    const nm = el.querySelector('.nm'); if (nm) { const t = nm.firstChild && nm.firstChild.nodeType === 3 ? nm.firstChild : null, base = (t ? t.textContent : nm.textContent).replace(/^🤖 /, ''); if (t) t.textContent = (bot ? '🤖 ' : '') + base; }
+    el.classList.toggle('botPlate', !!bot); el.title = bot ? 'Computer player (a bot)' : ''; } }
   NET.chatLog = [];
   function p2pDrop() { const H = NET.hostObj, C = NET.conn; NET.hostObj = null; NET.conn = null; NET.p2p = false; if (H) H.stop(); if (C) setTimeout(() => C.close(), 1500); }
   function netLeave() { if (NET.watch) { NET.watch = false; const wb = $('watchBar'); if (wb) wb.remove(); p2pDrop(); clearTimeout(NET.lobbyT); NET.on = false; NET.code = ''; NET.tok = ''; NET.table = null; return; } if (NET.on || NET.code) { netCall('leave').catch(() => {}).finally(p2pDrop); } else p2pDrop(); clearTimeout(NET.lobbyT); NET.on = false; NET.code = ''; NET.tok = ''; NET.table = null; try { delete S.net; save(); } catch (e) {}  const m = $('gMine'); if (m) m.style.display = 'none'; }
@@ -921,6 +926,7 @@
     catch (e) { dialog('<h3>Couldn’t start a table</h3><p>' + esc(e.message) + '</p>'); }
   }
   async function netJoin(codeIn, quiet) {
+    if (window.DEV && (DEV.banned() || DEV.muted())) { toast(DEV.why(), 4000); return false; }
     const code = String(codeIn || ($('fCode') && $('fCode').value) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!code) { setTimeout(() => { friendsMenu(); setTimeout(() => toast('Type the table code your friend sent you.'), 300); }, 50); return; }
     toast('Joining ' + esc(code) + '…', 6000);
@@ -1013,7 +1019,7 @@
     $('dlgBox').innerHTML = '<h3>💬 Table chat</h3><div style="max-height:36vh;overflow:auto;min-width:260px">' + msgs + '</div><div class="btns">' + quick.map((q, i) => '<button class="btn ghost" data-q="' + i + '" style="padding:6px 10px;font-size:13px">' + q + '</button>').join('') + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px"><input id="cTxt" maxlength="40" placeholder="Say something (40 letters)" style="flex:1;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff"><button class="btn green" id="cSend">Send</button></div><div class="btns"><button class="btn ghost" id="cClose">Close</button></div>';
     $('dlg').classList.add('on');
-    const send = async (text) => { text = String(text || '').trim(); if (!text) return; closeDialog(); bubble(0, '💬 ' + esc(text), 3000);
+    const send = async (text) => { text = String(text || '').trim(); if (!text) return; if (window.DEV && DEV.muted()) { toast(DEV.why(), 4000); return; } closeDialog(); bubble(0, '💬 ' + esc(text), 3000);
       if (!NET.on) { LOCAL_CHAT.push({ s: 0, name: 'You', text }); const who = 1 + Math.floor(Math.random() * 3), back = trashLine(); setTimeout(() => { if (mode !== 'game') return; bubble(who, '💬 ' + esc(back), 3000); LOCAL_CHAT.push({ s: who, name: names[who], text: back }); }, 1200 + Math.random() * 1500); return; }
       try { const j = await netCall('chat', { text, chatSince: NET.chatSeen }); netTake(j.table); } catch (e) { toast(esc(e.message)); } };
     for (const b of $('dlgBox').querySelectorAll('[data-q]')) b.onclick = () => { sfx('click'); send(quick[+b.dataset.q]); };
@@ -1105,7 +1111,7 @@
     from = from === undefined ? 0 : from; const g = GADGETS.byId(id); if (!g) return;
     GADGETS.play(g, seatXY(from), seatXY(to), from === 0 ? '' : names[from]);
     if (window.HOOD && HOOD.bustLight && (LIGHT_BUSTERS[id] || (id === 'beerthrow' && Math.random() < 0.3))) setTimeout(() => { if (HOOD.bustLight()) { sfx('boom'); bubble(from, '💥 Lights out!', 1600); } }, 650);
-    if (from === 0 && NET.on) netCall('chat', { text: FX + id + ':' + gl(to), chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {});
+    if (from === 0 && NET.on && !(window.DEV && DEV.muted())) netCall('chat', { text: FX + id + ':' + gl(to), chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {});
   }
   // the computer players play with their gadgets now and then
   function aiGadget(w) {
@@ -1555,7 +1561,10 @@
   let RUNV = window.UPDATES ? UPDATES[0][0] : ''; fetch('wv.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { const v = parseInt(t, 10); if (v) { RUNV = v; if (window.HUSTLE) HUSTLE.paint(); } }).catch(() => {});
   function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:56vh;overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['Close', 'btn']]); }
   if (window.SWITCHES) SWITCHES.attach({ inGame: () => mode === 'game', online: () => !!NET.on, sfx, send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); } });
-  if (window.DEV) DEV.attach({ isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, table: () => NET.table, mySeat: () => NET.seat, online: () => !!NET.on, inGame: () => mode === 'game', game: () => S.game,
+  if (window.DEV) DEV.attach({ code: () => NET.on && !NET.watch ? NET.code : '', name: () => S.set.name || 'The owner', gameName: () => { try { return gameLabel()[0]; } catch (e) { return S.game || ''; } }, myPid: () => myPid(), join: c => { closeDialog(); if (NET.code) netLeave(); netJoin(c); },
+    kickNow: t => { try { if (NET.code) netLeave(); } catch (e) {} goHome(); setTimeout(() => dialog('<h3>🚫 Kicked out</h3><p>' + esc(t) + '</p>'), 400); },
+    toWatch: () => { const c = NET.code; if (NET.on && !NET.watch && c) { netLeave(); setTimeout(() => netWatch(c), 800); } },
+    isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, table: () => NET.table, mySeat: () => NET.seat, online: () => !!NET.on, inGame: () => mode === 'game', game: () => S.game,
     send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); }, bubble: (seat, t, ms) => bubble(lc(seat), esc(t), ms), sfx, toast, state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, paintCoins: () => paintCoins(), catalog: () => fullCatalog(), price: (c, v) => price(c, v), owned: (c, v) => owned(c, v) });
   if (window.HUSTLE) HUSTLE.attach({ isOwner: () => isOwner(), version: () => RUNV, updates: () => updatesMenu(), state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, sfx, toast, dialog, close: () => closeDialog(), owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm),
     buy: (c, v, l, d) => buy(c, v, l, d), buyAt: (c, v, l, p, d) => buyAt(c, v, l, p, d), inGame: () => mode === 'game', mode: () => mode, net: () => ({ on: !!NET.on, seat: NET.seat }), send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },

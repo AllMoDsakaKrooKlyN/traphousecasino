@@ -1,0 +1,25 @@
+/* 300 exclusives: you can't buy them anywhere. They only come from the owner (👑 menu, mail) and from updates
+   (come back within 5 minutes after an update and you get one). Each one is in a finish nothing in the shops has. */
+(function (root) {
+  'use strict';
+  const BL = root.BOOTLEG, BG = root.BAGS, AN = root.ANIME, WR = root.WARDROBE, C = root.CARS; if (!BL || !BG) return;
+  const P = [['Black diamond', '#1a1c24', '#2b2b30'], ['Rose gold & pink diamond', '#e8a88b', '#ffb6d9'], ['Platinum & emerald', '#e5e4e2', '#2ecc71'], ['24k gold & ruby', '#ffcc33', '#e0115f'],
+    ['White gold & sapphire', '#f4f6f8', '#1f5fff'], ['Gunmetal & canary diamond', '#4a5058', '#ffe14a'], ['Chrome & opal', '#dfe6ee', '#c6f7ff'], ['Purple gold & amethyst', '#b48cd6', '#9b5cff'],
+    ['Ice-blue gold & aquamarine', '#9fd8f2', '#7fffd4'], ['Blood gold & black diamond', '#a83232', '#16161a']];
+  const EX = { list: [], set: new Set() }, add = (cat, id, name) => { BL.add(cat, id, 999999999); EX.list.push([cat, id, name]); EX.set.add(cat + ':' + id); };
+  EX.is = (cat, id) => EX.set.has(cat + ':' + String(id));
+  const names = (BG.LUXE || []).map(l => l[0]).sort((a, b) => b.length - a.length), strip = n => { for (const x of names) if (n.indexOf(x) === 0) return n.slice(x.length).trim(); return n; };
+  // the jewelry and wear (same shapes as the top tier, in a finish only these have)
+  const WEAR = [['hat', AN && AN.HATS], ['earrings', AN && AN.EARRINGS], ['necklace', AN && AN.NECKLACES], ['wrist', WR && WR.WRIST], ['glasses', AN && AN.GLASSES], ['face', WR && WR.FACE]];
+  for (const [cat, L] of WEAR) { if (!L) continue; const src = L.filter(e => BG.cost(cat, e[0])); if (!src.length) continue;
+    for (let i = 0; i < 30; i++) { const e = src[(i * 7) % src.length], f = P[i % P.length], id = 'x' + cat.slice(0, 2) + i, nm = '🏆 ' + f[0] + ' ' + strip(e[1]).replace(/^./, c => c.toLowerCase());
+      const n = e.slice(); n[0] = id; n[1] = nm; if (cat !== 'hat') n[3] = f[1]; n[4] = f[2]; n[5] = 0; n[6] = Object.assign({}, e[6] || {}, { metal: f[1], ice: f[2] }); L.push(n); add(cat, id, nm); } }
+  // the car: paint, rims, underglow and plates
+  if (C) for (const cat of ['c_paint', 'c_rims', 'c_glow', 'c_plate']) { const G = C.G[cat]; if (!G) continue; const src = G.list.filter(x => BG.cost(cat, x[0])); if (!src.length) continue;
+    for (let i = 0; i < 30; i++) { const s = src[(i * 7) % src.length], f = P[i % P.length], id = 'x' + i, nm = '🏆 ' + f[0] + ' ' + strip(s[1]).replace(/^./, c => c.toLowerCase());
+      const o = Object.assign({}, s[3], { lux: [f[0], f[1], f[2]] }); if (cat === 'c_rims') { o.c = f[1]; o.f = 'lux'; } else if (cat !== 'c_plate') o.c = cat === 'c_glow' ? f[2] : f[1];
+      if (cat === 'c_paint') { o.fin = 'lux'; o.c = f[1]; } G.list.push([id, nm, 0, o]); add(cat, id, nm); } }
+  // hand one out (not one they already have)
+  EX.give = (S) => { const left = EX.list.filter(([c, v]) => !S.own[c + ':' + v]); if (!left.length) return ''; const g = left[Math.floor(Math.random() * left.length)]; S.own[g[0] + ':' + g[1]] = 1; return g[2]; };
+  root.EXCLUSIVE = EX;
+})(window);

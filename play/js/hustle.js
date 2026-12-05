@@ -256,7 +256,7 @@
   function deals() {
     const S = A.state(), day = new Date().toDateString(); if (S.bmDeals && S.bmDeals.day === day) return S.bmDeals.list;
     const cats = A.catalog(), list = [];
-    for (let i = 0; i < 14; i++) { const c = cats[Math.floor(Math.random() * cats.length)], it = c[2][Math.floor(Math.random() * c[2].length)]; if (!it || (BL.isSecret && BL.isSecret(c[0], it[0]))) continue; const p = A.price(c[0], it[0]); if (!p || A.owned(c[0], it[0]) || list.some(x => x.cat === c[0] && x.id === it[0])) continue; list.push({ cat: c[0], id: it[0], name: it[1], cname: c[1], p, off: p < 0 ? 0 : Math.round(rnd(35, 65)) }); }
+    for (let i = 0; i < 14; i++) { const c = cats[Math.floor(Math.random() * cats.length)], it = c[2][Math.floor(Math.random() * c[2].length)]; if (!it || (BL.isSecret && BL.isSecret(c[0], it[0])) || (root.EXCLUSIVE && EXCLUSIVE.is(c[0], it[0]))) continue; const p = A.price(c[0], it[0]); if (!p || A.owned(c[0], it[0]) || list.some(x => x.cat === c[0] && x.id === it[0])) continue; list.push({ cat: c[0], id: it[0], name: it[1], cname: c[1], p, off: p < 0 ? 0 : Math.round(rnd(35, 65)) }); }
     S.bmDeals = { day, list }; A.save(); return list;
   }
   function shop(tab) {
@@ -276,7 +276,7 @@
     q('[data-sb]').forEach(b => b.onclick = () => { A.close(); buySet(b.dataset.sb); });
   }
   function hisList(cat) {
-    const c = A.catalog().find(x => x[0] === cat); if (!c) return; const L = c[2].filter(it => BL.is(cat, it[0]) && !(BL.isSecret && BL.isSecret(cat, it[0])));
+    const c = A.catalog().find(x => x[0] === cat); if (!c) return; const L = c[2].filter(it => BL.is(cat, it[0]) && !(BL.isSecret && BL.isSecret(cat, it[0])) && !(root.EXCLUSIVE && EXCLUSIVE.is(cat, it[0])));
     A.dialog('<h3>📦 ' + esc(c[1]) + '</h3><div style="max-height:52vh;overflow:auto;text-align:left">' + L.map((it, i) => '<div class="hxRow"><span><b>' + esc(it[1]) + '</b></span>' + (A.owned(cat, it[0]) ? '<b>✅</b>' : '<button class="btn green" data-hi="' + i + '">' + A.costHtml(A.price(cat, it[0]), 1) + '</button>') + '</div>').join('') + '</div>', [['‹ Back', 'btn ghost', () => setTimeout(() => shop('his'), 30)]]);
     document.querySelectorAll('#dlgBox [data-hi]').forEach(b => b.onclick = () => { const it = L[+b.dataset.hi]; A.close(); A.buy(cat, it[0], it[1], () => setTimeout(() => hisList(cat), 80)); });
   }

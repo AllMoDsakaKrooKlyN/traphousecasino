@@ -89,6 +89,7 @@ h2{margin:0;font-size:22px}
 .books{display:flex;gap:6px;font-size:12px;color:var(--mut);font-weight:700}
 .gmenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}
 .plate{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center;white-space:nowrap;transition:opacity .2s}
+.plate.botPlate .nm{border:1px dashed rgba(160,170,190,.8)!important;opacity:.8}.plate.botPlate .tm{color:#9fb0c8!important}
 .plate .nm{display:inline-block;padding:4px 12px;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid var(--line);font-weight:800;font-size:13px}
 .plate.turn .nm{background:linear-gradient(180deg,#ffe08a,#f2b93a);color:#2a1600;box-shadow:0 0 18px rgba(242,193,78,.8)}
 .plate .tm{font-size:10px;color:var(--mut);font-weight:700;display:block;margin-top:2px}
@@ -151,7 +152,13 @@ h2{margin:0;font-size:22px}
   <button id="ageOk" style="margin-top:6px;font:800 18px system-ui;padding:12px 26px;border-radius:14px;border:0;background:#22c55e;color:#062;cursor:pointer">I’m 18 or older · Enter</button>
   <button id="ageNo" style="font:600 14px system-ui;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer">I’m under 18 · Leave</button>
 </div>
-<script>(function () { var g = document.getElementById('ageGate'); document.getElementById('ageOk').onclick = function () { g.style.display = 'none'; }; document.getElementById('ageNo').onclick = function () { g.innerHTML = '<div style="font:800 22px system-ui">Come back when you’re 18. ✌🏾</div>'; try { if (window.BWApp && BWApp.exitApp) BWApp.exitApp(); } catch (e) {} }; })();</script>
+<script>(function () { var g = document.getElementById('ageGate'), A = {}; try { A = JSON.parse(localStorage.getItem('bw_age') || '{}'); } catch (e) {}
+  if (A.off) { g.style.display = 'none'; } else { A.n = (A.n || 0) + 1; try { localStorage.setItem('bw_age', JSON.stringify(A)); } catch (e) {}
+    var note = document.createElement('div'); note.style.cssText = 'font:500 12px system-ui;opacity:.7;max-width:520px';
+    if (A.n > 3) { note.innerHTML = 'You’ve seen this a few times. <button id="ageOff" style="font:700 13px system-ui;padding:6px 12px;border-radius:10px;border:1px solid #ffd35a;background:transparent;color:#ffd35a;cursor:pointer;margin-left:4px">Don’t show it again</button><br>Want it back? It’s in Settings.'; }
+    else note.textContent = 'After you’ve seen this 3 times you can turn it off in Settings.';
+    g.appendChild(note); var off = document.getElementById('ageOff'); if (off) off.onclick = function () { A.off = 1; try { localStorage.setItem('bw_age', JSON.stringify(A)); } catch (e) {} g.style.display = 'none'; }; }
+  document.getElementById('ageOk').onclick = function () { g.style.display = 'none'; }; document.getElementById('ageNo').onclick = function () { g.innerHTML = '<div style="font:800 22px system-ui">Come back when you’re 18. ✌🏾</div>'; try { if (window.BWApp && BWApp.exitApp) BWApp.exitApp(); } catch (e) {} }; })();</script>
 <canvas id="gl"></canvas>
 <div id="loading"><div class="title">TRAP HOUSE<br>CASINO</div><div class="sub">Shuffling the deck…</div></div>
 <div class="err3d" id="err3d"></div>
@@ -162,7 +169,7 @@ h2{margin:0;font-size:22px}
     <div class="coins" id="hCoins"><span class="coin">$</span><span>0</span></div>
     <div style="display:flex;gap:8px"><button class="iconBtn" id="hxUpdTop" aria-label="Updates" style="width:auto;padding:0 10px;font-size:13px;font-weight:800">📝 v<span id="hxVer"></span></button><button class="iconBtn" id="hMusic" aria-label="Music">🎵</button><button class="iconBtn" id="hStereo" aria-label="Car stereo">🔊</button><button class="iconBtn" id="hShare" aria-label="Share the game">📤</button><button class="iconBtn" id="hAcct" aria-label="Sign in with Google" style="font-weight:900">G</button><button class="iconBtn" id="hRules" aria-label="How to play">?</button><button class="iconBtn" id="hSet" aria-label="Settings">⚙️</button></div>
   </div>
-  <div class="logo"><div class="title">TRAP HOUSE<br>CASINO</div><div class="tag">Pick your trump. Run the table. <span style="display:inline-block;background:#c8102e;color:#fff;border:2px solid #fff;border-radius:7px;padding:0 6px;font:900 12px system-ui;vertical-align:middle;margin-left:4px">18+ ADULTS ONLY</span></div></div>
+  <div class="logo"><div class="title">TRAP HOUSE<br>CASINO</div><div class="tag">Pick your trump. Run the table. <span title="Strong language, drug &amp; alcohol references, crude humor, simulated gambling, in-game purchases" style="display:inline-block;background:#c8102e;color:#fff;border:2px solid #fff;border-radius:7px;padding:0 6px;font:900 12px system-ui;vertical-align:middle;margin-left:4px">🔞 18+ · Not for kids</span></div></div>
   <div class="lvl" id="hStats"></div>
   <div class="menu">
     <button class="btn" id="hPlay">▶ Play</button>
@@ -242,7 +249,7 @@ h2{margin:0;font-size:22px}
 <script src="js/pay.js"></script>
 <script src="js/music.js"></script>
 <script src="js/pets.js"></script>
-<script src="js/luxe.js"></script>
+<script src="js/luxe.js"></script><script src="js/exclusive.js"></script>
 <script src="js/dj.js"></script>
 <script src="js/hustle.js"></script><script src="js/devmenu.js"></script><script src="js/switches.js"></script>
 <script src="js/hangout.js"></script>
