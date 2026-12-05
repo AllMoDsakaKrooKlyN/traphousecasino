@@ -1498,6 +1498,7 @@
       C.onrequest = async (op, p) => {
         if (op === 'hi') return { ok: true, name: S.set.name || 'Player', code: NET.code && !(NET.table && NET.table.started) ? NET.code : '' };
         if (op === 'poke') { setTimeout(() => friendsTick(true), 300); return { ok: true }; } // the owner sent something: check the server now (nothing of value comes this way)
+        if (op === 'gchk') { FR.gHi = 0; FR.hiAt = 0; setTimeout(() => friendsTick(true), 500); return { ok: true }; }
         if (op === 'freq' || op === 'faccept') { const pid = String(p.pid || '').toLowerCase(), name = String(p.name || 'Player').replace(/[<>]/g, '').slice(0, 14); if (!/^[a-z0-9]{12,32}$/.test(pid) || pid === myPid()) return { ok: false };
           S.friends = S.friends || []; const f = S.friends.find(y => y.pid === pid);
           if (op === 'faccept') { if (f) { f.pending = false; f.name = name; f.last = Date.now(); } else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); save(); paintHomeFriends(); sfx('coin'); toast('👥 ' + esc(name) + ' accepted your friend request!'); return { ok: true }; }
@@ -1633,7 +1634,11 @@
   // the owner gives a friend money or stuff; they get it the next time their game checks in (within a minute while it's open)
   function giftFriend(f) {
     if (!isOwner() || !f) return;
-    const send = async (reward, what) => { try { await callHome(f.pid, 'fgift', { tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward }); sfx('win'); toast('🎁 Sent ' + what + ' to ' + (f.name || 'your friend') + '. They get it next time their game checks in.'); } catch (e) { toast(e.message); } };
+    const send = async (reward, what) => { try {
+      /* the owner's sign-in is the proof: it goes in the body to the main server, which keeps the gift until the friend's game checks in */
+      const j = await fetch(gHomeOf(f.pid) || NET_URL, { method: 'POST', body: JSON.stringify({ op: 'fgift', tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward }) }).then(r => r.json());
+      if (!j || !j.ok) throw new Error((j && j.error) || 'The gift didn’t go through. Try again.');
+      friendTell(f.pid, 'gchk').then(ok => ok || friendTell(f.pid, 'poke')); sfx('win'); toast('🎁 Sent ' + what + ' to ' + (f.name || 'your friend') + '. They get it next time their game checks in.'); } catch (e) { toast(e.message); } };
     dialog('<h3>🎁 Give ' + esc(f.name || 'your friend') + '…</h3><p class="sub">Only you (the owner) see this. They get it as soon as their game checks in.</p>', [
       ['💰 Unlimited money (like you)', 'btn green', () => send('rich', 'unlimited money')],
       ['🔓♾️ Unlock everything: all time (new stuff later too)', 'btn', () => send('vip', 'everything unlocked')],

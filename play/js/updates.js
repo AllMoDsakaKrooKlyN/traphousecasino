@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [190, 'Gifts fixed', ['🔧 Bug fixes and maintenance.']],
     [189, 'Add friends with a QR code', ['📷 ➕ Add friend now shows your own QR code. Friends scan it to add you.', '📷 Right beside it: Scan their QR. Point your camera at a friend’s code and the request goes out. It also scans table codes and TV codes.', '🔢 The friend code is still there too, if you’d rather type it.', '🔧 Bug fixes and maintenance.']],
     [188, 'Ask to play', ['🤝 See somebody in the Lobby playing the computer? Tap 🤝 Ask to play. They get a pop-up, pick Bid Whist or Spades, and you both land at the same online table.', '⚡ Quick join now asks somebody playing the computer when there’s no open seat anywhere.', '👥 Tap the Friends box on the main screen to open your whole friends list.', '🔧 Bug fixes and maintenance.']],
     [187, 'Login to play', ['🔐 Everybody makes a login before they get in: sign in with Google, or make a game username and password. Your coins, stuff and record are saved to it and come back on any phone.', '🔧 Bug fixes and maintenance.']],
