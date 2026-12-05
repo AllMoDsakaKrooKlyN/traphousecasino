@@ -4,6 +4,14 @@
    If this server is down or the day gets too busy, the app goes back to the Google servers by itself, and both share one player pool. */
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
 const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: CORS });
+// Encryption: a save is stored under a fingerprint of the player's sign-in key and locked with a key made from it,
+// so the stored data alone (without the player's own sign-in key) can't be read or tied to anybody. No emails are kept.
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = b => { const u = new Uint8Array(b); let x = ''; for (let i = 0; i < u.length; i += 8192) x += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(x); }, unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
+const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
+const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
 const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave']);
 
 export default {
@@ -24,6 +32,8 @@ export default {
 // One hub keeps everybody's check-ins in memory (fast) and the gifts and the owner key on disk (safe).
 export class Hub {
   constructor(state, env) { this.state = state; this.env = env; this.on = new Map(); this.inv = new Map(); this.day = ''; this.hits = 0; }
+  // the owner key is kept only as a fingerprint (an old plain copy is swapped for one the first time it's used)
+  async keyOk(key) { const have = await this.state.storage.get('key'); if (!have || !key) return false; if (have === key) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return true; } return have === 'h:' + await sha('owner:' + key); }
   async fetch(req) {
     const p = await req.json().catch(() => ({})), op = String(p.op || ''), now = Date.now(), d = new Date().toISOString().slice(0, 10);
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
@@ -31,7 +41,7 @@ export class Hub {
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (op === 'ping') return json({ ok: true, fast: true });
     if (op === 'srvStat') return json({ ok: true, hits: this.hits, online: [...this.on.values()].filter(v => now - v.at < 75000).length });
-    if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', key); return json({ ok: true, claimed: true }); } return json(have === key ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
+    if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
     if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' });
       this.on.set(me, { name: clean(p.name, 14) || 'Player', at: now, code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), open: String(p.open) === '1' });
       if (this.on.size > 200000) for (const [k, v] of this.on) if (now - v.at > 6 * 3600e3) this.on.delete(k);
@@ -42,18 +52,22 @@ export class Hub {
       return json({ ok: true, list: ids.map(x => { const v = this.on.get(x), on = !!v && now - v.at < 75000; return { pid: x, on, name: v ? v.name : '', ago: v ? now - v.at : -1, code: on && v.open ? v.code : '' }; }) }); }
     if (op === 'finv') { const me = pid(p.pid), to = pid(p.to), code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (!me || !to || !code) return json({ ok: false, error: 'Couldn’t send that invite.' });
       const L = (this.inv.get(to) || []).filter(x => x.from !== me); L.push({ from: me, name: clean(p.name, 14) || 'A friend', code, at: now }); this.inv.set(to, L.slice(-10)); return json({ ok: true }); }
-    if (op === 'fgift') { const have = await this.state.storage.get('key'); if (!have || String(p.key || '') !== have) return json({ ok: false, error: 'Only the owner can give gifts.' });
+    if (op === 'fgift') { if (!(await this.keyOk(String(p.key || '')))) return json({ ok: false, error: 'Only the owner can give gifts.' });
       const to = pid(p.to), reward = String(p.reward || ''); if (!to || !/^[a-zA-Z0-9:#_.\-]{1,80}$/.test(reward)) return json({ ok: false, error: 'Pick what to give.' });
       const L = (await this.state.storage.get('g_' + to)) || []; L.push({ reward, at: now }); await this.state.storage.put('g_' + to, L.slice(-20)); return json({ ok: true }); }
     // saved progress: the first time somebody shows up here, their save comes straight from Google (nobody loses anything);
     // after that it lives here, and a copy goes back to Google every 10 minutes so Google always has a backup
     if (op === 'pload' || op === 'psave') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return json({ ok: false, error: 'Please sign in again.' });
-      let me = await this.state.storage.get('p_' + tok);
+      const id = 'q_' + await sha('id:' + tok), pep = this.env.PEPPER || '';
+      let me = null; const rec = await this.state.storage.get(id);
+      if (rec) { try { me = await unseal(rec, tok, pep); } catch (e) { me = null; } }
+      else { const old = await this.state.storage.get('p_' + tok); if (old) { me = old; delete me.email; await this.state.storage.put(id, await seal(me, tok, pep)); await this.state.storage.delete('p_' + tok); } } // older plain copy: lock it up
+      const put = async () => this.state.storage.put(id, await seal(me, tok, pep));
       const fromGoogle = async () => { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); return r.json(); };
-      if (!me || now - (me.checked || 0) > 6 * 3600e3) { try { const g = await fromGoogle(); if (!g.ok) { if (!me) return json(g); } else { const gAt = g.data && g.data.at || 0, mAt = me && me.data && me.data.at || 0; me = Object.assign(me || {}, { email: g.email, owner: !!g.owner, checked: now }); if (!me.data || gAt > mAt) me.data = g.data; await this.state.storage.put('p_' + tok, me); } } catch (e) { if (!me) return json({ ok: false, error: 'The main server didn’t answer.' }); } }
-      if (op === 'pload') return json({ ok: true, email: me.email, data: me.data, owner: !!me.owner });
+      if (!me || now - (me.checked || 0) > 6 * 3600e3) { try { const g = await fromGoogle(); if (!g.ok) { if (!me) return json(g); } else { const gAt = g.data && g.data.at || 0, mAt = me && me.data && me.data.at || 0; me = Object.assign(me || {}, { owner: !!g.owner, checked: now }); if (!me.data || gAt > mAt) me.data = g.data; await put(); } } catch (e) { if (!me) return json({ ok: false, error: 'The main server didn’t answer.' }); } }
+      if (op === 'pload') return json({ ok: true, email: '', data: me.data, owner: !!me.owner });
       const sv = String(p.data || ''); if (sv.length > 45000) return json({ ok: false, error: 'Too much to save.' }); let data = null; try { data = JSON.parse(sv); } catch (e) { return json({ ok: false, error: 'Bad save.' }); }
-      me.data = data; me.savedAt = now; const mirror = now - (me.mirrored || 0) > 10 * 60000; if (mirror) me.mirrored = now; await this.state.storage.put('p_' + tok, me);
+      me.data = data; me.savedAt = now; const mirror = now - (me.mirrored || 0) > 10 * 60000; if (mirror) me.mirrored = now; await put();
       if (mirror) { const job = fetch(this.env.GOOGLE_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok, data: sv }), redirect: 'follow' }).catch(() => {}); if (this.state.waitUntil) this.state.waitUntil(job); }
       return json({ ok: true }); }
     return json({ ok: false, error: 'Unknown request.' });

@@ -30,7 +30,7 @@ function handle_(p) {
     const op = String(p.op || '');
     if (op === 'ping') return { ok: true };
     if (op === 'gtake') return gTake_(p);
-    if (op === 'pload') { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; return { ok: true, email: pr.email, data: pr.data, owner: isOwner_(pr.email) }; }
+    if (op === 'pload') { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; return { ok: true, email: '', data: pr.data, owner: ownerCell_(pr.email) }; }
     if (op === 'mkcode') return mkCode_(p);
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
@@ -43,8 +43,9 @@ function handle_(p) {
     if (op === 'payManual') return payManual_(p);
     if (op === 'payInbox') return payInbox_(p);
     if (op === 'payDecide') return payDecide_(p);
-    if (op === 'psave') { const s = String(p.data || ''); if (s.length > 45000) return { ok: false, error: 'Too much to save.' }; return lock_(function () { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; pr.sh.getRange(pr.row, 3, 1, 2).setValues([[s, new Date()]]); return { ok: true }; }); }
+    if (op === 'psave') { const s = String(p.data || ''); if (s.length > 45000) return { ok: false, error: 'Too much to save.' }; return lock_(function () { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; pr.sh.getRange(pr.row, 3, 1, 2).setValues([[enc_(s), new Date()]]); if (pr.plain) encRow_(pr.sh, pr.row); return { ok: true }; }); }
     if (op === 'hi') return friendHi_(p);
+    if (op === 'encStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('ENC_LAST') || '' };
     if (op === 'intStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('INT_LAST') || '' };
     if (op === 'adStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('AD_LAST') || '' };
     if (op === 'srvList') return srvList_();
@@ -133,8 +134,8 @@ function book_() {
 function prof_(tok) {
   tok = String(tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return null;
   const sh = book_(), n = sh.getLastRow(); if (n < 2) return null;
-  const v = sh.getRange(2, 1, n - 1, 3).getValues();
-  for (let i = 0; i < v.length; i++) if (v[i][1] === tok) { let data = null; try { data = v[i][2] ? JSON.parse(v[i][2]) : null; } catch (e) {} return { sh: sh, row: i + 2, email: v[i][0], data: data }; }
+  const v = sh.getRange(2, 1, n - 1, 6).getValues(), f = fp_(tok);
+  for (let i = 0; i < v.length; i++) if (v[i][5] === f || v[i][1] === tok) { let data = null; try { const c = dec_(v[i][2]); data = c ? JSON.parse(c) : null; } catch (e) {} return { sh: sh, row: i + 2, email: v[i][0], data: data, plain: v[i][5] !== f }; }
   return null;
 }
 function gTake_(p) {
@@ -143,9 +144,9 @@ function gTake_(p) {
   if (!got) return { ok: true, waiting: true };
   const email = String(got.email).toLowerCase();
   return lock_(function () {
-    const sh = book_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(2, 1, last - 1, 3).getValues() : [];
-    for (let i = 0; i < v.length; i++) if (String(v[i][0]).toLowerCase() === email) { let data = null; try { data = v[i][2] ? JSON.parse(v[i][2]) : null; } catch (e) {} return { ok: true, email: email, tok: v[i][1], data: data, owner: isOwner_(email) }; }
-    const tok = tok_(); sh.appendRow([email, tok, '', '', new Date()]); return { ok: true, email: email, tok: tok, data: null, owner: isOwner_(email) };
+    const sh = book_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(2, 1, last - 1, 3).getValues() : [], ef = fp_(email);
+    for (let i = 0; i < v.length; i++) if (v[i][0] === ef || String(v[i][0]).toLowerCase() === email) { let data = null; try { const c = dec_(v[i][2]); data = c ? JSON.parse(c) : null; } catch (e) {} const tk = dec_(v[i][1]); if (v[i][0] !== ef) encRow_(sh, i + 2); return { ok: true, email: email, tok: tk, data: data, owner: isOwner_(email) }; }
+    const tok = tok_(); sh.appendRow([ef, enc_(tok), '', '', new Date(), fp_(tok)]); return { ok: true, email: email, tok: tok, data: null, owner: isOwner_(email) };
   });
 }
 
@@ -201,7 +202,7 @@ function codeSheet_() {
   if (!sh) { sh = ss.insertSheet('Codes', ss.getNumSheets()); sh.getRange(1, 1, 1, 6).setValues([['Code', 'Gives', 'Uses left', 'Made', 'Note', 'Used by']]); }
   return sh;
 }
-function ownerOk_(tok) { const pr = prof_(tok); return pr && isOwner_(pr.email) ? pr : null; }
+function ownerOk_(tok) { const pr = prof_(tok); return pr && ownerCell_(pr.email) ? pr : null; }
 function mkCode_(p) {
   if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner can make codes.' };
   const reward = String(p.reward || ''); if (!/^[a-zA-Z0-9:#_.\-]{1,80}$/.test(reward)) return { ok: false, error: 'Pick what the code gives.' };
@@ -399,7 +400,7 @@ function mailCheck_() {
   return hits;
 }
 // runs every minute (set up by setUpEverything)
-function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} try { intCheck_(); } catch (e) {} }
+function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} try { intCheck_(); } catch (e) {} try { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' ' + encMigrate_()); } catch (e) { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' error ' + e); } }
 // one-time switch of the receipt check from every 5 minutes to every minute
 function mailEvery1_() { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('MAIL_1M') === '1') return; ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mailCheckRun') ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); pr.setProperty('MAIL_1M', '1'); }
 function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); }
@@ -508,3 +509,31 @@ function intCheck_(force) {
   pr.setProperty('INT_LAST', new Date().toISOString() + ' ' + out.join('; '));
   return out.join('; ');
 }
+
+/* ---------- Encryption: nothing readable is kept about players ----------
+   - Emails are kept only as a one-way fingerprint (sign-in still finds you; nobody can read the email back out).
+   - Sign-in keys and saved progress are encrypted (compressed, then a keyed stream + a tamper check).
+   - The key is in this script's properties (ENC_KEY), never in the sheet. Lose it and saves can't be read, so don't delete it.
+   - Rows saved before this are converted a batch at a time (encMigrate_, from the minute timer). No passwords are ever stored. */
+let ENC_K_ = null;
+function encKey_() { if (ENC_K_) return ENC_K_; const pr = PropertiesService.getScriptProperties(); let k = pr.getProperty('ENC_KEY'); if (!k) { k = tok_() + tok_(); pr.setProperty('ENC_KEY', k); } ENC_K_ = k; return k; }
+function fp_(s) { return 'h1:' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('fp:' + String(s).toLowerCase(), encKey_())).slice(0, 32); }
+function xor_(b, nonce) { const k = 'ks:' + encKey_(), out = new Array(b.length); for (let i = 0, blk = 0; i < b.length; blk++) { const ks = Utilities.computeHmacSha256Signature(nonce + ':' + blk, k); for (let j = 0; j < 32 && i < b.length; j++, i++) out[i] = b[i] ^ ks[j]; } return out; }
+function tag_(nonce, c) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('e1:' + nonce + ':' + c, 'mac:' + encKey_())).slice(0, 22); }
+function enc_(s) { s = String(s == null ? '' : s); if (!s || s.slice(0, 3) === 'e1:') return s; const nonce = tok_(), c = Utilities.base64Encode(xor_(Utilities.gzip(Utilities.newBlob(s, 'text/plain')).getBytes(), nonce)); return 'e1:' + nonce + ':' + tag_(nonce, c) + ':' + c; }
+function dec_(s) { s = String(s == null ? '' : s); if (s.slice(0, 3) !== 'e1:') return s; const a = s.split(':'), nonce = a[1], t = a[2], c = a.slice(3).join(':');
+  if (tag_(nonce, c) !== t) throw new Error('This data was changed or damaged.');
+  return Utilities.ungzip(Utilities.newBlob(xor_(Utilities.base64Decode(c), nonce), 'application/x-gzip')).getDataAsString(); }
+function ownerCell_(cell) { cell = String(cell || ''); return cell.slice(0, 3) === 'h1:' ? cell === fp_(ownerEmail_()) : isOwner_(cell); }
+// one row: email -> fingerprint, key -> encrypted + fingerprint, save -> encrypted (call inside lock_)
+function encRow_(sh, row) { const r = sh.getRange(row, 1, 1, 6), v = r.getValues()[0]; const tk = dec_(v[1]); if (!/^[a-f0-9]{32}$/.test(tk)) return false;
+  v[0] = String(v[0]).slice(0, 3) === 'h1:' ? v[0] : fp_(v[0]); v[1] = enc_(tk); v[2] = enc_(v[2]); v[5] = fp_(tk);
+  if (dec_(v[1]) !== tk) return false; // check before writing
+  r.setValues([v]); return true; }
+function encMigrate_() { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('ENC_DONE') === '1') return 'done';
+  return lock_(function () { const sh = book_(); if (!sh.getRange(1, 6).getValue()) sh.getRange(1, 1, 1, 6).setValues([['Email fingerprint', 'Sign-in key (encrypted)', 'Saved progress (encrypted)', 'Saved at', 'Joined', 'Key fingerprint']]);
+    const n = sh.getLastRow(); if (n < 2) { pr.setProperty('ENC_DONE', '1'); return 'done'; }
+    const v = sh.getRange(2, 1, n - 1, 6).getValues(); let did = 0, left = 0;
+    for (let i = 0; i < v.length; i++) { const need = String(v[i][1]).slice(0, 3) !== 'e1:' || !v[i][5] || String(v[i][0]).slice(0, 3) !== 'h1:' || (v[i][2] && String(v[i][2]).slice(0, 3) !== 'e1:'); if (!need) continue;
+      if (did >= 120) { left++; continue; } if (encRow_(sh, i + 2)) did++; }
+    if (!left) pr.setProperty('ENC_DONE', '1'); return 'encrypted ' + did + ', left ' + left; }); }
