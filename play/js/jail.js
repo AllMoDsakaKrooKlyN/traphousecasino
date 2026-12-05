@@ -33,7 +33,7 @@
     lock('raided at the house', 20, Math.max(5000, Math.round((S.coins || 0) * 0.15) + took * 400)); }
 
   // ---------- County ----------
-  function lock(why, minutes, bail) { if (!hood()) return; const S = A.state(); S.jail = { until: now() + Math.min(minutes, G('jailMax', 5)) * 60000, bail: Math.round(bail), why, at: now(), calls: 0 }; A.save(); try { A.goHome(); } catch (e) {} show(); }
+  function lock(why, minutes, bail) { if (!hood()) return; const S = A.state(); S.jail = { until: now() + Math.min(minutes, G('jailMax', 5)) * 60000, bail: Math.round(bail * (1 - (root.LVL ? root.LVL.bonus('s') : 0))), why, at: now(), calls: 0 }; A.save(); try { A.goHome(); } catch (e) {} show(); }
   const inJail = () => { const S = A && A.state(); return !!(S && S.jail && S.jail.until > now()); };
   function free(msg) { const S = A.state(); S.jail = null; A.save(); const el = document.getElementById('jailUI'); if (el) el.remove(); clearInterval(J.poll); A.toast(msg || '🚪 You’re out.', 3500); A.sfx('win'); }
   function show() { const S = A.state(), j = S.jail; if (!j) return; let el = document.getElementById('jailUI'); if (!el) { el = document.createElement('div'); el.id = 'jailUI'; document.body.appendChild(el); }

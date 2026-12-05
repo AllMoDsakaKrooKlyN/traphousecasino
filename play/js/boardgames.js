@@ -550,7 +550,7 @@
             if (k >= 0 && k < B.length) { const i = B[k]; p.cash -= GRP[HBOARD[i].g][1]; lvl[i] = (lvl[i] || 0) + 1; say('You put up ' + BLD_NAME(lvl[i]) + ' on ' + HBOARD[i].n); A().sfx('chip'); paint(); } } } }
       turn = (turn + 1) % 4; if (turn === 0) round++;
     }
-    closePanel();
+    closePanel(); try { if (root.LVL && !quit) root.LVL.xp(pl[0].out ? 25 : 60); } catch (e) {}
     try { const S = A().state(); if (pl[0].free > 0 && !S.jailCard) { S.jailCard = 1; A().save(); A().toast('🎟️ You kept your Get Out of County Free card. It works in the real game: use it if you ever get locked up. (You can only carry one.)', 6000); } } catch (e) {} // an unused get-out card comes home with you
     if (quit === true) return false;
     const alive = pl.filter(q => !q.out).sort((a, b) => worth(b) - worth(a)), win = alive[0] && alive[0].i === 0;

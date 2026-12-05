@@ -12,7 +12,7 @@
   function rec(game, r, net) {
     if (!A || !game) return; const S = A.state(); S.gst = S.gst || {}; S.life = S.life || { won: 0, lost: 0 };
     const g = S.gst[game] || (S.gst[game] = [0, 0, 0]); g[r === 'w' ? 0 : r === 'l' ? 1 : 2]++;
-    net = Math.round(+net || 0); if (net > 0) S.life.won += net; if (net < 0) S.life.lost += -net; A.save();
+    try { if (root.LVL) root.LVL.xp(r === 'w' ? 30 : r === 'l' ? 10 : 15); } catch (e) {} net = Math.round(+net || 0); if (net > 0) S.life.won += net; if (net < 0) S.life.lost += -net; A.save();
   }
   // the short version that travels with your look (kept small)
   function packed() { const S = A.state(); const g = {}; for (const k in (S.gst || {})) g[k] = S.gst[k]; const L = S.life || { won: 0, lost: 0 };

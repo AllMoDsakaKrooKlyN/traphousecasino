@@ -143,8 +143,8 @@
     b.textContent = '💰 Collect ' + money(tot); paintHub();
   }
   function collect() {
-    const h = H(), parts = Object.entries(h.bank).filter(([, v]) => v > 0), tot = parts.reduce((a, [, v]) => a + v, 0); if (!tot) return;
-    h.bank = {}; A.addCoins(tot); A.sfx('coin'); A.toast('💰 Collected ' + money(tot) + ' (' + parts.map(([k, v]) => (HUSTLES[k] ? HUSTLES[k][0].split(' ')[0] : k) + ' ' + money(v)).join(', ') + ')', 4500);
+    const h = H(), parts = Object.entries(h.bank).filter(([, v]) => v > 0), tot0 = parts.reduce((a, [, v]) => a + v, 0); if (!tot0) return; const tot = Math.round(tot0 * (1 + (root.LVL ? root.LVL.bonus('u') : 0)));
+    h.bank = {}; A.addCoins(tot); try { if (root.LVL) root.LVL.xp(5); } catch (e) {} A.sfx('coin'); A.toast('💰 Collected ' + money(tot) + ' (' + parts.map(([k, v]) => (HUSTLES[k] ? HUSTLES[k][0].split(' ')[0] : k) + ' ' + money(v)).join(', ') + ')', 4500);
     suspicious(tot > 25000 ? 10 : tot > 8000 ? 4 : 1, tot); paint();
   }
   // ---------- heat, cops and busts ----------
@@ -159,7 +159,7 @@
   function bust() {
     const h = H(), S = A.state(); copsRoll();
     if (unlocked('lawyer')) { const fee = Math.min(20000, Math.round(S.coins * 0.02)); A.addCoins(-fee); h.heat = Math.max(0, h.heat - 40); A.save(); A.dialog('<h3>🚔 The cops ran up on you…</h3><p>…but your lawyer beat the case. You kept everything. Lawyer fee: ' + money(fee) + '.</p>'); return; }
-    const fine = Math.min(250000, Math.round(S.coins * 0.2)), lost = h.packs + h.bricks; A.addCoins(-fine); h.packs = 0; h.bricks = 0; h.heat = 10; A.save(); A.sfx('lose');
+    const fine = Math.round(Math.min(250000, Math.round(S.coins * 0.2)) * (1 - (root.LVL ? root.LVL.bonus('s') : 0))), lost = h.packs + h.bricks; A.addCoins(-fine); h.packs = 0; h.bricks = 0; h.heat = 10; A.save(); A.sfx('lose');
     if (root.JAIL && hood()) setTimeout(() => root.JAIL.lock('caught dirty on the street', 8, Math.max(2000, fine)), 2500); // locked up for a little while too
     A.dialog('<h3>🚔 BUSTED</h3><p>The cops caught you dirty. They took ' + money(fine) + (lost ? ' and your whole stash (' + lost + ' packs & bricks)' : '') + '.</p><p class="sub">Get the full Lawyer set from the bootleg man and you beat the case next time.</p>');
   }

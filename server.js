@@ -37,6 +37,10 @@ function handle_(p) {
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
     if (op === 'sig') return sig_(p);
+    if (op === 'stPut') return stPut_(p);
+    if (op === 'blkGet') return blkGet_(p);
+    if (op === 'blkHit') return blkHit_(p);
+    if (op === 'blkSync') return blkSync_(p);
     if (op === 'crewPicGet') return crewPicGet_(p);
     if (op === 'crewPicPut') return crewPicPut_(p);
     if (op === 'castSig') return castSig_(p); // the game's own cast-to-TV: passes the phone's and the TV's connection notes
@@ -623,3 +627,37 @@ function crewPicPut_(p) { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/
   if (!c || !c.leader) return { ok: false, error: 'Only the crew leader can change the banner.' };
   const id = String(c.code || c.id).toUpperCase(); return lock_(function () { const dir = crewPicDir_(), it = dir.getFilesByName(id + '.txt'); while (it.hasNext()) it.next().setTrashed(true);
     if (img) dir.createFile(id + '.txt', img, 'text/plain'); CacheService.getScriptCache().put('cpic_' + id, img, 21600); return { ok: true, id: id, img: img }; }); }
+
+// ---------- player levels (1-999) and skills. Every level gives 3 points. Kept per player so crew fights can add them up.
+// st: a attack, d defense, h heart, u hustle, s street smarts
+function stOf_(pid) { const v = PropertiesService.getScriptProperties().getProperty('ps_' + pid); if (!v) return { l: 1, a: 0, d: 0, h: 0, u: 0, s: 0 }; const x = v.split(',').map(Number); return { l: x[0] || 1, a: x[1] || 0, d: x[2] || 0, h: x[3] || 0, u: x[4] || 0, s: x[5] || 0 }; }
+function stPut_(p) { const pid = String(p.pid || ''); if (!/^[a-z0-9]{6,24}$/.test(pid)) return { ok: false, error: 'No player.' };
+  const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Sign in first.' }; if (pr.data && pr.data.pid && pr.data.pid !== pid) return { ok: false, error: 'That isn’t you.' };
+  const l = Math.max(1, Math.min(999, Math.floor(+p.l || 1))), k = ['a', 'd', 'h', 'u', 's'].map(function (x) { return Math.max(0, Math.floor(+(p.st || {})[x] || 0)); });
+  if (k.reduce(function (t, x) { return t + x; }, 0) > 3 * (l - 1)) return { ok: false, error: 'Too many points.' };
+  PropertiesService.getScriptProperties().setProperty('ps_' + pid, [l].concat(k).join(',')); return { ok: true }; }
+// ---------- the three blocks on the main screen. A crew holds one until another crew beats them.
+// Attackers add up their members' attack, defenders their defense; heart, street smarts and level count for both.
+function blkLoad_() { const P = PropertiesService.getScriptProperties(), B = []; for (let i = 0; i < 3; i++) { let b = null; try { b = JSON.parse(P.getProperty('BLOCK_' + i) || 'null'); } catch (e) {} B.push(b); } return B; }
+function blkSave_(B) { const P = PropertiesService.getScriptProperties(); B.forEach(function (b, i) { if (b) P.setProperty('BLOCK_' + i, JSON.stringify(b)); else P.deleteProperty('BLOCK_' + i); }); }
+function blkPub_(B) { return B.map(function (b) { return b ? { id: b.id, name: b.name, tag: b.tag, em: b.em, col: b.col, names: b.names || [], by: b.by || '', at: b.at, wins: b.wins || 0, safe: Math.max(0, (b.safe || 0) - Date.now()) } : null; }); }
+function blkGet_(p) { return { ok: true, blocks: blkPub_(blkLoad_()) }; }
+function crewOf_(p) { const fast = (srvList_().servers || []).filter(function (u) { return !/script\.google\.com/.test(u); })[0]; if (!fast) return null;
+  try { const j = JSON.parse(UrlFetchApp.fetch(fast, { method: 'post', payload: JSON.stringify({ op: 'crewMine', tok: String(p.tok || ''), pid: String(p.pid || ''), name: String(p.name || '') }), contentType: 'text/plain', muteHttpExceptions: true }).getContentText()); return j && j.crew; } catch (e) { return null; } }
+function crewPow_(pids, side) { let t = 0; pids.forEach(function (pid) { const s = stOf_(pid); t += 10 + s.l * 0.5 + (side === 'a' ? s.a : s.d) * 3 + s.h * 1.5 + s.s; }); return Math.round(t); }
+function blkSync_(p) { const c = crewOf_(p); if (!c) return { ok: false, error: 'Join a crew first.' }; const id = String(c.code || c.id).toUpperCase();
+  return lock_(function () { const B = blkLoad_(); let n = 0; B.forEach(function (b) { if (b && b.id === id) { b.mem = (c.mem || []).map(function (m) { return m.pid; }).filter(String).slice(0, 100); b.names = (c.mem || []).map(function (m) { return String(m.name || '').slice(0, 14); }).slice(0, 30); b.name = c.name; b.tag = c.tag; b.em = c.em; b.col = c.col; n++; } });
+    if (n) blkSave_(B); return { ok: true, blocks: blkPub_(B) }; }); }
+function blkHit_(p) { const i = Math.floor(+p.slot); if (!(i >= 0 && i < 3)) return { ok: false, error: 'No block there.' };
+  const c = crewOf_(p); if (!c) return { ok: false, error: 'You need a crew to take a block. Make one or join one in 👥 Crew.' };
+  const id = String(c.code || c.id).toUpperCase(), mine = (c.mem || []).map(function (m) { return m.pid; }).filter(String).slice(0, 100), C = CacheService.getScriptCache();
+  if (C.get('blkcd_' + id)) return { ok: false, error: 'Your crew just fought. Catch your breath. Try again in a few minutes.' };
+  return lock_(function () { const B = blkLoad_(), b = B[i], P = PropertiesService.getScriptProperties();
+    if (b && b.id === id) return { ok: false, error: 'Your crew already runs this block.' };
+    if (b && (b.safe || 0) > Date.now()) return { ok: false, error: 'This block just changed hands. It’s locked down for ' + Math.ceil((b.safe - Date.now()) / 60000) + ' more minutes.' };
+    C.put('blkcd_' + id, '1', 300);
+    const fresh = { id: id, by: String(p.name || '').replace(/[<>]/g, '').slice(0, 14) || 'Somebody', name: c.name, tag: c.tag, em: c.em, col: c.col, mem: mine, names: (c.mem || []).map(function (m) { return String(m.name || '').slice(0, 14); }).slice(0, 30), at: Date.now(), wins: 0, safe: Date.now() + 10 * 60000 };
+    if (!b) { B[i] = fresh; blkSave_(B); return { ok: true, won: true, empty: true, blocks: blkPub_(B) }; }
+    const A = crewPow_(mine, 'a'), D = Math.round(crewPow_(b.mem || [], 'd') * 1.1), ch = Math.pow(A, 1.5) / (Math.pow(A, 1.5) + Math.pow(D, 1.5)), won = Math.random() < ch;
+    if (won) B[i] = fresh; else { b.wins = (b.wins || 0) + 1; }
+    blkSave_(B); return { ok: true, won: won, att: A, def: D, them: b.name, chance: Math.round(ch * 100), blocks: blkPub_(B) }; }); }

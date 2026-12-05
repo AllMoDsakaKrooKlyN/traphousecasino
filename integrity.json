@@ -9,16 +9,16 @@
    "size": 166850
   },
   "play/index.html": {
-   "sha256": "89f6c86594677d86946bdb46db349c665db2c7cf6425a6d929073562be199239",
-   "size": 30826
+   "sha256": "19b66d16dce4e44e743da2519f443a10ffaf1dd7b43bf89538821b6ad3ee93e3",
+   "size": 32886
   },
   "play/js/anime.js": {
    "sha256": "2a613dc5367a41e5066c86d2560f685ca1d1b972b1871a88296428f35f94dd04",
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "16afd7acba8289ad9028f8c8ea44a5dab93fbf032d5768e11b499657bf7ee17e",
-   "size": 256871
+   "sha256": "4661debaacd2c11b9817f10ea7e5235713d5b13fd22ecdfca99b178d33d8ff3f",
+   "size": 258299
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -29,8 +29,8 @@
    "size": 3905
   },
   "play/js/boardgames.js": {
-   "sha256": "628ba2f5cea860e7bca8c9160828ad023ceebe23a9aa9c005f2e05b07508aa0e",
-   "size": 106136
+   "sha256": "f3183e0e7c46c1fe689f382e819ce9ff5cbb4be896119a8bf2d37c96d057afa9",
+   "size": 106214
   },
   "play/js/cars.js": {
    "sha256": "aa788c376dd870eb934dfb7d2d5235ef2ea7bfa83465ecd0d359022e7648c7a6",
@@ -39,6 +39,10 @@
   "play/js/cast.js": {
    "sha256": "6e03470a55a47d4dd7408e5cfb01c284d826b14eb52c6e070e0c2623c8ce2808",
    "size": 11839
+  },
+  "play/js/city.js": {
+   "sha256": "5c8b3920f32192bdc175cc81dd6eecbf65d0ae7fbec43a5382f2a835990ba473",
+   "size": 22887
   },
   "play/js/crew.js": {
    "sha256": "2abbeacdb6a9bb385eb67b8eb4c71174074aaa30ec5fff54c5e2b2c7327f69dc",
@@ -125,16 +129,20 @@
    "size": 25977
   },
   "play/js/hustle.js": {
-   "sha256": "36db0f4e0b43101ccd1c8db907cb0a65feeb3b3565bb1874bb00c2ef33310a81",
-   "size": 58706
+   "sha256": "561aaf3d1e2547f77775a2b6ea0661587eb992af04cf8f6ad2af682bfc67a819",
+   "size": 58891
   },
   "play/js/jail.js": {
-   "sha256": "fc8b94aa0f6835bd58faf190f7932864de9612956ae6c3f5e28d5fde4eeec10a",
-   "size": 13631
+   "sha256": "03b8bdc475302a8085f21f01ebe5fecacf701c7b779e558afb5675c3715b4bf1",
+   "size": 13676
   },
   "play/js/leaf.js": {
    "sha256": "687d8318d06acad96b4078f4ba4138c187bf5362c12304eb76682f6dbf100cad",
    "size": 2189
+  },
+  "play/js/levels.js": {
+   "sha256": "1f59c58beddd11028e21e19d89f4658b63535104b99d9537a8d27cc791ffe121",
+   "size": 4618
   },
   "play/js/luxe.js": {
    "sha256": "47dde6bd69358e6fdace546c52fd60355f7f58ab705a9d1fedc125862f94fe20",
@@ -189,8 +197,8 @@
    "size": 14660
   },
   "play/js/profile.js": {
-   "sha256": "3ea63a00ecd81afb7f7b5810af2fabaa82fb7bbc9f47bfd2f106f2d0adeee330",
-   "size": 21724
+   "sha256": "4be94a1ce868f854f4833773d50d2df21ff5527e34c8340d6a437f5a5b63f73e",
+   "size": 21810
   },
   "play/js/qr.js": {
    "sha256": "814d19d493a9db0767420cf86c261e6606c60e9156587463de3a333c68257ba8",
@@ -225,8 +233,8 @@
    "size": 83320
   },
   "play/js/updates.js": {
-   "sha256": "7d43166ceefc552704a7c4d395141d96c5148d1fe03846a33c5ab3b5bfcc63db",
-   "size": 26622
+   "sha256": "d824d905407ff92a3691ad7d92420c153c86bbd98e0684be2def41b295fd0a83",
+   "size": 27441
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -249,7 +257,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "e7a8b6dd24a039e9df717802271ddf7053d3aac12b0bad8f9902c1c5dc5d046d",
+   "sha256": "2093474895a9cef09980364d47d6a01723022d4a6617503302ea3f24274eb339",
    "size": 4
   },
   "privacy.html": {
@@ -261,17 +269,17 @@
    "size": 39315
   },
   "server.js": {
-   "sha256": "a924a7986f0a31da25e9b7264752f1b2e8a8e01de115e9fd36d6d6e170b9f07b",
-   "size": 65799
+   "sha256": "ed5ba716743c0bbfda65d1572c3db4176af043a4bb5c1be82fb7fe5c915ccd50",
+   "size": 71182
   },
-  "www-177.zip": {
-   "sha256": "0e409707342adb157dfb43edd0b53ffe61815b98cdba745a1144652ed5da10e6",
-   "size": 2068345
+  "www-178.zip": {
+   "sha256": "c7719e1b83e4b80c4003b8673a05be25b8cff4213bf0dadfeb49e43d78d78e04",
+   "size": 2080254
   },
   "www.json": {
-   "sha256": "a6b9754c22641f0d437ff5763c196219509a65332b54d198d963c0ec2d61d78e",
+   "sha256": "e1f675bd27594e3a890d6997c9b9011488d7e08a5b29059987c480a8b273359a",
    "size": 118
   }
  },
- "made": "2026-12-05T14:44:44Z"
+ "made": "2026-12-05T14:59:39Z"
 }

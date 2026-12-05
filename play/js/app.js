@@ -144,7 +144,7 @@
   }
   const closeDialog = () => $('dlg').classList.remove('on');
   function show(id) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); }
-  function paintCoins() { ownerCoins(); for (const id of ['hCoins', 'eCoins']) if ($(id)) $(id).innerHTML = (isOwner() || S.rich ? '<span class="coin">$</span>∞' : coinHtml(S.coins)) + ' <span style="font-size:12px;opacity:.85;margin-left:4px">＋</span>';
+  function paintCoins() { setTimeout(() => { try { if (window.LVL) LVL.paint(); } catch (e) {} }, 0); ownerCoins(); for (const id of ['hCoins', 'eCoins']) if ($(id)) $(id).innerHTML = (isOwner() || S.rich ? '<span class="coin">$</span>∞' : coinHtml(S.coins)) + ' <span style="font-size:12px;opacity:.85;margin-left:4px">＋</span>';
     for (const id of ['hCoins', 'eCoins']) { const c = $(id); if (!c) continue; let b = $(id + 'Bag'); if (!b) { b = document.createElement('div'); b.id = id + 'Bag'; b.className = 'coins bagPill'; b.title = 'Suspicious Bags'; b.onclick = e => { e.stopPropagation(); sfx('click'); PAY.bagShop(); }; if (id === 'hCoins' && !c.parentNode.classList.contains('cashRow')) { const w = document.createElement('div'); w.className = 'cashRow'; w.style.cssText = 'display:flex;align-items:center'; c.parentNode.insertBefore(w, c); w.appendChild(c); } c.after(b); if (id === 'eCoins') { b.style.position = 'absolute'; b.style.top = c.style.top; } }
       if (id === 'eCoins') b.style.left = (c.offsetLeft + c.offsetWidth + 8) + 'px'; b.innerHTML = bagHtml(isOwner() ? '∞' : (S.bags || 0)) + ' <span style="font-size:12px;opacity:.85;margin-left:2px">＋</span>'; } }
 
@@ -193,6 +193,7 @@
     if (mode === 'housein') { YARD = 0; FRONTON = 0; if (window.HOUSEIN) HOUSEIN.yardOff(); scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: decorFull() }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];
       try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); } P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([0, 0, 1.2], [0, 0, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); scene.kids.push(g); } catch (e) {}
       if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'city' && window.CITY) { scene = CITY.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'strip' && window.STRIP) { scene = STRIP.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'block' && window.BLOCK) { scene = BLOCK.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'profile' && window.PROFILE) { scene = PROFILE.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
@@ -265,6 +266,7 @@
     if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
     if (mode === 'block' && window.BLOCK) BLOCK.frame(dt);
     if (mode === 'strip' && window.STRIP) STRIP.frame(dt);
+    if (mode === 'city' && window.CITY) CITY.frame(dt);
     if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
     try { bootFrame(dt); } catch (e) {}
     if (FRONTON && window.FRONT) { FRONT.frame(dt, R, HPAGE); const c = FRONT.cam(HPAGE === 1 ? 0 : HPAGE); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; R.cam.far = 260; } else if (R && R.cam.far === 260) delete R.cam.far;
@@ -306,7 +308,7 @@
   function goHome() {
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
-    if (window.PROFILE && PROFILE.active()) PROFILE.close(); if (window.BLOCK && BLOCK.active()) BLOCK.close(); if (window.STRIP && STRIP.active()) STRIP.close();
+    if (window.PROFILE && PROFILE.active()) PROFILE.close(); if (window.BLOCK && BLOCK.active()) BLOCK.close(); if (window.STRIP && STRIP.active()) STRIP.close(); if (window.CITY && CITY.active()) CITY.close();
     if (window.HOUSEIN && HOUSEIN.active()) HOUSEIN.leave(true);
     presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); try { homePage(HPAGE); } catch (e) {} show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
@@ -426,7 +428,7 @@
   // the main menu has three sides: hang-out spots on the left, playing in the middle, your stuff on the right (the camera turns)
   // (HPAGE lives up top with the scene)
   function homePage(n) { HPAGE = n; const show2 = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
-    show2('hPageL', n === -1); show2('hPageR', n === 1); const mid = document.querySelector('#home .menu:not(.hPage)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
+    show2('hPageL', n === -1); show2('hPageR', n === 1); show2('hBlocks', n === 0 && S.set.hood !== false); const mid = document.querySelector('#home .menu:not(.hPage)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
     const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
     if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
     for (const sel of ['#home .lvl', '#home .logo', '#hFr']) { const e = document.querySelector(sel); if (e) e.style.display = n === 0 ? '' : 'none'; } // the friends box, the logo and the stats only live on the middle page
@@ -1803,6 +1805,11 @@
   if ($('hStrip')) $('hStrip').onclick = () => { sfx('click'); NEED(() => STRIP.open()); };
   if (window.BLOCK) BLOCK.attach({ state: () => S, toast, pid: () => myPid(), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'block'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'block') rebuildScene(); }, back: () => goHome() });
   if ($('hCrew')) $('hCrew').onclick = () => NEED(() => CREW.open());
+  /* levels & skills, and the three cities you ride the bus to (crews fight over who runs each one) */
+  const srvCall = async (op, p) => { const u = (() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL; const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op, tok: (S.acct && S.acct.tok) || '', pid: myPid(), name: S.set.name || 'Player' }, p || {})) }); return r.json(); };
+  if (window.LVL) LVL.attach({ state: () => S, save: () => save(), toast, sfx, dialog, pid: () => myPid(), call: srvCall });
+  if (window.CITY) CITY.attach({ state: () => S, toast, sfx, dialog, call: srvCall, look: () => S.look, R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'city'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'city') rebuildScene(); }, back: () => goHome(), crew: () => NEED(() => CREW.open()) });
+  if ($('hBus')) $('hBus').onclick = () => { sfx('click'); NEED(() => CITY.busStop()); };
   if (window.THEATER) THEATER.attach({ report: o => reportAsk(o), muteSet, isMuted, clean, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
     state: () => S, save: () => save(), paintCoins: () => paintCoins(), bagHtml: (n, s2) => bagHtml(n, s2), buyBags: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} },
     toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
