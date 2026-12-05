@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [176, 'Cast to your TV', ['📺 Cast the game to your TV with our own casting (not the phone’s). On the TV’s browser go to allmodsakakrooklyn.github.io/traphousecasino/tv, tap 📺 at the top of the game, type the code. Your phone stays the controller, and the music plays on the TV.', '🔧 Bug fixes and maintenance.']],
     [175, 'Owner list', ['🔧 Bug fixes and maintenance.']],
     [174, 'Movies stay in the game', ['🎬 YouTube’s “More videos” and links can’t pull you out of the game anymore. Movies start right back up if they pause.', '✨ The Trap House sign’s O is lit up again.', '🔧 Bug fixes and maintenance.']],
     [173, 'Bootleg man & dice', ['🧥 The bootleg man out front is regular size now.', '🎲 Cee-lo, craps and Sic Bo leave each roll up long enough to see, with everybody’s roll listed.', '🔧 Bug fixes and maintenance.']],

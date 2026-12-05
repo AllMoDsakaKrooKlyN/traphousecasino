@@ -59,5 +59,6 @@
   function stopOwn() { if (own) { own.pause(); own = null; } }
   function playOwn(file, atSec) { stop(); const a = new Audio(file instanceof Blob ? URL.createObjectURL(file) : file); if (atSec > 0) a.currentTime = atSec; a.volume = vol; a.onended = () => { own = null; onChange && onChange(); }; a.play().catch(() => {}); own = a; own.title = file.name; onChange && onChange(); }
   function setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = vol * 0.35; if (own) own.volume = vol; }
-  root.MUSIC = { SONGS, STYLES, STEREO, STEREO_SONGS, playSong, stop, next, playOwn, setVolume, get playing() { return cur ? cur.song : own ? { name: own.title || 'Your song', style: 'Your music' } : null; }, setPool(f) { pool = f; }, onChange(f) { onChange = f; } };
+  function castStream() { try { ctx(); const d = AC.createMediaStreamDestination(); master.connect(d); return d.stream; } catch (e) { return null; } } // the music, for the TV
+  root.MUSIC = { castStream, SONGS, STYLES, STEREO, STEREO_SONGS, playSong, stop, next, playOwn, setVolume, get playing() { return cur ? cur.song : own ? { name: own.title || 'Your song', style: 'Your music' } : null; }, setPool(f) { pool = f; }, onChange(f) { onChange = f; } };
 })(window);

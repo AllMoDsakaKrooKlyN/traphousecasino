@@ -37,6 +37,7 @@ function handle_(p) {
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
     if (op === 'sig') return sig_(p);
+    if (op === 'castSig') return castSig_(p); // the game's own cast-to-TV: passes the phone's and the TV's connection notes
     if (op === 'payCfg') return payPublic_();
     if (op === 'payAdmin') return payAdmin_(p);
     if (op === 'paySave') return paySave_(p);
@@ -260,6 +261,19 @@ function redeem_(p) {
 }
 
 /* ---------- Voice & video chat: phones at a table find each other through here, then talk directly ---------- */
+// Cast to TV: the TV page shows a 6-letter code; the phone sends its connection note to that code and the TV answers.
+// Notes only live 10 minutes and nothing is saved. Picture and sound then go straight from the phone to the TV over Wi-Fi.
+function castSig_(p) {
+  const c = String(p.code || '').toUpperCase(); if (!/^[A-Z2-9]{6}$/.test(c)) return { ok: false, error: 'That TV code isn’t right.' };
+  const side = p.side === 'tv' ? 'tv' : 'ph', other = side === 'tv' ? 'ph' : 'tv', C = CacheService.getScriptCache(), key = function (s) { return 'cast_' + c + '_' + s; };
+  return lock_(function () {
+    if (side === 'tv' && p.hello) C.put('cast_' + c + '_on', '1', 600);
+    if (side === 'ph' && !C.get('cast_' + c + '_on')) return { ok: false, error: 'No TV with that code. Check the code on the TV.' };
+    if (p.data) { const d = String(p.data); if (d.length > 20000) return { ok: false, error: 'Too big.' }; let q = []; try { q = JSON.parse(C.get(key(other)) || '[]'); } catch (e) {} q.push(d); while (JSON.stringify(q).length > 60000) q.shift(); C.put(key(other), JSON.stringify(q), 600); }
+    let mine = []; try { mine = JSON.parse(C.get(key(side)) || '[]'); } catch (e) {} if (mine.length) C.remove(key(side));
+    return { ok: true, msgs: mine };
+  });
+}
 function sig_(p) {
   const c = String(p.code || '').toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) return { ok: false, error: 'No table.' };
   const t = load_(c); if (!t) return { ok: false, error: 'That table is gone.' };
