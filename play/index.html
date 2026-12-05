@@ -52,7 +52,7 @@ h2{margin:0;font-size:22px}
 .statChip b{color:#fff;font-size:14px;margin-right:6px}
 /* side editors (closet / table / decks / settings) */
 .side{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));width:min(470px,56vw);display:flex;flex-direction:column;padding:14px}
-.side .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}
+.side .tabs{display:flex;flex-wrap:wrap;gap:5px;padding:6px 0 8px;flex:0 0 auto}.tabs .tab{padding:6px 10px;font-size:13px}
 .side .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.07);font-weight:700;font-size:13px;color:var(--mut)}
 .tab.on{background:linear-gradient(180deg,#8f6bff,#5b2fd6);color:#fff}
@@ -143,6 +143,7 @@ h2{margin:0;font-size:22px}
 body.inHouse #bootMan{display:none!important}
 #home .hPage{top:calc(max(14px,env(safe-area-inset-top)) + 60px);bottom:calc(env(safe-area-inset-bottom) + 64px);transform:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;justify-content:flex-start;gap:8px}#home .hPage::-webkit-scrollbar{display:none}#home .hPage .hPageT{font-size:18px}
 @media (max-height:400px){#home .lvl{display:none!important}}
+@media (max-height:520px){#ageGate{gap:5px!important;padding:8px 20px!important}#ageGate>div:first-child{font-size:34px!important;padding:0 16px!important;border-width:4px!important}#ageGate button{padding:8px 20px!important}}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Trap House">
@@ -155,13 +156,14 @@ body.inHouse #bootMan{display:none!important}
 <div id="turnPhone"><span>📱</span>Turn your phone sideways to play<small style="color:#fff;font-weight:600;font-size:14px;opacity:.8">Tip: tap Share → <b>Add to Home Screen</b> to play full screen like an app.</small></div>
 <script>window.BW_WEB = true; addEventListener('load', function () { var j = (location.search.match(/[?&]join=([A-Za-z0-9]{3,8})/) || [])[1]; if (j) { var t = 0, go = function () { if (window.__openJoin) window.__openJoin(j.toUpperCase()); else if (t++ < 40) setTimeout(go, 500); }; setTimeout(go, 1500); } });</script>
 
-<div id="ageGate" style="position:fixed;inset:0;z-index:100000;background:#0a0610;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;font-family:system-ui,sans-serif">
+<div id="ageGate" style="position:fixed;inset:0;z-index:100000;background:#0a0610;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:12px;text-align:center;padding:20px;font-family:system-ui,sans-serif">
   <div style="background:#c8102e;border:6px solid #fff;border-radius:22px;padding:6px 26px;font:900 64px system-ui;line-height:1.1">18+</div>
   <div style="font:900 32px system-ui;color:#ffd35a;letter-spacing:1px">GROWN FOLKS ONLY</div>
   <div style="font:700 17px system-ui;max-width:600px">Nothing in here is censored and nobody’s gonna baby you.</div>
   <div style="font:600 15px system-ui;opacity:.9;max-width:600px">🎲 Game coins are just for fun. No real money gets won.</div>
   <div style="font:700 16px system-ui;max-width:600px"><b style="color:#7cff9a">Free speech lives here.</b> Somebody hurt your feelings? Mute ’em, block ’em, or log off.</div>
   <div style="font:900 22px system-ui;color:#ff5a3c;letter-spacing:.5px">Street shit, bitch. Take it or leave.</div>
+  <div style="font:500 12px system-ui;opacity:.7;max-width:600px">Players are responsible for what they post and play on the screens. By entering you agree to the ⚖️ Disclaimer (on the main screen).</div>
   <button id="ageOk" style="margin-top:6px;font:800 18px system-ui;padding:12px 26px;border-radius:14px;border:0;background:#22c55e;color:#062;cursor:pointer">I’m 18 or older · Enter</button>
   <button id="ageNo" style="font:600 14px system-ui;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer">I’m under 18 · Leave</button>
 </div>
@@ -182,7 +184,7 @@ body.inHouse #bootMan{display:none!important}
     <div class="coins" id="hCoins"><span class="coin">$</span><span>0</span></div>
     <div style="display:flex;gap:8px"><button class="iconBtn" id="hxUpdTop" aria-label="Updates" style="width:auto;padding:0 10px;font-size:13px;font-weight:800">📝 v<span id="hxVer"></span></button><button class="iconBtn" id="hMusic" aria-label="Music">🎵</button><button class="iconBtn" id="hStereo" aria-label="Car stereo">🔊</button><button class="iconBtn" id="hShare" aria-label="Share the game">📤</button><button class="iconBtn" id="hAcct" aria-label="Sign in with Google" style="font-weight:900">G</button><button class="iconBtn" id="hRules" aria-label="How to play">?</button><button class="iconBtn" id="hSet" aria-label="Settings">⚙️</button></div>
   </div>
-  <div class="logo"><div class="title">TRAP HOUSE<br>CASINO</div><div class="tag">Pick your trump. Run the table. <span title="Strong language, drug &amp; alcohol references, crude humor, card &amp; dice games (play money), in-game purchases" style="display:inline-block;background:#c8102e;color:#fff;border:2px solid #fff;border-radius:7px;padding:0 6px;font:900 12px system-ui;vertical-align:middle;margin-left:4px">🔞 18+ · Not for kids</span></div></div>
+  <div class="logo"><div class="title">TRAP HOUSE<br>CASINO</div><div class="tag">Pick your trump. Run the table. <span title="Strong language, drug &amp; alcohol references, crude humor, card &amp; dice games (play money), in-game purchases" style="display:inline-block;background:#c8102e;color:#fff;border:2px solid #fff;border-radius:7px;padding:0 6px;font:900 12px system-ui;vertical-align:middle;margin-left:4px">🔞 18+ · Not for kids</span> <button id="hLegal" style="display:inline-block;vertical-align:middle;margin-left:4px;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:7px;padding:0 6px;font:900 12px system-ui;cursor:pointer">⚖️ DISCLAIMER</button></div></div>
   <div class="lvl" id="hStats"></div>
   <div class="menu">
     <button class="btn" id="hPlay">▶ Play</button>

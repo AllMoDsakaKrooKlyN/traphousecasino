@@ -504,5 +504,5 @@
     for (let i = 0; i < 9; i++) L.pole.kids.push(LW.node(LW.cone(), glass, [(L.bulb.pos[0]) + (Math.random() - 0.5) * 1.6, 0.04, (Math.random() - 0.5) * 1.4], [1.5, Math.random() * 6, 0.4], [0.06, 0.12, 0.04]));
     return true;
   }
-root.HOOD = { carOf: localSeat => CARP.list.find(g => g.seat === localSeat) || null, _act: ACT, _actForce: k => { ACT.force = k; ACT.scene = null; ACT.next = 0.5; }, roomFor, fixItems, frame, throwDice, bustLight, lightsLeft: () => LIGHTS.filter(l => !l.broke).length, isCurb: () => curb, DICE, _w: W2, _cops: COPS, _force: (k, cart) => { forceKind = k; forceCart = cart === undefined ? null : cart; W2.next = 0; } };
+root.HOOD = { copsNow: () => { COPS.next = 0; }, carOf: localSeat => CARP.list.find(g => g.seat === localSeat) || null, _act: ACT, _actForce: k => { ACT.force = k; ACT.scene = null; ACT.next = 0.5; }, roomFor, fixItems, frame, throwDice, bustLight, lightsLeft: () => LIGHTS.filter(l => !l.broke).length, isCurb: () => curb, DICE, _w: W2, _cops: COPS, _force: (k, cart) => { forceKind = k; forceCart = cart === undefined ? null : cart; W2.next = 0; } };
 })(window);

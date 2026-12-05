@@ -154,7 +154,7 @@
     if (Math.random() < Math.max(0, h.heat - 25) / 450) bust();
   }
   let copT = 0;
-  function copsRoll() { if (now() - copT < 15000) return; copT = now(); const c = document.createElement('div'); c.style.cssText = 'position:fixed;bottom:calc(env(safe-area-inset-bottom) + 90px);left:-180px;z-index:45;font-size:58px;transition:left 5s linear;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,0,0,.8))'; c.innerHTML = '🚓<span style="font-size:22px;vertical-align:top">🚨</span>'; document.body.appendChild(c); requestAnimationFrame(() => c.style.left = (innerWidth + 60) + 'px'); setTimeout(() => c.remove(), 5400); try { siren(); } catch (e) {} }
+  function copsRoll() { if (now() - copT < 15000) return; copT = now(); if (A.copsHere) { const r = A.copsHere(); if (r) { try { siren(); } catch (e) {} if (r === 'inside') A.toast('🚨 Cops rolling past outside…', 2500); return; } } const c = document.createElement('div'); c.style.cssText = 'position:fixed;bottom:calc(env(safe-area-inset-bottom) + 90px);left:-180px;z-index:45;font-size:58px;transition:left 5s linear;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,0,0,.8))'; c.innerHTML = '🚓<span style="font-size:22px;vertical-align:top">🚨</span>'; document.body.appendChild(c); requestAnimationFrame(() => c.style.left = (innerWidth + 60) + 'px'); setTimeout(() => c.remove(), 5400); try { siren(); } catch (e) {} }
   function siren() { const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return; const a = siren.ac || (siren.ac = new AC()), o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth'; g.gain.value = 0.02; o.connect(g); g.connect(a.destination); const t = a.currentTime; for (let i = 0; i < 5; i++) { o.frequency.setValueAtTime(700, t + i * 0.6); o.frequency.linearRampToValueAtTime(1300, t + i * 0.6 + 0.3); o.frequency.linearRampToValueAtTime(700, t + i * 0.6 + 0.6); } g.gain.setValueAtTime(0.02, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 3); o.start(t); o.stop(t + 3.1); }
   function bust() {
     const h = H(), S = A.state(); copsRoll();
@@ -238,7 +238,7 @@
     bmT = now() + rnd(60000, 240000); if (Math.random() > 0.55) return; // he doesn't come by every time
     showBootleg();
   }
-  function showBootleg() { if ($('bootMan')) return;
+  function showBootleg() { if ($('bootMan')) return; if (A.bootleg3d && A.bootleg3d(() => shop())) return;
     const m = document.createElement('div'); m.id = 'bootMan';
     m.style.cssText = 'position:fixed;bottom:calc(env(safe-area-inset-bottom) + 70px);left:-140px;z-index:35;width:110px;height:170px;cursor:pointer;transition:left 7s linear';
     m.innerHTML = '<svg viewBox="0 0 110 170" width="110" height="170"><ellipse cx="55" cy="165" rx="34" ry="5" fill="rgba(0,0,0,.35)"/><g class="bmBob"><rect x="38" y="118" width="12" height="44" rx="5" fill="#1f2937"/><rect x="60" y="118" width="12" height="44" rx="5" fill="#1f2937"/><rect x="34" y="158" width="18" height="8" rx="3" fill="#f4f4f2"/><rect x="58" y="158" width="18" height="8" rx="3" fill="#f4f4f2"/>' +

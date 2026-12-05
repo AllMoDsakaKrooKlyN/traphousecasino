@@ -37,18 +37,32 @@
   function enter() { const S = A.state(); if (!myHouse()) { S.room = START; S.own = S.own || {}; S.own['room:' + START] = 1; A.save(); A.toast('🏠 Here go your first spot. Buy a better one under House.', 3500); }
     H.on = true; document.body.classList.add('inHouse'); A.enterHouse(); ui(); snapSoon(); }
   function leave(quiet) { const was = H.on; try { if (was) setTimeout(paintCard, 50); } catch (e) {} H.on = false; document.body.classList.remove('inHouse'); stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } } catch (e) {} if (was && !quiet) A.goHome(); }
-  function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const D = R0.d + 1, back = -D;
-    return { pos: [R0.w * 0.55 + 4, R0.h * 1.8 + R0.w * 0.35, 11 + R0.w * 0.4], at: [-R0.w * 0.08, 0.6, back * 0.35], fov: 58 }; }
+  // the camera circles the house: drag to turn it, pinch (or the + − buttons) to zoom, all the way out to a bird's-eye view
+  const ORB = { yaw: 0.42, pitch: 0.72, k: 1 };
+  function cam() { const p = myHouse(), R0 = (root.HOUSE3D && p && root.HOUSE3D.size(p.id)) || { w: 15, d: 9, h: 7 }; const back = -(R0.d + 1), c = [0, 0.6, (back + 8.2) / 2];
+    const dist = (R0.w * 0.9 + 14) * ORB.k, cp = Math.cos(ORB.pitch);
+    return { pos: [c[0] + Math.sin(ORB.yaw) * cp * dist, c[1] + Math.sin(ORB.pitch) * dist, c[2] + Math.cos(ORB.yaw) * cp * dist], at: c, fov: 52 }; }
+  function orbit(el) { const pts = new Map(); let pinch = 0;
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    el.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { ORB.yaw -= dx * 0.007; ORB.pitch = Math.max(0.18, Math.min(1.5, ORB.pitch + dy * 0.005)); }
+      else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } });
+    const up = e => { pts.delete(e.pointerId); pinch = 0; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false }); }
+  function zoom(f) { ORB.k = Math.max(0.45, Math.min(3.2, ORB.k * f)); if (ORB.k > 2.2) ORB.pitch = Math.max(ORB.pitch, 0.9 + (ORB.k - 2.2) * 0.5); } // far out tips toward looking straight down
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-  function frame() { if (!H.on) return; const R = A.R(); if (R) { R.cam.far = 220; const sk = root.HOUSE3D && root.HOUSE3D.sky(); if (sk) { if (!H.bg0) H.bg0 = R.bg.slice(); R.bg = hex(sk); } } const c = cam(); A.camTo(c.pos, c.at, c.fov); placeVideo(R); }
+  function frame() { if (!H.on) return; const R = A.R(); if (R) { R.cam.far = 400; const sk = root.HOUSE3D && root.HOUSE3D.sky(); if (sk) { if (!H.bg0) H.bg0 = R.bg.slice(); R.bg = hex(sk); } } const c = cam(); { const Wl = root.HOUSE3D && root.HOUSE3D.walls(), R2 = A.R(); if (Wl && R2) { const dx = R2.cam.pos[0] - Wl.c[0], dz = R2.cam.pos[2] - Wl.c[2], top = ORB.pitch > 1.25; // the walls between you and the room drop out so you can always see in
+      for (const n of Wl.back) n.hidden = !top && dz < -2; for (const n of Wl.right) n.hidden = !top && dx > 2 && Math.abs(dx) > Math.abs(dz) * 0.4; for (const n of Wl.left) n.hidden = !top && dx < -2 && Math.abs(dx) > Math.abs(dz) * 0.4; } }
+    A.camTo(c.pos, c.at, c.fov); placeVideo(R); }
   function ui() {
     let u = document.getElementById('hiUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'hiUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
     const p = myHouse();
-    u.innerHTML = '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:auto"><button class="btn ghost" id="hiOut" style="padding:6px 12px">‹ Outside</button><span style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px">🏠 ' + esc(p ? p.name : '') + ' · 👥 fits ' + (p ? p.cap : 4) + '</span></div>' +
+    u.innerHTML = '<div id="hiTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div><div style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:6px;pointer-events:auto"><button class="iconBtn" id="hiZin" aria-label="Zoom in">＋</button><button class="iconBtn" id="hiZout" aria-label="Zoom out">－</button><button class="iconBtn" id="hiTop" aria-label="Bird’s-eye view" style="font-size:16px">🦅</button></div><div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:auto"><button class="btn ghost" id="hiOut" style="padding:6px 12px">‹ Outside</button><span style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px">🏠 ' + esc(p ? p.name : '') + ' · 👥 fits ' + (p ? p.cap : 4) + '</span></div>' +
       '<div style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;pointer-events:auto;width:min(230px,40vw)"><button class="btn purple" id="hiDeco">🛋️ Decorate</button><button class="btn blue" id="hiVid">📺 Play a video from my phone</button><button class="btn ghost" id="hiStop" style="display:none">⏹️ Stop the video</button><button class="btn ghost" id="hiHouse">🏠 Change house</button></div>' +
       '<input type="file" id="hiFile" accept="video/*" style="display:none">';
     document.body.appendChild(u);
-    document.getElementById('hiOut').onclick = () => leave();
+    document.getElementById('hiOut').onclick = () => leave(); orbit(document.getElementById('hiTouch'));
+    document.getElementById('hiZin').onclick = () => zoom(0.8); document.getElementById('hiZout').onclick = () => zoom(1.25); document.getElementById('hiTop').onclick = () => { ORB.k = 2.6; ORB.pitch = 1.45; };
     document.getElementById('hiDeco').onclick = () => { A.sfx('click'); A.openEditor('decor'); };
     document.getElementById('hiHouse').onclick = () => { A.sfx('click'); leave(); setTimeout(() => A.openEditor('house'), 60); };
     const f = document.getElementById('hiFile'); document.getElementById('hiVid').onclick = () => { if (!(root.HOUSE3D && root.HOUSE3D.screen())) { A.toast('Get a TV first (🛋️ Decorate → 📺 TVs).', 3500); return; } f.click(); };

@@ -12,7 +12,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1'];
 
 export default {
@@ -102,6 +102,10 @@ export class Hub {
       return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
     // a light 'still here' ping every 3 minutes from every open game: that's what "playing right now" counts
     if (op === 'here') { const me = pid(p.pid); if (!me) return json({ ok: false }); const o = this.on.get(me) || { name: clean(p.name, 14) || 'Player', code: '', open: false }; o.at = now; this.on.set(me, o); return json({ ok: true }); }
+    // reports from players (something illegal, someone's stuff posted without permission, a takedown notice). Only the owner can read them.
+    if (op === 'rpt') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); const L = (await this.state.storage.get('rpt')) || []; if (L.filter(x => x.by === me && now - x.at < 3600e3).length >= 5) return json({ ok: false, error: 'Slow down, we got your reports.' });
+      L.push({ at: now, by: me, name: clean(p.name, 14), about: pid(p.about) || '', aboutName: clean(p.aboutName, 14), where: clean(p.where, 40), text: clean(p.text, 600) }); await this.state.storage.put('rpt', L.slice(-300)); return json({ ok: true }); }
+    if (op === 'rptGet') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' }); return json({ ok: true, list: ((await this.state.storage.get('rpt')) || []).slice(-100).reverse() }); }
     if (op === 'srvStat') { const live = new Set([...this.on.entries()].filter(([k, v]) => now - v.at < 4 * 60000).map(([k]) => k)); for (const r of TH_ROOMS) for (const w of this.state.getWebSockets(r)) { const x = w.deserializeAttachment(); if (x && x.pid) live.add(x.pid); }
       return json({ ok: true, hits: this.hits, online: live.size }); }
     if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }

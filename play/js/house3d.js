@@ -36,9 +36,9 @@
   const RUNG = { crack: { w: 13, d: 8.5, h: 6.5, wall: '#4a4438', floor: '#4a3a2a', busted: 2 }, corner: { w: 15, d: 9, h: 7, wall: '#6a5e4a', floor: '#5a4a38', busted: 1 }, dope: { w: 17, d: 9.5, h: 7.5, wall: '#5e5040', floor: '#3a2a1e', busted: 0 },
     supplier: { w: 19, d: 10, h: 8, wall: '#4a4a44', floor: '#2a2a2e' }, plug: { w: 21, d: 11, h: 9, wall: '#2a3a4a', floor: '#d8d4c8' }, king: { w: 24, d: 12, h: 10, wall: '#3a2a10', floor: '#e8e2d0' }, lord: { w: 26, d: 13, h: 11, wall: '#1a2a3a', floor: '#f0ece0' } };
 
-  let SCR = null, SKY = null;
+  let SCR = null, SKY = null, WALLS = null;
   function build(W3, scene, place, dec) {
-    SCR = null;
+    SCR = null; scene.house3d = true; // the street acts (cars, chases, walkers) stay off: this is a real room
     const m = W3.m, R = RUNG[place.home] || RUNG.dope, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.4, shin: 40, outline: 0.01 }, o || {}));
     // take out the round painted wall and the painted floor: this is a real room now
     scene.kids = scene.kids.filter(k => !(k.mesh && (k.mesh === m('wallsP') || k.mesh === m('walls') || k.mesh === m('plane40'))));
@@ -65,8 +65,8 @@
       if (!fI && R.busted) for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(30,20,10,.35)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 30, 6 + Math.random() * 20, 0, 0, 7); x.fill(); } });
     n(m('h3floor', plane(1, 1)), W3.mat([1, 1, 1], { tex: floorTex, spec: fI && fI[2] === 4 ? 1.2 : 0.2, shin: 60 }), [0, 0.005, (back + 8.2) / 2], [0, 0, 0], [W, 1, 8.2 - back]);
     const wm = W3.mat([1, 1, 1], { tex: wallTex, spec: 0.05 });
-    bx(wm, [0, H / 2, back], [W, H, 0.3]); bx(wm, [-W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8]); bx(wm, [W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8]); bx(wm, [0, 0.6, 8.2], [W, 1.2, 0.3]); // the front wall is cut down low (a doll-house view): you see over it into the room
-    for (const sx of [-1, 1]) bx(toon('#1a1a1e', { spec: 0.2 }), [sx * W / 2, H + 0.08, back / 2 + 4], [0.45, 0.16, -back + 8]); bx(toon('#1a1a1e', { spec: 0.2 }), [0, H + 0.08, back], [W + 0.4, 0.16, 0.45]); // wall tops
+    WALLS = { back: [bx(wm, [0, H / 2, back], [W, H, 0.3])], left: [bx(wm, [-W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8])], right: [bx(wm, [W / 2, H / 2, back / 2 + 4], [0.3, H, -back + 8])], c: [0, 0, (back + 8.2) / 2] }; bx(wm, [0, 0.6, 8.2], [W, 1.2, 0.3]); // the front wall is cut down low (a doll-house view): you see over it into the room
+    for (const sx of [-1, 1]) WALLS[sx < 0 ? 'left' : 'right'].push(bx(toon('#1a1a1e', { spec: 0.2 }), [sx * W / 2, H + 0.08, back / 2 + 4], [0.45, 0.16, -back + 8])); WALLS.back.push(bx(toon('#1a1a1e', { spec: 0.2 }), [0, H + 0.08, back], [W + 0.4, 0.16, 0.45])); // wall tops
     // a window on the back wall (boarded up in the busted spots), a door on the left wall
     { const wx = W * 0.3; bx(toon('#1a1a1e'), [wx, H * 0.55, back + 0.17], [3.2, 2.2, 0.05]); bx(W3.mat(R.busted ? '#2a2620' : '#2a3a6a', { unlit: true }), [wx, H * 0.55, back + 0.19], [2.9, 1.9, 0.02]);
       if (R.busted) for (let i = 0; i < 3; i++) bx(toon('#7a5a3a'), [wx, H * 0.55 - 0.6 + i * 0.6, back + 0.25], [3.4, 0.35, 0.06], [0, 0, (rnd() - 0.5) * 0.3]);
@@ -152,7 +152,7 @@
         if (poor || k === 'dope') { const tags = ['EASTSIDE', 'RIP LIL MIKE', 'OPP BLOCK', '4 LIFE', 'NO SNITCHIN', 'TRAP', 'BLOCK BOYZ']; for (let i = 0; i < 3; i++) { x.save(); x.translate(20 + Math.random() * 150, 60 + Math.random() * 170); x.rotate((Math.random() - 0.5) * 0.4); x.font = '900 ' + (22 + Math.random() * 16) + 'px Impact, sans-serif'; x.fillStyle = ['#22c55e', '#e11d48', '#3b82f6', '#facc15', '#f8fafc'][Math.floor(Math.random() * 5)]; x.fillText(tags[Math.floor(Math.random() * tags.length)], 0, 0); x.restore(); } } });
       const bc = { crack: '#5e4a3e', corner: '#6e4a3a', dope: '#7a3e2e', supplier: '#5a4a42', plug: '#6a5a4a', king: '#3a3632', lord: '#3a3a3e' }[k], brick = W3.mat([1, 1, 1], { tex: brickTex('h3brick_' + k, bc), spec: 0.05 });
       // the skin on the outside of your room's walls
-      bx(brick, [0, Hh / 2, z0 - 0.2], [W + 1.0, Hh + 0.3, 0.3]); bx(brick, [xw + 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]);
+      WALLS.back.push(bx(brick, [0, Hh / 2, z0 - 0.2], [W + 1.0, Hh + 0.3, 0.3])); WALLS.right.push(bx(brick, [xw + 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]));
       // the rest of the house to the left: closed up, roof on, dark windows (you can't tell what's in there)
       const HW = W * (rich ? 1.6 : 1.0), HX = -W / 2 - 0.15 - HW / 2, HH = Hh + (rich ? 3 : 0);
       bx(brick, [HX, HH / 2, (z0 + z1) / 2], [HW, HH, z1 - z0 + 0.6]); bx(T(rich ? '#2a2420' : '#2e2b28'), [HX, HH + 0.2, (z0 + z1) / 2], [HW + 0.6, 0.4, z1 - z0 + 1.2]);
@@ -195,5 +195,5 @@
   // hook into the room builder: houses get the real room when you're not at the card table
   const P = root.WORLD.World.prototype, old = P.buildRoom;
   P.buildRoom = function (opts) { const scene = old.call(this, opts); try { const pl = root.PLACES && opts && opts.house3d && root.PLACES.byId(opts.room); if (pl && pl.home) build(this, scene, pl, opts.house3d || {}); } catch (e) { console.log('house3d', e); } return scene; };
-  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR, sky: () => SKY, size: id => { const p = root.PLACES && root.PLACES.byId(id); if (!p || !p.home) return null; const R0 = RUNG[p.home], i = +(String(id).match(/(\d+)$/) || [0, 0])[1], g = 1 + 0.22 * Math.min(17, i) / 17; return { w: R0.w * g, d: R0.d * g, h: R0.h }; } };
+  root.HOUSE3D = { KINDS, ITEMS, byId, price, RUNG, BIG, screen: () => SCR, sky: () => SKY, walls: () => WALLS, size: id => { const p = root.PLACES && root.PLACES.byId(id); if (!p || !p.home) return null; const R0 = RUNG[p.home], i = +(String(id).match(/(\d+)$/) || [0, 0])[1], g = 1 + 0.22 * Math.min(17, i) / 17; return { w: R0.w * g, d: R0.d * g, h: R0.h }; } };
 })(window);

@@ -279,7 +279,7 @@
   function card(p) {
     if (!p) return; const mine = p.i === T.me;
     A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : isSpot() ? 'Posted up.' : 'Watching the movie.') + '</p>',
-      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['Close', 'btn ghost']]));
+      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: p.pid, name: p.name, where: T.room[1] }), 50)], ['Close', 'btn ghost']]));
   }
   // one finger drags the view around, two fingers (or the mouse wheel) zoom, a tap picks whoever is under your finger
   function touch(el) {
