@@ -14,11 +14,18 @@
     ['dr2', '🚗 Eastside Drive-In', 'drive', 'Behind the old plant. Chain-link, potholes and a snack shack that’s always out of everything.'],
     ['bb1', '💈 Uncle Rell’s Cuts', 'spot', 'The barbershop. Four chairs, one TV, everybody got an opinion.'],
     ['lm1', '🧺 Suds City 24-Hour Laundromat', 'spot', 'Half the machines eat quarters. Everybody posts up anyway.'],
-    ['ck1', '🔥 Pine Street Court Cookout', 'spot', 'Grill going, music up, somebody always on the court.']];
+    ['ck1', '🔥 Pine Street Court Cookout', 'spot', 'Grill going, music up, somebody always on the court.'],
+    ['cb1', '🍾 Velvet Rope Gentlemen’s Club', 'spot', 'The big club. Lounge, bar, two stages, and the VIP upstairs. Club pass only.'],
+    ['cv1', '💎 Velvet Rope VIP (upstairs)', 'spot', 'Upstairs past the rope: private pole, big screen, bottle service.'],
+    ['cb2', '🪩 The Busted Pole', 'spot', 'Sticky floors, one working light, the DJ is somebody’s cousin. Free to walk in.'],
+    ['cb3', '🍸 Lil Mike’s After Hours', 'spot', 'Basement spot that opens when everything else closes. Free to walk in.']];
+  const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
+  const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
+  const DRINKS = [['🥃', 'Henny on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
-  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5] };
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -46,7 +53,17 @@
   }
 
   // ---------- joining a room ----------
-  function enter(id) {
+  // the door: the big club takes a forever pass; the VIP takes a forever pass or one bag for the night
+  async function gate(id) { const S = A.state(), own = A.isOwner(), now = Date.now(); if (own) return true;
+    if (id === 'cb1' || id === 'cv1') { if (!S.clubPass) { const i = await A.dialog('<h3>🍾 Velvet Rope · Club pass</h3><p>Members only. One pass gets you in <b>forever</b>.</p><p>' + A.bagHtml(PASS_BAGS, 1) + ' · You have ' + A.bagHtml(S.bags || 0, 1) + '</p><p class="sub">18+ only. Drinks are play money. Dancers are part of the game.</p>', [['Get the pass', 'btn green'], ['Get bags', 'btn'], ['‹ Back', 'btn ghost']]);
+        if (i === 1) { A.buyBags(); return false; } if (i !== 0) return false; if ((S.bags || 0) < PASS_BAGS) { A.toast('You need ' + PASS_BAGS + ' Suspicious Bags for the club pass.', 3000); return false; } S.bags -= PASS_BAGS; S.clubPass = now; A.save(); A.paintCoins(); A.toast('🍾 You’re a member. Forever.', 3000); } }
+    if (id === 'cv1') { if (S.vipPass || (S.vipUntil || 0) > now) return true; const i = await A.dialog('<h3>💎 VIP upstairs</h3><p>The rope only drops for VIPs.</p><p>• <b>Tonight</b> (12 hours): ' + A.bagHtml(1, 1) + '<br>• <b>Forever</b>: ' + A.bagHtml(VIP_BAGS, 1) + '</p><p class="sub">You have ' + A.bagHtml(S.bags || 0, 1) + '</p>', [['Tonight · 1 bag', 'btn green'], ['Forever · ' + VIP_BAGS + ' bags', 'btn purple'], ['‹ Back', 'btn ghost']]);
+      if (i === 0) { if ((S.bags || 0) < 1) { A.toast('You need a Suspicious Bag.', 2500); return false; } S.bags -= 1; S.vipUntil = now + 12 * 3600e3; }
+      else if (i === 1) { if ((S.bags || 0) < VIP_BAGS) { A.toast('You need ' + VIP_BAGS + ' Suspicious Bags for the forever VIP pass.', 3000); return false; } S.bags -= VIP_BAGS; S.vipPass = now; }
+      else return false; A.save(); A.paintCoins(); A.toast('💎 The rope drops. Welcome upstairs.', 2500); }
+    return true; }
+  async function enter(id) {
+    if (CLUBS[id] && !(await gate(id))) return;
     const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
     T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false;
@@ -67,6 +84,10 @@
     if (m.t === 'chat') { T.chat.push(m.c); if (T.chat.length > 40) T.chat.shift(); paintChat(); }
     if (m.t === 'lob') lob(m.lob);
   }
+  // the bar: order a drink with coins; everybody in the room sees you got it
+  async function drinks() { const S = A.state(), i = await A.dialog('<h3>🍹 The bar</h3><p class="sub">The bartender nods at you. What you drinking?</p>', DRINKS.map(d => [d[0] + ' ' + d[1] + ' · 🪙' + d[2].toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']]));
+    const d = DRINKS[i]; if (!d) return; if (!A.isOwner()) { if ((S.coins || 0) < d[2]) { A.toast('You need 🪙' + d[2].toLocaleString() + '.'); return; } S.coins -= d[2]; A.save(); A.paintCoins(); }
+    A.toast(d[0] + ' ' + d[1] + '. Cheers.', 2500); try { if (T.ws && T.ws.readyState === 1) T.ws.send(JSON.stringify({ t: 'say', text: d[0] + ' got a ' + d[1] })); } catch (e) {} }
   function homeFocus() { return isDrive() ? [0, 2, 10] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
   function leave(quiet) {
     const was = T.on; T.on = false; clearInterval(T.ping); if (T.ws) { const w = T.ws; T.ws = null; try { w.close(); } catch (e) {} }
@@ -82,7 +103,7 @@
     const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cyl', G.cylinder(1, 1, 1, 16)), mat, p, r, s);
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
     T.nodes = []; T.picks = [];
-    T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : null) : SCREEN_IN; T.screen = null;
+    T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : T.room[0] === 'cv1' ? SCREEN_VIP : null) : SCREEN_IN; T.dancers = []; T.vipAt = null; T.bar = null; T.stage = null; T.screen = null;
     if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else if (isSpot()) spot(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
@@ -92,7 +113,7 @@
     const key = 'thName_' + (mine ? '!' : '') + name;
     return W3.canvasTex(key, 256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = mine ? 'rgba(255,204,51,.92)' : 'rgba(0,0,0,.72)'; x.fillRect(0, 0, w, h); x.font = '800 38px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = mine ? '#1a1000' : '#ffe08a'; x.fillText(String(name).slice(0, 14), w / 2, h / 2 + 2); });
   }
-  const SCREEN_DRIVE = { c: [0, 11, -34], w: 34, h: 15 }, SCREEN_IN = { c: [0, 6.2, -14.5], w: 19, h: 8.6 }, SCREEN_BB = { c: [0, 5.6, -9.6], w: 4.2, h: 2.4 };
+  const SCREEN_DRIVE = { c: [0, 11, -34], w: 34, h: 15 }, SCREEN_VIP = { c: [2, 4.6, -9.7], w: 9.5, h: 5.3 }, SCREEN_IN = { c: [0, 6.2, -14.5], w: 19, h: 8.6 }, SCREEN_BB = { c: [0, 5.6, -9.6], w: 4.2, h: 2.4 };
   function driveIn(W3, scene, m, G, toon, add, bx, cy, rnd) {
     const asphalt = W3.canvasTex('thAsphalt', 512, 512, (x, w, h) => { x.fillStyle = '#3a3b3e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.07 + ')'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       x.strokeStyle = 'rgba(15,15,15,.6)'; x.lineWidth = 2; for (let i = 0; i < 26; i++) { x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (Math.random() - 0.5) * 50; py += (Math.random() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); }
@@ -165,6 +186,56 @@
   }
 
   // ---------- the hood hangout spots: the barbershop, the laundromat, the cookout ----------
+  // ---------- the clubs: the corner of a club (two walls), a bar with a bartender, poles with dancers, a lounge, and in the big one the VIP stairs behind the rope ----------
+  function dancer(W3, scene, at, ph, col) { try { const look = Object.assign({}, root.ANIME.randomLook(() => ((ph * 7919 + 13) % 997) / 997), { g: 'girl', outfit: 'pole', color: col, hat: 'none', glasses: 'none', face: 'none', face2: 'none' }); const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
+      const spin = W3.group([at[0], at[1], at[2]], [0, ph, 0]), off = W3.group([0, 0, 0.62], [0, Math.PI, 0]); off.kids.push(P); spin.kids.push(off); scene.kids.push(spin); T.dancers.push({ P, spin, ph, mv: ['wine', 'shimmy', 'wine', 'bounce'][ph % 4] }); } catch (e) {} }
+  function npc(W3, scene, look, at, ry) { try { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group(at, [0, ry, 0]); g.kids.push(P); g.kids.push(W3.blob(1.5, 1.5, 0.5)); scene.kids.push(g); return P; } catch (e) { return null; } }
+  function club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) {
+    const id = T.room[0], vip = id === 'cv1', big = id === 'cb1', busted = id === 'cb2' || id === 'cb3';
+    const pal = { cb1: ['#2a0f2e', '#ff2e9a', '#7c3aed', 'VELVET ROPE'], cv1: ['#1a0d20', '#ffcc33', '#ff2e9a', 'VIP · VELVET ROPE'], cb2: ['#2a2420', '#ff5a3c', '#3b82f6', 'THE BUSTED POLE'], cb3: ['#101820', '#22d3ee', '#a855f7', 'LIL MIKE’S AFTER HOURS'] }[id];
+    const floor = W3.canvasTex('clFloor' + id, 256, 256, (x, w, h) => { x.fillStyle = '#0d0a10'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#17121c' : '#0b080e'; x.fillRect(i * 32, j * 32, 32, 32); } x.strokeStyle = pal[1] + '55'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32, h); x.stroke(); }
+      if (busted) { x.strokeStyle = 'rgba(0,0,0,.8)'; for (let i = 0; i < 18; i++) { x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (Math.random() - 0.5) * 40; py += (Math.random() - 0.5) * 40; x.lineTo(px, py); } x.stroke(); } } });
+    add(m('clFloorP', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floor, spec: 1.4, shin: 90 }), [0, 0, 0]);
+    const wm = W3.mat([1, 1, 1], { tex: wallT('clWall' + id, pal[0], '', pal[1]), spec: 0.05 }); bx(wm, [0, 4.5, -10], [30, 9, 0.3]); bx(wm, [-15, 4.5, 0], [0.3, 9, 22]); bx(toon('#0a0a0d'), [0, 9, 0], [30, 0.3, 22]);
+    const neon = c => W3.mat(c, { unlit: true });
+    // neon strips along both walls and the sign
+    bx(neon(pal[1]), [0, 8.2, -9.8], [29, 0.12, 0.06]); bx(neon(pal[2]), [-14.8, 8.2, 0], [0.06, 0.12, 21]); bx(neon(pal[2]), [0, 0.15, -9.8], [29, 0.08, 0.06]);
+    const sign = W3.canvasTex('clSign' + id, 512, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.font = '900 64px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = pal[1]; x.shadowBlur = 24; x.fillStyle = '#fff'; x.fillText(pal[3], w / 2, h / 2); x.fillStyle = pal[1]; x.fillText(pal[3], w / 2, h / 2); });
+    add(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: sign, unlit: true, blend: true, twoSide: true }), [vip ? 0 : -3, 7.2, -9.78], [Math.PI / 2, 0, 0], [vip ? 10 : 12, 1, 3]);
+    // the bar on the left wall: counter, glowing bottles, stools, the bartender behind it
+    if (!vip || true) { const bz0 = vip ? -6 : -8, bz1 = vip ? -1 : 4, len = bz1 - bz0, bzc = (bz0 + bz1) / 2;
+      bx(toon('#1a1014', { spec: 0.6 }), [-11.6, 1.1, bzc], [1.6, 2.2, len]); bx(W3.mat('#0b0b0f', { spec: 3, shin: 200 }), [-11.6, 2.25, bzc], [1.9, 0.12, len + 0.3]); bx(neon(pal[1]), [-10.78, 0.25, bzc], [0.04, 0.08, len]);
+      bx(toon('#2a1a12'), [-14.5, 3.6, bzc], [0.6, 0.12, len - 1]); bx(toon('#2a1a12'), [-14.5, 4.8, bzc], [0.6, 0.12, len - 1]); bx(W3.mat('#cfe3f0', { spec: 3, shin: 200 }), [-14.82, 4.4, bzc], [0.04, 2.2, len - 1]);
+      for (let r2 = 0; r2 < 2; r2++) for (let k = 0; k < Math.floor(len * 1.6); k++) cy(neon(['#f59e0b', '#22c55e', '#e11d48', '#38bdf8', '#fde68a', '#a855f7'][(k + r2) % 6]), [-14.45, 4.0 + r2 * 1.2, bz0 + 0.8 + k * ((len - 1.6) / Math.floor(len * 1.6))], [0.09, 0.55, 0.09]);
+      for (let k = 0; k < Math.floor(len / 1.8); k++) { const z = bz0 + 1 + k * 1.8; cy(toon('#9ca3af', { spec: 2 }), [-9.9, 0.75, z], [0.06, 1.5, 0.06]); cy(toon(pal[2], { spec: 1 }), [-9.9, 1.55, z], [0.32, 0.12, 0.32]); if (k % 2 === 0) spots.push([-9.9, 1.6, z, -Math.PI / 2, 'sit']); }
+      npc(W3, scene, { g: 'boy', skin: 22, hair: 'fade', outfit: 'suit', color: 0, necklace: 'none' }, [-13.4, 0, bzc], Math.PI / 2); T.bar = [-11, 2, bzc]; }
+    // the poles
+    const stage = (x, z, r, n) => { cy(toon('#111', { spec: 1.5 }), [x, 0.3, z], [r, 0.6, r]); cy(neon(pal[1]), [x, 0.62, z], [r + 0.05, 0.05, r + 0.05]); cy(W3.mat('#e5e7eb', { spec: 4, shin: 260 }), [x, 4.6, z], [0.07, 8.2, 0.07]); for (let i = 0; i < n; i++) dancer(W3, scene, [x, 0.6, z], i * 3 + Math.abs(Math.floor(x * 7 + z)), (i * 3 + 2) % 10); };
+    if (vip) stage(-6.5, 1.5, 1.8, 1); else if (big) { stage(1, -5, 2.3, 1); stage(7.5, 1.5, 1.8, 1); stage(-3.5, 2.5, 1.6, 1); } else stage(2, -3, 2, 1);
+    T.stage = vip ? [-6.5, 2.5, 1.5] : big ? [1, 2.5, -5] : [2, 2.5, -3];
+    // the lounge: booths in an L with a table and a bottle
+    const booth = (x, z, ry, len) => { const g = W3.group([x, 0, z], [0, ry, 0]); const M = toon(busted ? '#4a2a2a' : '#5b1236', { spec: 1.4, shin: 90 }); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), M, [0, 0.55, 0], [0, 0, 0], [len, 0.6, 1.6])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), M, [0, 1.35, -0.7], [0, 0, 0], [len, 1.2, 0.3])); scene.kids.push(g);
+      for (let i = 0; i < Math.floor(len / 1.4); i++) { const lx = -len / 2 + 0.7 + i * 1.4, c2 = Math.cos(ry), s2 = Math.sin(ry); spots.push([x + lx * c2, 1.45, z - lx * s2, ry, 'sit']); } };
+    if (vip) { booth(2, -3, 0, 7); booth(7.5, 1, -Math.PI / 2, 5); } else { booth(9, 5.5, Math.PI, 7); booth(12.6, 1.5, -Math.PI / 2, 5); booth(-6.5, 7.5, Math.PI, 5); }
+    const tbl = vip ? [3, 0.6, -0.8] : [9, 0.6, 3.4]; cy(toon('#111', { spec: 2 }), tbl, [0.9, 1.2, 0.9]); cy(neon('#fde68a'), [tbl[0], 1.6, tbl[2]], [0.12, 0.7, 0.12]); cy(W3.mat('#e8f6ee', { alpha: 0.4, blend: true }), [tbl[0] + 0.4, 1.4, tbl[2] + 0.2], [0.18, 0.35, 0.18]);
+    // speakers, lights, disco ball
+    const spk = (x, z, h) => { bx(toon('#111'), [x, h / 2, z], [1.4, h, 1.2]); for (let i = 0; i < Math.floor(h / 1.4); i++) cy(toon('#2a2a2a', { spec: 1 }), [x, 0.8 + i * 1.4, z + 0.62], [0.45, 0.05, 0.45], [Math.PI / 2, 0, 0]); };
+    if (vip) { const S = SCREEN_VIP; T.screen = bx(toon('#0b0b10', { spec: 1.6 }), [S.c[0], S.c[1], S.c[2] - 0.15], [S.w + 0.5, S.h + 0.5, 0.2]); bx(W3.mat('#101828', { unlit: true }), [S.c[0], S.c[1], S.c[2]], [S.w, S.h, 0.05]); spk(S.c[0] - S.w / 2 - 1.4, -9.1, 5.5); spk(S.c[0] + S.w / 2 + 1.4, -9.1, 5.5);
+      // the railing over the club below
+      bx(W3.mat('#d4af37', { spec: 3, shin: 200 }), [0, 1.6, 9.5], [28, 0.12, 0.12]); for (let i = 0; i < 15; i++) cy(W3.mat('#d4af37', { spec: 3 }), [-14 + i * 2, 0.8, 9.5], [0.05, 1.6, 0.05]); bx(W3.mat('#8ab4f8', { alpha: 0.18, blend: true }), [0, 0.8, 9.5], [28, 1.6, 0.04]); }
+    else { spk(13.4, -9, 4.2); spk(-6, -9.1, 3.4); }
+    if (!busted) { add(m('sph', G.sphere(14)), W3.mat('#e5e7eb', { spec: 5, shin: 300 }), [2, 7.6, -1], [0, 0, 0], [0.7, 0.7, 0.7]); cy(toon('#555'), [2, 8.5, -1], [0.03, 0.8, 0.03]); }
+    for (let i = 0; i < (busted ? 2 : 5); i++) { const x = -8 + i * 5; add(m('cone', G.cylinder(0.05, 1, 1, 12)), W3.mat(['#ff2e9a', '#7c3aed', '#22d3ee', '#fde68a', '#22c55e'][i], { alpha: 0.12, blend: true, unlit: true }), [x, 4.5, -3 + (i % 2) * 3], [0, 0, (i % 2 ? 0.25 : -0.25)], [2.2, 8, 2.2]); }
+    if (big) { // the VIP stairs in the back right corner, the velvet rope and the bouncer
+      for (let i = 0; i < 10; i++) bx(toon('#1a1a1e', { spec: 0.6 }), [12.5, 0.25 + i * 0.45, -2 - i * 0.75], [3.2, 0.5, 0.8]); bx(toon('#14101a'), [11.8, 4.7, -8.5], [6.4, 0.3, 3]); bx(W3.mat('#d4af37', { spec: 3 }), [11.8, 5.6, -7], [6.4, 0.1, 0.1]);
+      for (const px of [10.6, 14.4]) { cy(W3.mat('#d4af37', { spec: 3, shin: 200 }), [px, 0.6, 0.2], [0.08, 1.2, 0.08]); add(m('sph', G.sphere(8)), W3.mat('#d4af37', { spec: 3 }), [px, 1.25, 0.2], [0, 0, 0], [0.14, 0.14, 0.14]); }
+      cy(W3.mat('#b8102e', { spec: 1 }), [12.5, 1.05, 0.2], [0.07, 3.8, 0.07], [0, 0, Math.PI / 2]);
+      const vs = W3.canvasTex('clVip', 256, 96, (x, w, h) => { x.clearRect(0, 0, w, h); x.font = '900 54px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#ffcc33'; x.shadowBlur = 18; x.fillStyle = '#ffcc33'; x.fillText('VIP ↑', w / 2, h / 2); });
+      add(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: vs, unlit: true, blend: true, twoSide: true }), [12.5, 3.2, -9.78], [Math.PI / 2, 0, 0], [3.4, 1, 1.3]);
+      npc(W3, scene, { g: 'boy', skin: 30, hair: 'bald', outfit: 'tee', color: 0, glasses: 'none' }, [9.6, 0, 0.6], 0.3); T.vipAt = [12.5, 1.2, 0.2]; }
+    if (busted) for (let i = 0; i < 24; i++) cy(toon(['#e11d48', '#f8fafc', '#facc15', '#16a34a'][i % 4]), [(rnd() - 0.5) * 26, 0.06, (rnd() - 0.5) * 18], [0.08, 0.2, 0.08], [1.57, rnd() * 3, 0]); // cans and cups on the floor
+    for (let i = 0; i < 6; i++) spots.push([-4 + i * 1.8, 0, 5 + (i % 2) * 1.4, Math.PI + (rnd() - 0.5), 'stand']);
+  }
   function spot(W3, scene, m, G, toon, add, bx, cy, rnd) {
     const id = T.room[0], spots = [];
     const tile = (key, a, b2) => W3.canvasTex(key, 256, 256, (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? a : b2; x.fillRect(i * 32, j * 32, 32, 32); } for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.15 + ')'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 12, 2 + Math.random() * 8, 0, 0, 7); x.fill(); } });
@@ -172,7 +243,8 @@
       if (sign) { x.font = '900 30px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = col || '#ffcc33'; x.fillText(sign, w / 2, 50); } });
     const room = (key, base, sign, col, floorTex) => { add(m('spFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floorTex, spec: 0.2 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 });
       bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#1a1a1e'), [0, 8, 0], [30, 0.3, 22]); };
-    if (id === 'bb1') {
+    if (CLUBS[id]) club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
+    else if (id === 'bb1') {
       room('spWallBB', '#e8e1cf', 'UNCLE RELL’S CUTS · NO CUSSIN (WE CUSS)', '#b8102e', tile('spTileBB', '#111', '#eee'));
       // the TV up on the wall (it shows whatever is on in the theaters), the mirror, the chairs, the waiting bench
       T.screen = bx(toon('#0b0b10', { spec: 1.6 }), [0, 5.6, -9.75], [4.6, 2.8, 0.2]);
@@ -226,6 +298,7 @@
   function frame(dt, R) {
     if (!T.on) return; const t = performance.now() / 1000; if (T.pfN !== T.scr) { T.pfN = T.scr; paintFit(); }
     if (T.exit) T.exit.hidden = Math.sin(t * 7) + Math.sin(t * 13.3) > 1.5;
+    if (T.dancers && T.dancers.length && root.EMOTES && EMOTES.MOVES) for (const d of T.dancers) { const P = d.P; try { if (!d.b0) d.b0 = P.parts.body.pos.slice(); P.parts.body.pos = d.b0.slice(); P.parts.body.rot = [0, 0, 0]; for (const k in P.parts.bones || {}) P.parts.bones[k].rot = [0, 0, 0]; const ph = (t + d.ph) % 16, mv = ph < 4 ? 'wine' : ph < 7 ? 'shimmy' : ph < 11 ? d.mv : 'bounce'; (EMOTES.MOVES[mv] || EMOTES.MOVES.wine)(P, 0.5, t + d.ph); d.spin.rot = [0, d.ph + t * 0.35, 0]; } catch (e) {} } // the dancers work the pole
     const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
     const Bd = BOUNDS[T.room[0]]; if (Bd) { pos[0] = Math.max(-Bd[0], Math.min(Bd[0], pos[0])); pos[1] = Math.max(1, Math.min(Bd[1], pos[1])); pos[2] = Math.max(Bd[2], Math.min(Bd[3], pos[2])); } // stay inside the building
     let at = T.focus; const fov = isDrive() ? 50 : 54;
@@ -264,6 +337,12 @@
     document.body.appendChild(ui);
     document.getElementById('thLeave').onclick = () => leave();
     document.getElementById('thWho').onclick = () => whoList();
+    if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
+      const go = (lab, fn) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto'; b.textContent = lab; b.onclick = () => { A.toast && 0; fn(); }; bar.appendChild(b); };
+      const look = (at, d) => { if (!at) return; T.fit = false; T.focus = at.slice(); T.dist = d; paintFit(); };
+      go('🍹 Bar', () => { look(T.bar, 7); drinks(); }); go('💃 Stage', () => look(T.stage, 8)); go('🛋️ Lounge', () => look(T.room[0] === 'cv1' ? [3, 1.5, -1] : [9, 1.5, 3], 9)); go('🏠 Whole club', () => { T.focus = homeFocus(); T.dist = 15; T.yaw = 0; T.pitch = 0.38; });
+      if (T.room[0] === 'cb1') go('💎 VIP upstairs', () => enter('cv1')); if (T.room[0] === 'cv1') go('⬇️ Downstairs', () => enter('cb1'));
+      ui.appendChild(bar); }
     document.getElementById('thFit').onclick = () => { T.fit = !T.fit; if (!T.fit) { T.focus = homeFocus(); } paintFit(); };
     const clean = on => { T.clean = on; if (on) T.fit = true; for (const el of ui.children) if (el.id !== 'thTouch' && el.id !== 'thShow') el.style.visibility = on ? 'hidden' : ''; document.getElementById('thShow').style.display = on ? '' : 'none'; paintFit(); };
     document.getElementById('thClean').onclick = () => clean(true); document.getElementById('thShow').onclick = () => clean(false); paintFit();

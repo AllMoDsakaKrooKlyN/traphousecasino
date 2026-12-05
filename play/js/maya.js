@@ -83,6 +83,9 @@
       const X = lo[0] + md[mi] / 255 * (hi[0] - lo[0]), Y = lo[1] + md[mi + 1] / 255 * (hi[1] - lo[1]), Z = lo[2] + md[mi + 2] / 255 * (hi[2] - lo[2]);
       const ax = Math.abs(X), arm = ax > 0.13 && Y > 0.98, front = Z > 0.0;
       let col = null;
+      if (o === 'pole') { // the dancers: heels, a bikini top and shorts, skin everywhere else
+        if (Y < 0.085) col = hex('#b8102e'); else if (!arm && Y > 0.6 && Y < 0.775) col = C1; else if (!arm && Y > 0.84 && Y < 1.0) col = C1;
+        if (!col) continue; const i2 = (yy * W + xx) * 4; p[i2] = col[0] * 255; p[i2 + 1] = col[1] * 255; p[i2 + 2] = col[2] * 255; continue; }
       if (Y < 0.085) col = LG && LG.shoe ? LG.shoe(X, Y, Z) : (L.shoes && WR && WR.shoeColor ? WR.shoeColor(L.shoes, X, Y, Z) : null) || SHOE;
       else if (!arm && Y < (girl ? 0.8 : 0.78)) { col = LG && LG.pants ? LG.pants(X, Y, Z) : PANTS; if (girl && Y > 0.48 && !LG) { col = C2; if (((X * 60 | 0) & 1) === 0) col = col.map(v => v * 0.9); } } // jeans, or a pleated skirt over tights
       else if (arm ? ax < sleeve : Y < 1.115 - (front ? 0.0 : -0.01)) {
