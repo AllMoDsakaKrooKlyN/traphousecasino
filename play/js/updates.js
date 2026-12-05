@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [187, 'Login to play', ['🔐 Everybody makes a login before they get in: sign in with Google, or make a game username and password. Your coins, stuff and record are saved to it and come back on any phone.', '🔧 Bug fixes and maintenance.']],
     [186, 'One phone per account', ['📱 Your account can only be open on one phone or browser at a time. Open it somewhere new and the other one locks, with a button to take it back.', '🔇 No more sound when you minimize the game or lock your phone. Music, sounds and videos stop and pick back up when you come back.', '🔧 Bug fixes and maintenance.']],
     [185, 'Owner counts', ['🔧 Bug fixes and maintenance.']],
     [184, 'Banner size', ['📐 The banner settings now show the picture size that fills the whole banner. Crew banners: 1000 × 200. Profile banners: 1000 × 250.', '🔧 Bug fixes and maintenance.']],

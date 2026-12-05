@@ -47,7 +47,7 @@
     const box = $('tmBox'), yes = $('tmYes'), check = () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 12) { yes.disabled = false; yes.style.opacity = 1; $('tmHint').textContent = '✅ You read it all'; } };
     box.addEventListener('scroll', check); setTimeout(check, 300);
     yes.onclick = () => { if (yes.disabled) return; const S = A.state(); S.agreed = VER; S.agreedAt = Date.now(); A.save(); g.remove(); A.sfx('click'); if (then) then(); };
-    $('tmNo').onclick = () => { g.remove(); A.toast('You have to agree to play. Read it whenever you’re ready.', 3500); };
+    $('tmNo').onclick = () => { A.toast('You have to agree to the rules to play.', 3500); };
   }
   // sign in: Google, or a game username and password
   function showSignIn(then) {
@@ -66,5 +66,24 @@
   function waitFor(then) { let n = 0; const iv = setInterval(() => { if (signedIn()) { clearInterval(iv); if (then) setTimeout(then, 600); } else if (++n > 120) clearInterval(iv); }, 1500); }
   // the door: everything you play goes through here
   function need(fn) { if (!A) return fn(); if (!agreed()) { showAgreement(() => need(fn)); return; } if (!signedIn()) { showSignIn(() => need(fn)); return; } fn(); }
-  root.TERMS = { attach(a) { A = a; }, need, showAgreement, showSignIn, TEXT, VER, agreed, signedIn };
+  /* the front door: nobody gets into the game at all until they agree and sign in (Google, or a game username and password) */
+  function gate() { if (!A) return; const ag = $('ageGate'); if (ag && getComputedStyle(ag).display !== 'none') return; const g0 = $('signGate'); if (signedIn()) { if (g0) g0.remove(); return; } if (!agreed()) { if (!$('termsGate')) showAgreement(() => gate()); return; } if (g0) return;
+    const g = document.createElement('div'); g.id = 'signGate';
+    g.style.cssText = 'position:fixed;inset:0;z-index:99980;background:radial-gradient(circle at 50% 30%,#2a1240,#07040c 70%);display:flex;align-items:safe center;justify-content:center;padding:12px;font-family:system-ui;color:#fff;overflow-y:auto';
+    const inp = 'font:inherit;width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;margin-bottom:8px;font-size:16px';
+    g.innerHTML = '<div style="width:min(440px,94vw);text-align:center"><div style="font:900 28px Georgia,serif;color:#ffcc33;letter-spacing:1px">TRAP HOUSE CASINO</div><div style="font:800 18px system-ui;margin:6px 0 4px">🔐 Make a login to play</div><div style="font-size:13.5px;opacity:.85;margin-bottom:12px">Your coins, stuff and record are saved to your login and come back on any phone.</div>' +
+      '<button class="btn green" id="sgG" style="width:100%;padding:13px;font-size:17px;margin-bottom:12px">G &nbsp;Sign in with Google</button>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;opacity:.7;font-size:13px"><span style="flex:1;height:1px;background:rgba(255,255,255,.3)"></span>or make a game login<span style="flex:1;height:1px;background:rgba(255,255,255,.3)"></span></div>' +
+      '<input id="sgU" maxlength="16" autocomplete="username" placeholder="Username (letters, numbers, _)" style="' + inp + '"><input id="sgP" type="password" maxlength="64" autocomplete="new-password" placeholder="Password (8 or more characters)" style="' + inp + '">' +
+      '<div style="display:flex;gap:8px"><button class="btn" id="sgMake" style="flex:1;padding:12px">✨ Make my login</button><button class="btn blue" id="sgIn" style="flex:1;padding:12px">Log in</button></div>' +
+      '<div style="font-size:12px;color:#ffb4b4;margin-top:8px">⚠️ Make a new password just for this game. Don’t use one you use anywhere else.</div><div id="sgMsg" style="min-height:18px;margin-top:8px;font-weight:700;color:#fde68a;font-size:14px"></div></div>';
+    document.body.appendChild(g);
+    const msg = t => { const m = $('sgMsg'); if (m) m.textContent = t; };
+    $('sgG').onclick = () => { A.sfx('click'); msg('Finish signing in with Google, then come back here…'); A.google(); waitFor(() => gate()); };
+    const go = async op => { const u = $('sgU').value.trim(), p = $('sgP').value; if (!u || !p) return msg('Put in a username and a password.'); A.sfx('click'); msg(op === 'umake' ? 'Making your login…' : 'Logging in…');
+      try { const j = await A.call(op, { u, p, dev: A.pid() }); if (!j.ok) throw new Error(j.error); A.signedIn({ email: '@' + j.name, tok: j.tok, owner: !!j.owner, game: 1 }, j.data); A.toast(op === 'umake' ? '✅ Login made. Welcome, ' + esc(j.name) + '.' : '✅ Welcome back, ' + esc(j.name) + '.', 3500); gate(); }
+      catch (e) { msg(e.message || 'That didn’t work. Try again.'); } };
+    $('sgMake').onclick = () => go('umake'); $('sgIn').onclick = () => go('ulogin'); }
+  setInterval(() => { if (!A) return; if (signedIn()) { const g = $('signGate'); if (g) g.remove(); return; } if (!$('signGate') && !$('termsGate')) gate(); }, 2000);
+  root.TERMS = { attach(a) { A = a; setTimeout(gate, 1500); }, gate, need, showAgreement, showSignIn, TEXT, VER, agreed, signedIn };
 })(window);
