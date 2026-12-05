@@ -19,14 +19,16 @@
     ['cv1', '💎 Velvet Rope VIP (upstairs)', 'spot', 'Upstairs past the rope: private pole, big screen, bottle service.'],
     ['cb2', '🪩 The Busted Pole', 'spot', 'Sticky floors, one working light, the DJ is somebody’s cousin. Free to walk in.'],
     ['cb3', '🍸 Lil Mike’s After Hours', 'spot', 'Basement spot that opens when everything else closes. Free to walk in.']];
-  ROOMS.push(['ar1', '🕹️ Lil Ray’s Arcade', 'spot', 'Seven cabinets, sticky buttons, the change machine works sometimes.']);
+  ROOMS.push(['ar1', '🕹️ Lil Ray’s Arcade', 'spot', 'Seven cabinets, sticky buttons, the change machine works sometimes.'],
+    ['ph1', '🎱 Slim Jimmy’s Billiards', 'spot', 'Dive pool hall. Crooked cues, cheap beer, Slim Jimmy takes all bets.'], ['ph2', '🎱 The Velvet Cue Lounge', 'spot', 'Upscale tables, dim lights, Miss Velvet don’t miss much.'], ['ph3', '🎱 Old Man Pockets’ Pool Hall', 'spot', 'Been open since forever. Old Man Pockets has seen every trick.']);
+  const POOLS = { ph1: ['#2a1a10', '#22c55e', 'SLIM JIMMY’S BILLIARDS · CASH GAMES DAILY'], ph2: ['#1a0d20', '#a855f7', 'THE VELVET CUE LOUNGE · DRESS NICE'], ph3: ['#2a2418', '#f59e0b', 'OLD MAN POCKETS’ POOL HALL · EST. LONG AGO'] };
   const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
   const DRINKS = [['🥃', 'Henny on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
-  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5] };
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -191,6 +193,23 @@
   function dancer(W3, scene, at, ph, col) { try { const look = Object.assign({}, root.ANIME.randomLook(() => ((ph * 7919 + 13) % 997) / 997), { g: 'girl', outfit: 'pole', color: col, hat: 'none', glasses: 'none', face: 'none', face2: 'none' }); const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
       const spin = W3.group([at[0], at[1], at[2]], [0, ph, 0]), off = W3.group([0, 0, 0.62], [0, Math.PI, 0]); off.kids.push(P); spin.kids.push(off); scene.kids.push(spin); T.dancers.push({ P, spin, ph, mv: ['wine', 'shimmy', 'wine', 'bounce'][ph % 4] }); } catch (e) {} }
   function npc(W3, scene, look, at, ry) { try { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group(at, [0, ry, 0]); g.kids.push(P); g.kids.push(W3.blob(1.5, 1.5, 0.5)); scene.kids.push(g); return P; } catch (e) { return null; } }
+  // ---------- the pool halls: tables under hanging lamps, cue racks, a little bar ----------
+  function poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) { const id = T.room[0], P = POOLS[id], fancy = id === 'ph2';
+    const fl = W3.canvasTex('phFloor' + id, 256, 256, (x, w, h) => { x.fillStyle = fancy ? '#1a1020' : '#3a2a1c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.1 + Math.random() * 0.15) + ')'; x.fillRect(0, i * 16, w, 2); } });
+    add(m('phFloorP', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: fl, spec: fancy ? 1.2 : 0.3 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT('phWall' + id, P[0], P[2], P[1]), spec: 0.05 });
+    bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#0a0a0d'), [0, 8, 0], [30, 0.3, 22]);
+    const felt = fancy ? '#7c1d6f' : id === 'ph3' ? '#1e3a8a' : '#166534'; T.tables = [];
+    [[-6, -3.5], [6, -3.5], [-6, 4.5], [6, 4.5]].forEach(([x, z], i) => { bx(toon(fancy ? '#1a1a1a' : '#5a2e14', { spec: 1 }), [x, 1.6, z], [8.2, 0.5, 4.6]); bx(toon(felt, { spec: 0.1 }), [x, 1.88, z], [7.4, 0.06, 3.8]);
+      for (const [lx, lz] of [[-3.6, -1.9], [3.6, -1.9], [-3.6, 1.9], [3.6, 1.9]]) bx(toon(fancy ? '#1a1a1a' : '#4a2410'), [x + lx, 0.7, z + lz], [0.45, 1.4, 0.45]);
+      for (const [px, pz] of [[-3.7, -1.9], [0, -2.0], [3.7, -1.9], [-3.7, 1.9], [0, 2.0], [3.7, 1.9]]) cy(toon('#050505'), [x + px, 1.92, z + pz], [0.22, 0.04, 0.22]);
+      for (let b = 0; b < 7; b++) add(m('sph', G.sphere(8)), toon(['#facc15', '#2563eb', '#dc2626', '#7c3aed', '#f97316', '#16a34a', '#111'][b], { spec: 2 }), [x + 1.4 + (b % 3) * 0.3, 2.04, z - 0.4 + Math.floor(b / 3) * 0.32], [0, 0, 0], [0.13, 0.13, 0.13]);
+      cy(toon('#111'), [x, 6.6, z], [0.03, 2.6, 0.03]); bx(W3.mat(fancy ? '#a855f7' : '#16a34a', { spec: 1 }), [x, 5.2, z], [4.6, 0.5, 1.2]); bx(W3.mat('#fff2c0', { unlit: true }), [x, 4.93, z], [4.2, 0.04, 0.9]);
+      add(m('cone', G.cylinder(0.6, 2.6, 1, 12)), W3.mat('#fff2c0', { alpha: 0.08, blend: true, unlit: true }), [x, 3.5, z], [0, 0, 0], [1, 3, 1]);
+      T.tables.push([x, 2, z]); spots.push([x - 4.6, 0, z, Math.PI / 2, 'stand']); spots.push([x + 4.6, 0, z, -Math.PI / 2, 'stand']); });
+    for (let r = 0; r < 2; r++) { bx(toon('#3a2010'), [-14.6, 3.2 + r * 0.01, -6 + r * 12], [0.3, 4, 3]); for (let c2 = 0; c2 < 8; c2++) cy(toon('#d6b37a'), [-14.3, 3.2, -7.2 + c2 * 0.34 + r * 12], [0.04, 3.6, 0.04]); }
+    bx(toon('#1a1014'), [12.5, 1.1, 8.5], [4, 2.2, 1.4]); for (let i = 0; i < 6; i++) cy(W3.mat(['#f59e0b', '#22c55e', '#e11d48'][i % 3], { unlit: true }), [11 + i * 0.6, 2.6, 8.4], [0.08, 0.5, 0.08]);
+    bx(W3.mat(P[1], { unlit: true }), [0, 7.7, -9.8], [29, 0.12, 0.06]);
+    for (let i = 0; i < 4; i++) spots.push([-2 + i * 1.4, 0, 8.5, Math.PI, 'stand']); }
   // ---------- the arcade: a row of cabinets, each one shows its game; tap a game up top to play it ----------
   function arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) {
     const carpet = W3.canvasTex('arCarpet', 256, 256, (x, w, h) => { x.fillStyle = '#120a2a'; x.fillRect(0, 0, w, h); const c = ['#ff2e9a', '#22d3ee', '#fde047', '#a855f7']; for (let i = 0; i < 90; i++) { x.strokeStyle = c[i % 4]; x.lineWidth = 3; x.beginPath(); const px = Math.random() * w, py = Math.random() * h; x.arc(px, py, 4 + Math.random() * 8, 0, Math.random() * 5); x.stroke(); } });
@@ -263,6 +282,7 @@
     const room = (key, base, sign, col, floorTex) => { add(m('spFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floorTex, spec: 0.2 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 });
       bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#1a1a1e'), [0, 8, 0], [30, 0.3, 22]); };
     if (CLUBS[id]) club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
+    else if (POOLS[id]) poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (id === 'ar1') arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (id === 'bb1') {
       room('spWallBB', '#e8e1cf', 'UNCLE RELL’S CUTS · NO CUSSIN (WE CUSS)', '#b8102e', tile('spTileBB', '#111', '#eee'));
@@ -358,6 +378,8 @@
     document.body.appendChild(ui);
     document.getElementById('thLeave').onclick = () => leave();
     document.getElementById('thWho').onclick = () => whoList();
+    if (POOLS[T.room[0]] && root.POOL) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;pointer-events:auto';
+      const b = document.createElement('button'); b.className = 'btn green'; b.style.cssText = 'padding:7px 14px;font-size:15px;width:auto'; b.textContent = '🎱 Rack ’em up'; b.onclick = () => { const t = (T.tables || [])[0]; if (t) { T.fit = false; T.focus = t.slice(); T.dist = 9; T.pitch = 0.6; } setTimeout(() => root.POOL.play(T.room[0]), 500); }; bar.appendChild(b); ui.appendChild(bar); }
     if (T.room[0] === 'ar1' && root.ARCADE) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:94vw';
       root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => { const c = (T.cabs || [])[i]; if (c) { T.fit = false; T.focus = c.at.slice(); T.dist = 7; T.yaw = i < 5 ? 0 : Math.PI / 2; T.pitch = 0.15; } setTimeout(() => root.ARCADE.play(g.id), 600); }; bar.appendChild(b); }); ui.appendChild(bar); }
     if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
