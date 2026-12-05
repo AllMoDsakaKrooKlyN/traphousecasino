@@ -56,6 +56,57 @@
     ['taxi', 'Hood taxi (gypsy cab)', 13000, { body: 'big', paint: '#f5c518', taxi: 1 }],
     ['golden', 'All-gold big body', 1000000, { body: 'big', paint: '#e1b33c', shine: 1 }]
   ];
+  // ---------- every car has a class (the Garage tabs) and a trunk size ----------
+  const CLASSES = [['hoop', '🚙 Hoopties'], ['old', '🏁 Old school'], ['sedan', '🚗 Sedans & coupes'], ['lux', '👑 Big bodies'], ['low', '🌴 Lowriders & donks'],
+    ['truck', '🛻 Trucks'], ['suv', '🚙 SUVs'], ['van', '🚐 Vans'], ['bus', '🚌 Buses'], ['sport', '🏎️ Sports cars']];
+  const CLS0 = { box: 'old', bubble: 'old', glass: 'old', gbody: 'old', cruiser: 'sedan', family: 'sedan', hatchgo: 'sedan', wagon: 'sedan', taxi: 'sedan', pickup: 'truck', van: 'van', trap: 'van',
+    lowrider: 'low', slab: 'low', donk: 'low', bigbody: 'lux', suv: 'suv', muscle: 'sport', sports: 'sport', vert: 'sport', limo: 'lux', super: 'sport', hearse: 'lux', golden: 'lux' };
+  CARS_LIST.forEach(c => { c[3].cls = /^hoop/.test(c[0]) ? 'hoop' : CLS0[c[0]] || 'sedan'; });
+  // [id, name, price, body, paint, extra]
+  const MORE = {
+    hoop: [['hoop13', 'Cardboard-window coupe', 1600, 'coupe', '#6f6a5e'], ['hoop14', 'Bondo bucket (all filler)', 1900, 'sedan', '#c9c2ae'], ['hoop15', 'Tow-strap pickup', 2600, 'truck', '#5b4632', { bedJunk: 1 }], ['hoop16', 'Bungee-cord trunk sedan', 2100, 'big', '#4d5b6b'],
+      ['hoop17', 'Check-engine-light hatch', 1400, 'hatch', '#7d8f3a'], ['hoop18', 'Church-van reject', 3200, 'van', '#e9e4d4'], ['hoop19', 'Squeaky-belt wagon', 2400, 'wagon', '#7a5c3d'], ['hoop20', 'Ghost-ride grandma Buick', 2900, 'big', '#9b8f7a']],
+    old: [['cutlass', 'Cutlass Supreme (’86)', 17000, 'coupe', '#14214d'], ['regal', 'Regal T-type (’87)', 21000, 'coupe', '#101114'], ['montecarlo', 'Monte Carlo SS (’87)', 19000, 'coupe', '#c8102e'], ['caprice77', 'Caprice Classic (’77)', 16000, 'big', '#1f7a3a'],
+      ['impala67', 'Impala (’67)', 30000, 'big', '#6a1fb0'], ['deville', 'Coupe deVille (’79)', 28000, 'glass', '#f4f1e6'], ['lincoln', 'Town Car (’89)', 24000, 'big', '#2b2b2b'], ['grandprix', 'Grand Prix (’72)', 23000, 'coupe', '#9c6b30'],
+      ['elcamino', 'El Camino (’78)', 25000, 'truck', '#7a0f22'], ['bonneville', 'Bonneville (’73)', 20000, 'big', '#0f9b9b'], ['delta88', 'Delta 88 (’76)', 18500, 'glass', '#5c6066'], ['fleetwood', 'Fleetwood Brougham (’92)', 32000, 'bubble', '#101114'],
+      ['ss96', 'Impala SS (’96)', 34000, 'bubble', '#2a1a40'], ['chevelle', 'Chevelle (’70)', 38000, 'muscle', '#f06a14'], ['skylark', 'Skylark (’72)', 22000, 'coupe', '#7cc4f2'], ['catalina', 'Catalina (’71)', 19500, 'glass', '#8bd11a']],
+    sedan: [['camry', 'Everyday sedan', 9500, 'sedan', '#b8bcc2'], ['accord', 'Clean commuter', 10500, 'sedan', '#14214d'], ['charger', 'Charger sedan', 32000, 'big', '#101114'], ['c300', 'Chrysler 300 (baby Bentley)', 28000, 'big', '#f4f4f2'],
+      ['altima', 'Altima (dent in the bumper)', 7500, 'sedan', '#7a0f22'], ['civic', 'Civic coupe', 8500, 'coupe', '#1e4fd8'], ['maxima', 'Maxima', 14000, 'sedan', '#5c6066'], ['gti', 'Hot hatch', 18000, 'hatch', '#c8102e'],
+      ['monte06', 'Monte Carlo (’06)', 11000, 'coupe', '#9c6b30'], ['crownvic', 'Crown Vic', 12500, 'big', '#2b2b2b'], ['grandmarq', 'Grand Marquis', 13500, 'big', '#c8b99a'], ['gwagon', 'Station wagon (sport)', 16000, 'wagon', '#16171a'],
+      ['coupe2', 'Two-door coupe', 15000, 'coupe', '#ff5fa2'], ['taxi2', 'Yellow cab', 12000, 'big', '#f5c518', { taxi: 1 }], ['sedan2', 'Rental sedan (not returning it)', 8000, 'sedan', '#f4f4f2']],
+    lux: [['maybach', 'Maybach (two-tone)', 400000, 'limo', '#101114', { shine: 1, Lx: 0.75 }], ['phantom', 'Phantom (suicide doors)', 450000, 'big', '#14214d', { shine: 1, Lx: 1.1 }], ['bentley', 'Bentley Flying Spur', 260000, 'big', '#f4f1e6', { shine: 1 }], ['sclass', 'S-Class', 120000, 'big', '#2b2b2b', { shine: 1 }],
+      ['7series', '7-Series', 115000, 'big', '#1e3a8a', { shine: 1 }], ['ghost', 'Ghost', 350000, 'big', '#7a0f22', { shine: 1 }], ['ct6', 'CT6', 90000, 'big', '#5c6066'], ['escalade_sed', 'Escalade-badge sedan', 80000, 'big', '#101114'],
+      ['continental', 'Continental (’61, suicide doors)', 150000, 'glass', '#1f2937', { shine: 1 }], ['partylimo', 'Party limo (pole inside)', 300000, 'limo', '#ff5fa2'], ['hummerlimo', 'Hummer limo', 380000, 'limo', '#f4f4f2', { Hx: 1.3 }], ['pope', 'Armored big body', 500000, 'big', '#2b2b2b', { Hx: 1.15 }],
+      ['gold2', 'Rose-gold big body', 900000, 'big', '#e8a88b', { shine: 1 }], ['chrome', 'Chrome-wrapped big body', 700000, 'big', '#e6ecf2', { shine: 1 }], ['stretch2', 'Stretch SUV limo', 420000, 'limo', '#101114', { Hx: 1.35 }], ['mayback2', 'Pullman', 600000, 'limo', '#3a2a10', { shine: 1, Lx: 0.85 }]],
+    low: [['low2', 'Lowrider (’63, candy)', 50000, 'lowrider', '#c8102e'], ['low3', 'Lowrider (’58, bubble top)', 65000, 'lowrider', '#7cc4f2'], ['low4', 'Lowrider wagon', 42000, 'wagon', '#f06a14', { Hx: 0.85 }], ['low5', 'Lowrider truck (bagged)', 48000, 'truck', '#6a1fb0'],
+      ['donk2', 'Donk on 28s', 90000, 'box', '#1e4fd8', { donk: 1 }], ['donk3', 'Bubble donk on 30s', 110000, 'bubble', '#8bd11a', { donk: 1 }], ['donk4', 'Glasshouse donk', 120000, 'glass', '#ff5fa2', { donk: 1 }], ['donk5', 'Monte Carlo donk', 95000, 'coupe', '#f5c518', { donk: 1 }],
+      ['slab2', 'Slab Cadillac (pokin’ trunk)', 70000, 'big', '#0f9b9b', { slab: 1 }], ['slab3', 'Slab Lincoln', 72000, 'big', '#1f7a3a', { slab: 1 }], ['hihop', 'Hopper (3-wheel king)', 85000, 'lowrider', '#e1b33c', { shine: 1 }], ['low6', 'Lowrider coupe', 46000, 'coupe', '#14214d'],
+      ['donk6', 'Caprice donk on 32s', 140000, 'big', '#c8102e', { donk: 1 }], ['low7', 'Lowrider Impala (’61)', 70000, 'lowrider', '#4b1f6e'], ['low8', 'Lowrider Cutlass', 52000, 'coupe', '#9c6b30'], ['slab4', 'Slab Town Car (candy)', 76000, 'big', '#7a0f22', { slab: 1 }], ['donk7', 'Box donk on 30s', 125000, 'box', '#f4f4f2', { donk: 1 }]],
+    truck: [['f150', 'Half-ton pickup', 28000, 'truck', '#1e4fd8'], ['ram', 'Ram (big grille)', 42000, 'truck', '#c8102e'], ['dually', 'Dually (6 wheels)', 65000, 'truck', '#101114', { Wx: 1.15 }], ['raptor', 'Off-road pickup', 75000, 'truck', '#f06a14', { Hx: 1.15 }],
+      ['silverado', 'Lifted Silverado', 55000, 'truck', '#f4f4f2', { Hx: 1.1 }], ['tundra', 'Tundra', 45000, 'truck', '#5c6066'], ['mini', 'Mini truck (bagged)', 15000, 'truck', '#7cc4f2', { Lx: 0.8, Hx: 0.85 }], ['towtruck', 'Tow truck', 60000, 'truck', '#f5c518', { Lx: 1.2 }],
+      ['flatbed', 'Flatbed', 50000, 'truck', '#2b2b2b', { Lx: 1.25 }], ['icetruck', 'Ice-cream truck (real ice cream)', 40000, 'van', '#f4f1e6', { icecream: 1 }], ['cyber', 'Electric pickup (wedge)', 90000, 'truck', '#c9ced6', { wedge: 1 }], ['monster', 'Monster truck', 150000, 'truck', '#8bd11a', { Hx: 1.4 }],
+      ['work2', 'Contractor truck (ladder rack)', 32000, 'truck', '#f4f4f2'], ['f350', 'Super-duty diesel', 70000, 'truck', '#14214d', { Wx: 1.1 }], ['ranchero', 'Ranchero', 26000, 'truck', '#9c6b30', { Hx: 0.85 }], ['hd', 'HD lifted dually', 110000, 'truck', '#e1b33c', { Wx: 1.15, Hx: 1.2, shine: 1 }], ['cop2', 'Ex-cop truck', 30000, 'truck', '#111827', { cop: 1 }], ['avalanche', 'Avalanche', 34000, 'truck', '#7a0f22'], ['denali_t', 'Denali pickup', 60000, 'truck', '#2b2b2b', { shine: 1 }]],
+    suv: [['tahoe', 'Tahoe', 55000, 'suv', '#101114'], ['yukon', 'Yukon Denali', 72000, 'suv', '#f4f4f2', { shine: 1 }], ['escalade', 'Escalade', 95000, 'suv', '#101114', { shine: 1 }], ['navigator', 'Navigator', 90000, 'suv', '#14214d', { shine: 1 }],
+      ['gwag', 'G-Wagon (boxy)', 160000, 'suv', '#2b2b2b', { Lx: 0.92, Hx: 1.12 }], ['rangerover', 'Range Rover', 130000, 'suv', '#5c6066', { shine: 1 }], ['hummer', 'Hummer (wide body)', 85000, 'suv', '#f5c518', { Wx: 1.15 }], ['jeep', 'Jeep (doors off)', 35000, 'suv', '#1f7a3a', { Lx: 0.8 }],
+      ['durango', 'Durango', 40000, 'suv', '#c8102e'], ['explorer', 'Explorer', 30000, 'suv', '#b8bcc2'], ['suburban', 'Suburban (fits the whole crew)', 62000, 'suv', '#2b2b2b', { Lx: 1.12 }], ['urus', 'Super SUV', 260000, 'suv', '#f06a14', { Hx: 0.9, shine: 1 }],
+      ['cullinan', 'Cullinan', 380000, 'suv', '#e8e0d0', { shine: 1 }], ['bronco', 'Bronco', 45000, 'suv', '#0f9b9b', { Lx: 0.85 }], ['trackhawk', 'Trackhawk', 95000, 'suv', '#6a1fb0'], ['expedition', 'Expedition', 58000, 'suv', '#7a0f22'], ['fbi', 'Black SUV (the feds?)', 70000, 'suv', '#0b0b0b', { tintAll: 1 }], ['bmwx', 'X-series SUV', 80000, 'suv', '#1e3a8a'], ['lifted', 'Lifted SUV on mud tires', 68000, 'suv', '#9c6b30', { Hx: 1.15 }]],
+    van: [['sprinter', 'Sprinter van', 50000, 'van', '#f4f4f2', { Lx: 1.15 }], ['party', 'Party van (disco ball)', 40000, 'van', '#6a1fb0'], ['astro', 'Astro van', 15000, 'van', '#5c6066'], ['minivan', 'Soccer-mom minivan', 18000, 'van', '#14214d', { Hx: 0.85 }],
+      ['shag', 'Shaggin’ wagon (’70s)', 22000, 'van', '#9c6b30'], ['plumber', 'Plumber van', 20000, 'van', '#f4f4f2'], ['candyvan', 'Candy van (free candy)', 12000, 'van', '#f4f1e6'], ['mystery', 'Mystery van', 28000, 'van', '#7cc4f2'],
+      ['bread', 'Bread van', 30000, 'van', '#f5c518', { Lx: 1.2, Hx: 1.15 }], ['box2', 'Box truck', 45000, 'van', '#f4f4f2', { Lx: 1.35, Hx: 1.3 }], ['camper', 'Camper van', 55000, 'van', '#f4f1e6', { Hx: 1.15 }], ['limovan', 'Luxury Sprinter (captain chairs)', 150000, 'van', '#101114', { Lx: 1.2, shine: 1 }],
+      ['swat', 'Ex-SWAT van', 60000, 'van', '#111827', { Hx: 1.1 }], ['merch', 'Merch van (bootleg DVDs)', 16000, 'van', '#2b2b2b'], ['food', 'Food truck (wings & fries)', 48000, 'van', '#c8102e', { Lx: 1.25, Hx: 1.25 }], ['newsvan', 'Old news van (dish on top)', 25000, 'van', '#f4f4f2'], ['delivery', 'Delivery van', 22000, 'van', '#6b3e1f'], ['ambulance', 'Old ambulance', 35000, 'van', '#f4f4f2', { Hx: 1.15 }]],
+    bus: [['shortbus', 'Short bus', 20000, 'shortbus', '#f5c518'], ['schoolbus', 'School bus', 45000, 'bus', '#f5c518'], ['churchbus', 'Church bus', 40000, 'bus', '#f4f4f2'], ['partybus', 'Party bus (lights & pole)', 220000, 'bus', '#101114', { shine: 1 }],
+      ['tourbus', 'Tour bus (the rapper’s)', 450000, 'bus', '#2b2b2b', { Lx: 1.15, Hx: 1.15, shine: 1 }], ['citybus', 'City bus', 60000, 'bus', '#f4f4f2', { Lx: 1.05 }], ['prisonbus', 'Prison bus (bars on the windows)', 50000, 'bus', '#f4f4f2', { tintAll: 1 }], ['dbldeck', 'Double-decker', 140000, 'bus', '#c8102e', { Hx: 1.6 }],
+      ['hippie', 'Hippie bus', 35000, 'shortbus', '#f06a14'], ['greyhound', 'Long-distance bus', 120000, 'bus', '#b8bcc2', { Lx: 1.15 }], ['shuttle', 'Airport shuttle', 30000, 'shortbus', '#f4f4f2'], ['trolley', 'Trolley', 70000, 'bus', '#7a0f22', { Lx: 0.85 }],
+      ['skoolie', 'Skoolie (bus house)', 65000, 'bus', '#1f7a3a'], ['candybus', 'Candy-paint party bus', 260000, 'bus', '#6a1fb0', { shine: 1 }], ['goldbus', 'Gold party bus', 600000, 'bus', '#e1b33c', { shine: 1 }], ['blackbus', 'Murdered-out bus', 180000, 'bus', '#0b0b0b', { tintAll: 1 }], ['vanpool', 'Church van-bus', 28000, 'shortbus', '#14214d'], ['jailbus2', 'County bus', 42000, 'bus', '#5c6066'], ['minibus', 'Minibus', 26000, 'shortbus', '#7cc4f2'], ['rockbus', 'Rock-star bus', 380000, 'bus', '#ff5fa2', { shine: 1 }]],
+    sport: [['vette', 'Corvette', 90000, 'sports', '#c8102e'], ['viper', 'Viper', 120000, 'sports', '#1e4fd8'], ['gtr', 'GT-R', 130000, 'sports', '#c9ced6'], ['911', '911 Turbo', 180000, 'sports', '#f4f4f2'],
+      ['lambo', 'Lambo (doors go up)', 420000, 'super', '#8bd11a'], ['ferrari', 'Ferrari', 380000, 'super', '#c8102e'], ['mclaren', 'McLaren', 400000, 'super', '#f06a14'], ['bugatti', 'Bugatti', 1500000, 'super', '#14214d', { shine: 1 }],
+      ['hellcat', 'Hellcat (supercharged)', 85000, 'muscle', '#101114'], ['mustang', 'Mustang GT', 55000, 'muscle', '#f5c518'], ['camaro', 'Camaro SS', 52000, 'muscle', '#f06a14'], ['supra', 'Supra', 70000, 'sports', '#f06a14'],
+      ['rx7', 'RX-7 (drift king)', 45000, 'sports', '#c8102e'], ['vertlambo', 'Lambo roadster', 460000, 'vert', '#f5c518'], ['wraith', 'Wraith coupe', 330000, 'coupe', '#2b2b2b', { shine: 1 }], ['ev', 'Electric super sedan', 110000, 'sports', '#f4f4f2']]
+  };
+  for (const cls in MORE) for (const [id, nm, p, body, paint, ex] of MORE[cls]) CARS_LIST.push([id, nm, p, Object.assign({ body, paint, cls }, ex || {})]);
+  // how much a trunk holds (the stickup kid can't touch it)
+  const TRUNK = { hoop: 5000, old: 40000, sedan: 30000, lux: 120000, low: 25000, truck: 150000, suv: 120000, van: 300000, bus: 750000, sport: 15000, top: 500000 };
+  const trunkOfSpec = s => Math.round((s.trunkCap || (TRUNK[s.cls] || 30000) * (s.Lx || 1) * (s.Hx || 1) * (s.junk ? 1 / s.junk : 1)) / 500) * 500;
   // ---------- 200 of each part ----------
   const PAINT = mix(
     [['flat', 'Flat', 1, null], ['gloss', 'Gloss', 1.5, null], ['metal', 'Metallic', 2.4, null], ['pearl', 'Pearl', 3.2, null], ['candy', 'Candy', 6, null],
@@ -66,13 +117,13 @@
     ['split', 'Split-spoke 18″', 1500, 0.42, 10], ['deep', 'Deep dish 18″', 2200, 0.42, 6], ['wire', 'Wire wheels 14″', 2500, 0.34, 24], ['elbows', 'Elbows / swangas 17″', 6000, 0.4, 8],
     ['spinner', 'Spinners 20″', 4500, 0.46, 5], ['blade', 'Chrome blades 20″', 3800, 0.46, 7], ['forged', 'Forged 20″', 5200, 0.46, 6], ['lip', 'Big-lip 22″', 6500, 0.5, 8],
     ['star', 'Star 22″', 5800, 0.5, 5], ['twist', 'Twist 24″', 8500, 0.54, 9], ['donk', 'Donk 26″', 12000, 0.58, 6], ['donk28', 'Donk 28″', 16000, 0.62, 8],
-    ['donk30', 'Donk 30″', 22000, 0.66, 10], ['rally', 'Rally 16″', 700, 0.38, 6], ['cross', 'Cross-spoke 20″', 4800, 0.46, 4], ['turbine', 'Turbine 19″', 4000, 0.44, 14]];
+    ['donk30', 'Donk 30″', 22000, 0.66, 10], ['donk32', 'Donk 32″', 30000, 0.7, 8], ['donk34', 'Donk 34″', 40000, 0.74, 10], ['donk36', 'Donk 36″ (the biggest)', 55000, 0.78, 12], ['rally', 'Rally 16″', 700, 0.38, 6], ['cross', 'Cross-spoke 20″', 4800, 0.46, 4], ['turbine', 'Turbine 19″', 4000, 0.44, 14]];
   const RIMS = mix(RIM_STYLES.map(s => [s[0], s[1], s[2], s]), FIN10, (s, f) => s[2] * f[3]);
   RIMS[0] = ['steel_steel', 'Stock steel wheels 15″', 0, RIMS[0][3]];
   const TIRE_TYPES = [['bald', 'Bald', 20], ['mixed', 'Mismatched', 30], ['retread', 'Retread', 45], ['stock', 'All-season', 90], ['white', 'Whitewall', 180], ['thinw', 'Thin whitewall', 200],
     ['gold', 'Gold-wall', 320], ['red', 'Red-line', 220], ['letters', 'Raised letters', 210], ['low', 'Low-profile', 300], ['band', 'Rubber-band thin', 380], ['mud', 'Mud terrain', 260],
     ['slick', 'Drag slicks', 450], ['vogue', 'Gold-stripe luxury', 520], ['glow', 'Glow-wall', 600], ['chrome', 'Chrome-wall', 700], ['spare', 'Donut spare (one corner)', 10],
-    ['snow', 'Snow tires', 160], ['street', 'Street performance', 340], ['racing', 'Racing', 480]];
+    ['snow', 'Snow tires', 160], ['street', 'Street performance', 340], ['racing', 'Racing', 480], ['bigmud', 'Big mud tires (lift-ready)', 900], ['monster', 'Monster tires (max lift)', 2500]];
   const TIRE_COLS = [['black', 'black', '#111'], ['white', 'white', '#f2f2f2'], ['gold', 'gold', '#e1b33c'], ['red', 'red', '#c8102e'], ['blue', 'blue', '#1e4fd8'],
     ['green', 'green', '#1f9a4a'], ['purple', 'purple', '#7a2fd0'], ['pink', 'pink', '#ff5fa2'], ['yellow', 'yellow', '#f5c518'], ['silver', 'silver', '#c9ced6']];
   const TIRES = mix(TIRE_TYPES, TIRE_COLS, (s, f) => s[2] * 4 * (f[0] === 'black' ? 1 : 1.3), (s, f) => s[1] + ' tires, ' + f[1] + ' letters');
@@ -145,9 +196,9 @@
     if (!BGx) return;
     const tier = BGx.tier;
     // cars: real metal paint with a diamond pinstripe down both sides
-    for (let i = 0; i < 40; i++) { const L = lxc(i * 3 + 2), B = LUX_CARS[i % 20], id = 'lx' + i; CARS_G.push([id, L[0] + ' ' + B[1], 0, { body: B[0], paint: L[1], shine: 1, lux: L, donk: /Donk/.test(B[1]) ? 1 : 0, slab: B[1] === 'Slab' ? 1 : 0 }]); BGx.add('c_car', id, 2 + tier(i)); }
+    for (let i = 0; i < 40; i++) { const L = lxc(i * 3 + 2), B = LUX_CARS[i % 20], id = 'lx' + i; CARS_G.push([id, L[0] + ' ' + B[1], 0, { cls: 'top', body: B[0], paint: L[1], shine: 1, lux: L, donk: /Donk/.test(B[1]) ? 1 : 0, slab: B[1] === 'Slab' ? 1 : 0 }]); BGx.add('c_car', id, 2 + tier(i)); }
     for (let i = 0; i < 100; i++) { const bag = i >= 50, B = LUX_CARS[(i * 7) % 20], id = 'bl' + i;
-      if (bag) { const L = lxc(i * 7 + 1); CARS_G.push([id, L[0] + ' ' + B[1] + ' (bootleg)', 0, { body: B[0], paint: L[1], shine: 1, lux: L }]); BGx.add('c_car', id, 2 + tier(i - 50)); BLx.add('c_car', id); }
+      if (bag) { const L = lxc(i * 7 + 1); CARS_G.push([id, L[0] + ' ' + B[1] + ' (bootleg)', 0, { cls: 'top', body: B[0], paint: L[1], shine: 1, lux: L }]); BGx.add('c_car', id, 2 + tier(i - 50)); BLx.add('c_car', id); }
       else { const base = CARS_LIST[12 + (i % 24)]; CARS_G.push([id, 'Bootleg ' + base[1].replace(/\s*\(.*\)/, '') + ' #' + (i + 1), 0, Object.assign({}, base[3], { paint: '#' + [i * 37 % 200 + 30, i * 91 % 200 + 30, i * 53 % 200 + 30].map(v => v.toString(16).padStart(2, '0')).join('') })]); BLx.add('c_car', id, Math.round(base[2] * 0.7 / 500) * 500 || 8000); } }
     // every part list: copy the nicest looks and set them in metal and stones
     const parts = { c_paint: PAINT, c_rims: RIMS, c_tires: TIRES, c_mirror: MIRRORS, c_tint: TINT, c_spoiler: SPOILERS, c_grill: GRILLS, c_lights: LIGHTS, c_glow: GLOW, c_exhaust: EXHAUST, c_ride: RIDE, c_decal: DECALS, c_plate: PLATES, c_extra: EXTRAS, c_spk: SPEAKERS, c_amp: AMPLIST };
@@ -168,8 +219,12 @@
     c_car: { name: '🚗 Car', list: CARS_G }, c_paint: { name: '🎨 Paint', list: uniq(PAINT) }, c_rims: { name: '⚙️ Rims', list: uniq(RIMS) }, c_tires: { name: '🛞 Tires', list: uniq(TIRES) },
     c_mirror: { name: '🪞 Mirrors', list: uniq(MIRRORS) }, c_tint: { name: '🕶️ Tint', list: uniq(TINT) }, c_spoiler: { name: '🪽 Spoiler', list: uniq(SPOILERS) }, c_grill: { name: '😬 Grille', list: uniq(GRILLS) },
     c_lights: { name: '💡 Lights', list: uniq(LIGHTS) }, c_glow: { name: '🌈 Underglow', list: uniq(GLOW) }, c_exhaust: { name: '💨 Exhaust', list: uniq(EXHAUST) }, c_ride: { name: '⬆️ Stance', list: uniq(RIDE) },
-    c_decal: { name: '🔥 Decals', list: uniq(DECALS) }, c_plate: { name: '🔖 Plate', list: uniq(PLATES) }, c_extra: { name: '🎲 Extras', list: uniq(EXTRAS) }, c_spk: { name: '🔊 Speakers', list: uniq(SPEAKERS) }, c_amp: { name: '🎛️ Amps', list: uniq(AMPLIST) }
+    c_decal: { name: '🔥 Decals', list: uniq(DECALS) }, c_plate: { name: '🔖 Plate', list: uniq(PLATES) }, c_extra: { name: '🎲 Extras', list: uniq(EXTRAS) }, c_spk: { name: '🔊 Speakers', list: uniq(SPEAKERS) }, c_amp: { name: '🎛️ Amps', list: uniq(AMPLIST) },
+    c_spin: { name: '🌀 Spinner mod', mod: 1, list: [['none', 'No spinner mod', 0, {}], ['spin', 'Spinner mod: any rims you put on spin', 0, { spin: 1 }]] },
+    c_sw: { name: '🕹️ Switches', mod: 1, list: [['none', 'No switches', 0, {}], ['sw', 'Hydraulic switches: a controller pops up at the table and your car moves with your finger', 0, { sw: 1 }], ['sw2', 'Pro switches: faster, higher hops and a 3-wheel button', 0, { sw: 2 }]] },
+    c_glowsw: { name: '🌈 Glow switch', mod: 1, list: [['none', 'No glow switch', 0, {}], ['gsw', 'Underglow switch: change the color under your car while you play', 0, { gsw: 1 }]] }
   };
+  if (BGx) { BGx.add('c_spin', 'spin', 3); BGx.add('c_sw', 'sw', 4); BGx.add('c_sw', 'sw2', 8); BGx.add('c_glowsw', 'gsw', 3); RIMS.forEach(r => { if (/^donk3[46]_/.test(r[0])) BGx.add('c_rims', r[0], /^donk36/.test(r[0]) ? 3 : 2); }); TIRES.forEach(t => { if (/^monster_/.test(t[0])) BGx.add('c_tires', t[0], 2); }); }
   const ORDER = Object.keys(G);
   const byId = (cat, v) => { const g = G[cat]; if (!g) return null; return g.list.find(x => x[0] === v) || null; };
   const price = (cat, v) => { const x = byId(cat, v); return x ? x[2] : 0; };
@@ -181,9 +236,9 @@
   // computer players: mostly hoopties and regular cars, now and then something nice
   function randomCar(seed) {
     let s = (seed || Math.floor(Math.random() * 1e9)) >>> 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, pick = L => L[Math.floor(rnd() * L.length)][0];
-    const tier = rnd(), cars = CARS_LIST.filter(x => tier < 0.45 ? x[2] <= 5000 : tier < 0.85 ? x[2] > 5000 && x[2] <= 60000 : x[2] > 60000 && x[2] < 1000000);
+    const tier = rnd(), cars = CARS_LIST.filter(x => x[3].cls !== 'bus' && x[3].cls !== 'lux' || x[2] < 0).filter(x => tier < 0.45 ? x[2] <= 5000 : tier < 0.85 ? x[2] > 5000 && x[2] <= 60000 : x[2] > 60000 && x[2] < 1000000);
     const c = { c_car: (cars[Math.floor(rnd() * cars.length)] || CARS_LIST[0])[0] }, junk = (byId('c_car', c.c_car)[3].junk || 0) > 0;
-    if (!junk || rnd() < 0.3) for (const k of ORDER.slice(1)) if (rnd() < (junk ? 0.25 : 0.55)) c[k] = pick(G[k].list.filter(x => !/^(lx|bl)\d/.test(x[0]) && (junk ? x[2] < 3000 : true)));
+    if (!junk || rnd() < 0.3) for (const k of ORDER.slice(1)) if (!G[k].mod && rnd() < (junk ? 0.25 : 0.55)) c[k] = pick(G[k].list.filter(x => !/^(lx|bl)\d/.test(x[0]) && (junk ? x[2] < 3000 : true)));
     return cfgOf(c);
   }
 
@@ -198,7 +253,8 @@
     suv: { L: 5.0, W: 2.0, H: 0.8, cab: [-0.35, 3.2, 0.82], nose: 1.0 }, lowrider: { L: 5.2, W: 1.95, H: 0.55, cab: [-0.25, 1.9, 0.52], nose: 1.4 },
     muscle: { L: 4.8, W: 1.9, H: 0.6, cab: [-0.4, 1.7, 0.5], nose: 1.5 }, sports: { L: 4.5, W: 1.95, H: 0.5, cab: [-0.3, 1.8, 0.45], nose: 1.4 },
     vert: { L: 4.8, W: 1.9, H: 0.58, cab: [-0.3, 1.5, 0.0], nose: 1.4, open: 1 }, limo: { L: 7.6, W: 1.95, H: 0.66, cab: [-0.4, 5.2, 0.6], nose: 1.2 },
-    super: { L: 4.6, W: 2.05, H: 0.42, cab: [-0.2, 1.9, 0.42], nose: 1.6, wedge: 1 }
+    super: { L: 4.6, W: 2.05, H: 0.42, cab: [-0.2, 1.9, 0.42], nose: 1.6, wedge: 1 },
+    bus: { L: 10.5, W: 2.5, H: 1.0, cab: [-0.2, 9.6, 1.35], nose: 0.4, bus: 1 }, shortbus: { L: 6.6, W: 2.3, H: 0.95, cab: [-0.5, 5.0, 1.25], nose: 1.1, bus: 1 }
   };
   const texCache = {};
   function plateTex(W3, spec) { const k = 'plate_' + spec.t + spec.bg + spec.fg; if (texCache[k] && texCache[k].w === W3) return texCache[k].t;
@@ -220,7 +276,8 @@
     texCache[k] = { w: W3, t }; return t; }
   // build the car; returns a group with .anim (for spinners, hydraulics and underglow pulsing)
   function build(W3, cfgIn) {
-    const c = cfgOf(cfgIn), car = byId('c_car', c.c_car) || CARS_LIST[0], cs = car[3], B = BODY[cs.body] || BODY.sedan;
+    const c = cfgOf(cfgIn), car = byId('c_car', c.c_car) || CARS_LIST[0], cs = car[3], B0 = BODY[cs.body] || BODY.sedan, lx = cs.Lx || 1, hx = cs.Hx || 1, wx2 = cs.Wx || 1;
+    const B = Object.assign({}, B0, { L: B0.L * lx, W: B0.W * wx2, H: B0.H * hx, cab: [B0.cab[0] * lx, B0.cab[1] * lx, B0.cab[2] * hx], wedge: B0.wedge || cs.wedge });
     const m = W3.m, g = W3.group(), body = W3.group([0, 0, 0]); g.kids.push(body);
     const toon = (col, o) => W3.mat(col, Object.assign({ toon: 2, spec: 1.1, shin: 60, outline: 0.012 }, o || {}));
     const P = byId('c_paint', c.c_paint)[3], junk = cs.junk || 0;
@@ -228,8 +285,9 @@
     const paint = fin === 'lux' || cs.lux && fin === 'stock' ? toon(col, { spec: 3.3, shin: 230 }) : fin === 'stock' ? toon(col, cs.shine ? { spec: 3, shin: 180 } : {}) : fin === 'flat' || fin === 'primer' || fin === 'matte' ? toon(col, { spec: 0.15, shin: 10 }) : fin === 'chrome' ? toon(col, { spec: 3.4, shin: 220 }) : toon(col, { spec: fin === 'candy' || fin === 'flake' ? 3 : fin === 'pearl' ? 2.4 : 1.8, shin: 160 });
     const paint2 = fin === 'two' ? toon('#f4f4f2', { spec: 1.6, shin: 120 }) : paint, dark = toon('#18191c', { spec: 0.4 }), chrome = toon('#e6ecf2', { spec: 3.2, shin: 200 });
     const ICEM = col2 => W3.mat(col2, { toon: 2, spec: 3.9, shin: 320, outline: 0 }), stoneRow = (mat, x0, x1, y, z, step, r) => { for (let x = x0; x <= x1 + 1e-6; x += step) body.kids.push(W3.node(m('sph6', sphere(6)), mat, [x, y, z], [0, 0, 0.78], [r, r, r * 0.7])); };
-    const R = byId('c_ride', c.c_ride)[3], RIM = byId('c_rims', c.c_rims)[3], rimSpec = (RIM.x && RIM.x[3]) || RIM_STYLES[0], wr = cs.donk ? Math.max(0.58, rimSpec[3]) : rimSpec[3];
-    const lift = 0.05 + Math.max(0, wr - 0.4) * 1.1 + (R.dy || 0) + (cs.donk ? 0.3 : 0), y0 = wr + lift, L = B.L, Wd = B.W, Hh = B.H;
+    const R = byId('c_ride', c.c_ride)[3], RIM = byId('c_rims', c.c_rims)[3], rimSpec = (RIM.x && RIM.x[3]) || RIM_STYLES[0], TI0 = byId('c_tires', c.c_tires)[3], tSz = TI0.s === 'monster' ? 0.32 : TI0.s === 'bigmud' ? 0.14 : 0;
+    const rimOnly = cs.donk ? Math.max(0.58, rimSpec[3]) : B.bus ? Math.max(0.5, rimSpec[3]) : rimSpec[3], wr = rimOnly + tSz, liftOK = tSz > 0 || cs.donk, rideDy = (R.s === 'lift' || R.s === 'donk') ? (liftOK ? (R.dy || 0) * (tSz > 0.2 ? 1.6 : 1.25) : Math.min(R.dy || 0, 0.08)) : (R.dy || 0);
+    const lift = 0.05 + Math.max(0, rimOnly - 0.4) * 1.1 + rideDy + (cs.donk ? 0.3 : 0) + tSz * 0.6, y0 = wr + lift, L = B.L, Wd = B.W, Hh = B.H;
     const bx = (mat, p, s, r) => { const n = W3.node(m('box', box(1, 1, 1)), mat, p, r || [0, 0, 0], s); body.kids.push(n); return n; };
     // lower body, hood and trunk, the cabin and its glass
     bx(paint, [0, y0 + Hh / 2, 0], [L, Hh, Wd]);
@@ -239,6 +297,7 @@
     const glassM = T.s === 'bag' ? toon('#0b0b0b', { spec: 0.6 }) : W3.mat(T.s === 'mirror' ? '#cfd8e3' : T.s === 'none' ? '#9fc4e8' : T.c || '#222', { spec: 2.6, shin: 160, alpha: 0.35 + tintA * 0.6, blend: true });
     if (!B.open) { bx(paint2, [cx, y0 + Hh + ch / 2, 0], [cl, ch, Wd * 0.9]); bx(glassM, [cx, y0 + Hh + ch * 0.48, 0], [cl * 1.01, ch * 0.72, Wd * 0.92]); }
     else { bx(glassM, [cx + cl * 0.5, y0 + Hh + 0.22, 0], [0.06, 0.4, Wd * 0.88], [0, 0, 0.35]); bx(dark, [cx - 0.1, y0 + Hh + 0.12, Wd * 0.22], [0.6, 0.35, 0.7]); bx(dark, [cx - 0.1, y0 + Hh + 0.12, -Wd * 0.22], [0.6, 0.35, 0.7]); }
+    if (B.bus) { for (let i = 0; i < Math.round(cl / 0.9); i++) for (const z of [-1, 1]) bx(glassM, [cx - cl / 2 + 0.45 + i * 0.9, y0 + Hh + ch * 0.55, z * Wd * 0.455], [0.7, ch * 0.45, 0.03]); bx(toon('#16171a'), [L / 2 - 0.6, y0 + Hh * 0.9, Wd * 0.46], [0.6, Hh * 1.4, 0.03]); if (/party|tour|candy|gold|rock/.test(car[0])) for (let i = 0; i < 10; i++) bx(W3.mat(['#ff2bd6', '#2bd6ff', '#ffe066'][i % 3], { unlit: true }), [-L / 2 + 0.5 + i * L / 10, y0 + Hh + ch + 0.02, 0], [0.25, 0.04, Wd * 0.6]); }
     if (B.bed) { bx(dark, [-L * 0.28, y0 + Hh + 0.02, 0], [L * 0.38, 0.06, Wd * 0.86]); bx(paint, [-L * 0.28, y0 + Hh + 0.18, Wd * 0.45], [L * 0.4, 0.34, 0.06]); bx(paint, [-L * 0.28, y0 + Hh + 0.18, -Wd * 0.45], [L * 0.4, 0.34, 0.06]);
       if (cs.bedJunk) for (let i = 0; i < 6; i++) bx(toon(['#5a4a32', '#2b2b2b', '#8a8f98', '#7c2d12'][i % 4]), [-L * 0.28 + (i % 3 - 1) * 0.5, y0 + Hh + 0.25 + (i > 2 ? 0.25 : 0), (i % 2 - 0.5) * 0.6], [0.45, 0.4, 0.45], [0, i, 0]); }
     if (cs.wood) { bx(toon('#8b5a2b', { spec: 0.6 }), [0, y0 + Hh * 0.55, Wd / 2 + 0.01], [L * 0.8, Hh * 0.4, 0.02]); bx(toon('#8b5a2b', { spec: 0.6 }), [0, y0 + Hh * 0.55, -Wd / 2 - 0.01], [L * 0.8, Hh * 0.4, 0.02]); }
@@ -278,10 +337,10 @@
     const TI = byId('c_tires', c.c_tires)[3], tireM = toon('#121212', { spec: 0.3 }), wallM = TI.s === 'stock' || TI.s === 'bald' || TI.s === 'mud' || TI.s === 'slick' ? null : toon(TI.c || '#f2f2f2', { spec: 0.6 });
     const rimM = RIM.f === 'lux' ? toon(RIM.c, { spec: 3.4, shin: 240 }) : RIM.f === 'chrome' ? chrome : RIM.f === 'iced' ? toon('#dff6ff', { spec: 3.4, shin: 240 }) : toon(RIM.c || '#8d939b', { spec: RIM.f === 'gold' ? 3 : 1.8, shin: 150 });
     const spokes = rimSpec[4] || 0, spin = rimSpec[0] === 'spinner', anim = { spin: [], bounce: 0, glow: null, hyd: R.s || 'stock', smoke: null };
-    const wx = L * 0.33 * (B.L > 6 ? 1.3 : 1), wheels = [];
+    const wx = L * (B.bus ? 0.36 : 0.33) * (B.L > 6 && !B.bus ? 1.3 : 1), wheels = [];
     for (const x of [wx, -wx]) for (const z of [-1, 1]) {
       const wg = W3.group([x, wr, z * (Wd / 2 - 0.05)]); body.kids.push(wg); wheels.push(wg);
-      const tw = cs.donk || wr > 0.5 ? 0.24 : 0.28, rimR = Math.max(0.2, wr - (TI.s === 'band' || TI.s === 'low' || wr > 0.5 ? 0.07 : 0.13));
+      const tw = tSz > 0.2 ? 0.42 : tSz > 0 ? 0.34 : cs.donk || wr > 0.5 ? 0.24 : 0.28, rimR = Math.max(0.2, rimOnly - (TI.s === 'band' || TI.s === 'low' || rimOnly > 0.5 ? 0.07 : 0.13));
       const spare = TI.s === 'spare' && x < 0 && z > 0;
       wg.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 20)), tireM, [0, 0, -tw / 2], [Math.PI / 2, 0, 0], [spare ? wr * 0.85 : wr, tw, spare ? wr * 0.85 : wr]));
       if (wallM) wg.kids.push(W3.node(m('carWall', torus(1, 0.1, 22, 6)), wallM, [0, 0, z * tw / 2], [Math.PI / 2, 0, 0], [rimR + 0.05, 0.6, rimR + 0.05]));
@@ -291,7 +350,7 @@
       for (let k = 0; k < Math.min(spokes, 12); k++) { const a = k / Math.min(spokes, 12) * Math.PI * 2; hub.kids.push(W3.node(m('box', box(1, 1, 1)), rimSpec[0] === 'elbows' ? chrome : dark, [Math.cos(a) * rimR * 0.5, Math.sin(a) * rimR * 0.5, z * (rimSpec[0] === 'elbows' ? 0.12 : 0.025)], [0, 0, a], [rimR * 0.9, 0.04, rimSpec[0] === 'elbows' ? 0.2 : 0.02])); }
       hub.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 12)), chrome, [0, 0, z * 0.03 + o(0.04)], [Math.PI / 2, 0, 0], [rimR * 0.22, 0.04, rimR * 0.22]));
       if (RIM.lux) for (let k2 = 0; k2 < 14; k2++) { const a = k2 / 14 * 6.283; hub.kids.push(W3.node(m('sph6', sphere(6)), ICEM(RIM.lux[2]), [Math.cos(a) * rimR * 0.82, Math.sin(a) * rimR * 0.82, z * 0.035 + (z > 0 ? 0 : -0.01)], [0, 0, 0], [0.024, 0.024, 0.018])); }
-      if (spin) anim.spin.push(hub);
+      if (spin || byId('c_spin', c.c_spin)[3].spin) anim.spin.push(hub);
     }
     // exhaust (smoke for the busted ones)
     const EX = byId('c_exhaust', c.c_exhaust)[3], exM = EX.f === 'lux' ? toon(EX.c, { spec: 3.3, shin: 230 }) : EX.s === 'rusty' ? toon('#7c3f1d') : toon(EX.c || '#8d939b', { spec: 2.2 }), tips = { dual: 2, quad: 4, shotgun: 2, stack: 2 }[EX.s] || 1;
@@ -299,7 +358,8 @@
     if (EX.s === 'smoke' || junk === 3) { anim.smoke = []; for (let i = 0; i < 4; i++) { const n = W3.node(m('sph', sphere(10)), W3.mat('#9aa3b0', { alpha: 0.35, blend: true }), [-L / 2 - 0.4 - i * 0.35, y0 + 0.15 + i * 0.12, Wd * 0.3], [0, 0, 0], [0.18 + i * 0.08, 0.18 + i * 0.08, 0.18 + i * 0.08]); body.kids.push(n); anim.smoke.push(n); } }
     // underglow
     const GL = byId('c_glow', c.c_glow)[3];
-    if (GL.s && GL.s !== 'none') { const gm = W3.mat(GL.c || '#7cc4ff', { unlit: true, alpha: 0.55, blend: true }); const n = W3.node(m('box', box(1, 1, 1)), gm, [0, 0.03, 0], [0, 0, 0], [L * 1.05, 0.01, Wd * 1.3]); g.kids.push(n); anim.glow = { n, s: GL.s, mat: gm }; }
+    const GSW = byId('c_glowsw', c.c_glowsw)[3].gsw; anim.sw = byId('c_sw', c.c_sw)[3].sw || 0; anim.gsw = !!GSW;
+    if ((GL.s && GL.s !== 'none') || GSW) { const gm = W3.mat(GL.s && GL.s !== 'none' ? GL.c || '#7cc4ff' : '#2bd6ff', { unlit: true, alpha: 0.55, blend: true }); const n = W3.node(m('box', box(1, 1, 1)), gm, [0, 0.03, 0], [0, 0, 0], [L * 1.05, 0.01, Wd * 1.3]); g.kids.push(n); anim.glow = { n, s: GL.s && GL.s !== 'none' ? GL.s : 'solid', mat: gm }; }
     // extras
     const XT = byId('c_extra', c.c_extra)[3], xc = XT.c || '#c8102e';
     if (XT.s === 'dice') for (const d of [-0.12, 0.12]) bx(toon(xc), [cx + cl / 2 - 0.25, y0 + Hh + ch * 0.6 + d * 0.3, d], [0.12, 0.12, 0.12]);
@@ -323,8 +383,10 @@
   function tick(g, t, dt) {
     const a = g && g.anim; if (!a) return;
     for (const h of a.spin) h.rot = [0, 0, (h.rot ? h.rot[2] : 0) - dt * 4];
-    if (a.hyd === 'hydro' || a.hyd === 'dance') g.body.pos = [0, Math.abs(Math.sin(t * (a.hyd === 'dance' ? 5 : 3))) * 0.35, 0];
-    if (a.hyd === 'dance') g.body.rot = [Math.sin(t * 2.5) * 0.12, 0, Math.cos(t * 3) * 0.1];
+    if (g.ctl) { const c = g.ctl, k = Math.min(1, dt * (a.sw === 2 ? 14 : 9)); g.cur = g.cur || { p: 0, r: 0, h: 0 }; const u = g.cur; u.p += ((c.pitch || 0) - u.p) * k; u.r += ((c.roll || 0) - u.r) * k; u.h += ((c.hop || 0) - u.h) * k * 1.6; if (c.hop) c.hop = Math.max(0, c.hop - dt * 2.2);
+      const max = a.sw === 2 ? 0.3 : 0.2; g.body.rot = [u.r * max, 0, u.p * max]; g.body.pos = [0, Math.max(0, u.h) * (a.sw === 2 ? 0.9 : 0.55) + (Math.abs(u.p) + Math.abs(u.r)) * 0.18, 0]; }
+    else if (a.hyd === 'hydro' || a.hyd === 'dance') g.body.pos = [0, Math.abs(Math.sin(t * (a.hyd === 'dance' ? 5 : 3))) * 0.35, 0];
+    if (!g.ctl && a.hyd === 'dance') g.body.rot = [Math.sin(t * 2.5) * 0.12, 0, Math.cos(t * 3) * 0.1];
     if (a.glow) { const s = a.glow.s, k = s === 'pulse' ? 0.35 + Math.abs(Math.sin(t * 2.5)) * 0.5 : s === 'strobe' ? (Math.floor(t * 8) % 2 ? 0.8 : 0.1) : 0.55; a.glow.n.scl[1] = 0.01; a.glow.mat.alpha = k; }
     if (a.smoke) a.smoke.forEach((n, i) => { const k = ((t * 0.6 + i / 4) % 1); n.pos = [n.pos[0], 0.4 + k * 1.2, n.pos[2]]; const s = 0.15 + k * 0.5; n.scl = [s, s, s]; });
   }
@@ -348,5 +410,7 @@
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
   }
-  root.CARS = { G, ORDER, price, byId, DEFAULT, cfgOf, pack, unpack, randomCar, build, tick, garageScene, LIST: CARS_LIST };
+  const classOf = id => { const x = byId('c_car', id); return x ? x[3].cls || 'sedan' : 'hoop'; }, trunkOf = cfg => { const x = byId('c_car', cfgOf(cfg).c_car); return x ? trunkOfSpec(x[3]) : 0; };
+  const GLOW_COLS = ['#2bd6ff', '#ff2bd6', '#7cff4a', '#ffe066', '#ff3b3b', '#9b5cff', '#ffffff', '#ff8a1f'];
+  root.CARS = { G, ORDER, price, byId, DEFAULT, cfgOf, pack, unpack, randomCar, build, tick, garageScene, LIST: CARS_LIST, CLASSES: CLASSES.concat([['top', '💎 Top tier']]), classOf, trunkOf, GLOW_COLS, MODS: ['c_spin', 'c_sw', 'c_glowsw'] };
 })(window);

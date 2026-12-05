@@ -350,9 +350,10 @@
   const hasCar = () => { const c = A && A.state().car; return !!(c && c.c_car); };
   function trunk() {
     const S = A.state(); S.trunk = S.trunk || 0; const T = root.TG_CUR && root.TG_CUR(), atTable = !!(T && A.inGame()), have = atTable ? T.get() : S.coins;
-    const put = n => { n = Math.floor(Math.min(n, atTable ? T.get() : S.coins)); if (n <= 0) { A.toast('Nothing to put in.'); return; } if (atTable) T.take(n); else A.addCoins(-n); S.trunk += n; A.save(); A.sfx('chip'); A.toast('🚗 Put ' + money(n) + ' in the trunk. ' + money(S.trunk) + ' in there now.', 3000); };
+    const cap = root.CARS && CARS.trunkOf ? CARS.trunkOf(S.car) : 100000, room = Math.max(0, cap - S.trunk);
+    const put = n => { n = Math.floor(Math.min(n, room, atTable ? T.get() : S.coins)); if (room <= 0) { A.toast('Your trunk is full (' + money(cap) + '). A bigger ride holds more.'); return; } if (n <= 0) { A.toast('Nothing to put in.'); return; } if (atTable) T.take(n); else A.addCoins(-n); S.trunk += n; A.save(); A.sfx('chip'); A.toast('🚗 Put ' + money(n) + ' in the trunk. ' + money(S.trunk) + ' in there now.', 3000); };
     const opts = [['25%', 0.25], ['Half', 0.5], ['All of it', 1]].map(([l, f]) => [l + ' (' + money(have * f) + ')', 'btn green', () => put(have * f)]);
-    A.dialog('<h3>🚗 Your trunk</h3><p class="sub">Money in the trunk can’t be taken when a stickup kid runs up on you. It has to be in there <b>before</b> he comes. ' + (atTable ? 'This comes off your money on the table.' : 'This comes out of your pocket.') + '</p><p style="font-size:20px;font-weight:900">In the trunk: ' + money(S.trunk) + '</p>',
+    A.dialog('<h3>🚗 Your trunk</h3><p class="sub">Money in the trunk can’t be taken when a stickup kid runs up on you. It has to be in there <b>before</b> he comes. ' + (atTable ? 'This comes off your money on the table.' : 'This comes out of your pocket.') + '</p><p style="font-size:20px;font-weight:900">In the trunk: ' + money(S.trunk) + ' <small style="opacity:.7">of ' + money(cap) + '</small></p>',
       opts.concat(S.trunk > 0 && !atTable ? [['Take it all out', 'btn', () => { A.addCoins(S.trunk); A.toast('🚗 Took ' + money(S.trunk) + ' out of the trunk.'); S.trunk = 0; A.save(); }]] : []).concat([['Close', 'btn ghost']]));
   }
   // ---------- the in-game quick menu: a 💼 button at the table that drops down what you can do right here ----------

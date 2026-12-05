@@ -444,7 +444,7 @@
   // ---------- cars: parked around the table outside, and yours pulls up first ----------
   // On a parking lot everybody's car is out there (plus a couple of strangers'); on the other outside spots only a few.
   const CARP = { scene: null, list: [], mine: null, t: 0 };
-  const CAR_SPOTS = [[0.28, 10.7], [-0.28, 10.7], [0.85, 10.7], [-0.85, 10.7], [1.45, 10.9], [-1.45, 10.9]]; // far enough apart that no two cars touch
+  const CAR_SPOTS = [[0.28, 10.7], [-0.28, 10.7], [0.85, 10.7], [-0.85, 10.7], [1.45, 10.9], [-1.45, 10.9], [0.56, 10.7], [-0.56, 10.7], [1.15, 10.8], [-1.15, 10.8]]; // far enough apart that no two cars touch
   function parkCar(g, th, r, dir) { arcPlace(g, r, th, dir, true); const z = g.pos[2]; if (hoodOf(cur) === 'curb' && z < -2.5 && z > -9.9) g.pos[1] = 0.42; } // on the curb maps, it's parked up on the sidewalk
   function carsFrame(dt, ctx) {
     const C = root.CARS; if (!C) return;
@@ -455,13 +455,19 @@
       if (!lot && Math.random() < 0.35) { const x = 1 + Math.floor(Math.random() * 3); if (!show.includes(x)) show.push(x); }
       const ok = CAR_SPOTS.filter(sp => !(actOf(cur) === 'bum' && Math.abs(sp[0]) > 0.6 && Math.abs(sp[0]) < 1.2)), spots = ok.slice(0, 4).sort(() => Math.random() - 0.5).concat(ok.slice(4)); // keep clear of the bum's box
       const cfgs = show.map(i => ctx.cars.seats[i]); if (lot) cfgs.push(C.randomCar(), C.randomCar()); cfgs.length = Math.min(cfgs.length, spots.length);
-      cfgs.forEach((cfg, k) => { const g = C.build(ctx.W3, cfg), [th, r] = spots[k], dir = Math.random() < 0.5 ? 1 : -1; ctx.scene.kids.push(g); CARP.list.push(g);
-        if (k === 0) { const d = th >= 0 ? 1 : -1; CARP.mine = { g, th, r, dir: d, t: 0, th0: -ARC_MAX * d, honked: false }; parkCar(g, CARP.mine.th0, 12.4, d); } else parkCar(g, th, r, dir); });
+      // long rides (limos, buses) need more room: each car takes the first spot that keeps it clear of the others
+      const placed = [];
+      cfgs.forEach((cfg, k) => { const g = C.build(ctx.W3, cfg), half = (g.L || 4.6) / 2;
+        const sp = spots.find(([th, r]) => !placed.some(o => Math.abs(th - o.th) * Math.min(r, o.r) < half + o.half + 0.9)); if (!sp) return; // no room left: that one doesn't park
+        const [th, r] = sp, dir = Math.random() < 0.5 ? 1 : -1; placed.push({ th, r, half }); g.seat = show[k]; ctx.scene.kids.push(g); CARP.list.push(g);
+        g.half = half; g.spotR = r;
+        if (k === 0) { const d = th >= 0 ? 1 : -1; CARP.mine = { g, th, r, dir: d, t: 0, th0: -ARC_MAX * d, honked: false, rIn: 12.4 }; parkCar(g, CARP.mine.th0, CARP.mine.rIn, d); } else parkCar(g, th, r, dir); });
     }
     CARP.t += dt;
     const M = CARP.mine;
+    if (M && !M.rFix) { M.rFix = true; let out = 11.6; for (const o of CARP.list) if (o !== M.g) out = Math.max(out, Math.hypot((o.spotR || 10.7) + (o.W || 1.9) / 2, o.half || 2.3)); M.rIn = Math.min(14.6 - (M.g.W || 1.9) / 2, out + (M.g.W || 1.9) / 2 + 0.25); }
     if (M && M.t < 1) { // you roll up on the street, slow down and pull in
-      M.t = Math.min(1, M.t + dt / 4.6); const k = M.t, e = 1 - Math.pow(1 - Math.min(1, k / 0.8), 2.2), th = M.th0 + (M.th - M.th0) * e, pin = Math.max(0, (k - 0.72) / 0.28), r = 12.4 + (M.r - 12.4) * (pin * pin * (3 - 2 * pin));
+      M.t = Math.min(1, M.t + dt / 4.6); const k = M.t, e = 1 - Math.pow(1 - Math.min(1, k / 0.8), 2.2), th = M.th0 + (M.th - M.th0) * e, pin = Math.max(0, (k - 0.72) / 0.28), rIn = M.rIn || 12.4, r = rIn + (M.r - rIn) * (pin * pin * (3 - 2 * pin));
       parkCar(M.g, th, r, M.dir); M.g.rot = [0, M.g.rot[1] + M.dir * Math.sin(pin * Math.PI) * 0.35, 0];
       if (k >= 0.97 && !M.honked) { M.honked = true; try { honk(); } catch (e) {} }
     }
@@ -498,5 +504,5 @@
     for (let i = 0; i < 9; i++) L.pole.kids.push(LW.node(LW.cone(), glass, [(L.bulb.pos[0]) + (Math.random() - 0.5) * 1.6, 0.04, (Math.random() - 0.5) * 1.4], [1.5, Math.random() * 6, 0.4], [0.06, 0.12, 0.04]));
     return true;
   }
-root.HOOD = { _act: ACT, _actForce: k => { ACT.force = k; ACT.scene = null; ACT.next = 0.5; }, roomFor, fixItems, frame, throwDice, bustLight, lightsLeft: () => LIGHTS.filter(l => !l.broke).length, isCurb: () => curb, DICE, _w: W2, _cops: COPS, _force: (k, cart) => { forceKind = k; forceCart = cart === undefined ? null : cart; W2.next = 0; } };
+root.HOOD = { carOf: localSeat => CARP.list.find(g => g.seat === localSeat) || null, _act: ACT, _actForce: k => { ACT.force = k; ACT.scene = null; ACT.next = 0.5; }, roomFor, fixItems, frame, throwDice, bustLight, lightsLeft: () => LIGHTS.filter(l => !l.broke).length, isCurb: () => curb, DICE, _w: W2, _cops: COPS, _force: (k, cart) => { forceKind = k; forceCart = cart === undefined ? null : cart; W2.next = 0; } };
 })(window);
