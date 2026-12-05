@@ -5,7 +5,7 @@
 (function (root) {
   let A = null; const C = { crew: null, tab: 'members', list: [], q: '', at: 0 }, CH = { on: false, tab: 'world', world: [], since: 0, timer: 0 };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MAKE_COST = 10000;
+  let MAKE_COST = 10000; const mc = () => (MAKE_COST = root.GC ? root.GC('crewCost') : 10000);
   const EMS = ['👑', '💰', '💎', '🔥', '🐍', '🦁', '🐺', '🦅', '💀', '⚡', '🌹', '🎲', '🃏', '🔫', '🗝️', '🏴', '⭐', '🌙', '🐉', '🦂', '🍀', '🚀', '🥷', '🧿'];
   const COLS = ['#ffcc33', '#ef4444', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#f97316', '#14b8a6', '#e5e7eb', '#111111'];
   const BANS = [['flames', '🔥 Flames'], ['stripes', '🏁 Stripes'], ['money', '💵 Money'], ['chains', '⛓️ Chains'], ['smoke', '💨 Smoke'], ['neon', '🌈 Neon'], ['brick', '🧱 Brick'], ['camo', '🪖 Camo']];
@@ -29,7 +29,7 @@
   function head(t) { return '<div style="display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto 10px"><button class="btn ghost" id="crBack" style="padding:6px 12px;width:auto">‹ Back</button><div style="font:900 22px system-ui;color:#ffcc33">' + t + '</div></div>'; }
   function tabs(L) { return '<div style="display:flex;flex-wrap:wrap;gap:6px;max-width:640px;margin:0 auto 10px">' + L.map(([k, n]) => '<button class="btn ' + (C.tab === k ? 'purple' : 'ghost') + '" data-tab="' + k + '" style="padding:7px 12px;font-size:14px;width:auto">' + n + '</button>').join('') + '</div>'; }
   function bannerHtml(c, big) { return '<div style="border-radius:16px;padding:' + (big ? '16px' : '10px') + ';background:' + banCss(c.ban, c.col) + ';box-shadow:inset 0 0 0 2px rgba(255,255,255,.15),0 4px 14px #000;display:flex;align-items:center;gap:12px"><div style="font-size:' + (big ? 46 : 30) + 'px;filter:drop-shadow(0 3px 2px #000)">' + esc(c.em) + '</div><div style="text-shadow:0 2px 3px #000"><div style="font:900 ' + (big ? 24 : 17) + 'px Impact,system-ui;letter-spacing:1px">[' + esc(c.tag) + '] ' + esc(c.name) + '</div><div style="font:700 13px system-ui">Level ' + c.lvl + ' · ' + c.n + '/100 members' + (c.lead ? ' · 👑 ' + esc(c.lead) : '') + '</div></div></div>'; }
-  function paint(soft) {
+  function paint(soft) { mc();
     const el = document.getElementById('crewUI'); if (!el) return; const c = C.crew; let h = '';
     if (soft && (C.tab === 'chat') && document.activeElement && document.activeElement.id === 'crSay') { paintChatList(); return; }
     if (!c) {

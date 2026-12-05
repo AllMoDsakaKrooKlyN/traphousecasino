@@ -57,11 +57,11 @@
 
   // ---------- joining a room ----------
   // the door: the big club takes a forever pass; the VIP takes a forever pass or one bag for the night
-  async function gate(id) { const S = A.state(), own = A.isOwner(), now = Date.now(); if (own) return true;
+  async function gate(id) { const S = A.state(), own = A.isOwner(), now = Date.now(); if (own) return true; const PASS_BAGS = root.GC ? root.GC('clubPass') : 20, VIP_BAGS = root.GC ? root.GC('vipForever') : 20, NIGHT = root.GC ? root.GC('vipNight') : 1;
     if (id === 'cb1' || id === 'cv1') { if (!S.clubPass) { const i = await A.dialog('<h3>🍾 Velvet Rope · Club pass</h3><p>Members only. One pass gets you in <b>forever</b>.</p><p>' + A.bagHtml(PASS_BAGS, 1) + ' · You have ' + A.bagHtml(S.bags || 0, 1) + '</p><p class="sub">18+ only. Drinks are play money. Dancers are part of the game.</p>', [['Get the pass', 'btn green'], ['Get bags', 'btn'], ['‹ Back', 'btn ghost']]);
         if (i === 1) { A.buyBags(); return false; } if (i !== 0) return false; if ((S.bags || 0) < PASS_BAGS) { A.toast('You need ' + PASS_BAGS + ' Suspicious Bags for the club pass.', 3000); return false; } S.bags -= PASS_BAGS; S.clubPass = now; A.save(); A.paintCoins(); A.toast('🍾 You’re a member. Forever.', 3000); } }
-    if (id === 'cv1') { if (S.vipPass || (S.vipUntil || 0) > now) return true; const i = await A.dialog('<h3>💎 VIP upstairs</h3><p>The rope only drops for VIPs.</p><p>• <b>Tonight</b> (12 hours): ' + A.bagHtml(1, 1) + '<br>• <b>Forever</b>: ' + A.bagHtml(VIP_BAGS, 1) + '</p><p class="sub">You have ' + A.bagHtml(S.bags || 0, 1) + '</p>', [['Tonight · 1 bag', 'btn green'], ['Forever · ' + VIP_BAGS + ' bags', 'btn purple'], ['‹ Back', 'btn ghost']]);
-      if (i === 0) { if ((S.bags || 0) < 1) { A.toast('You need a Suspicious Bag.', 2500); return false; } S.bags -= 1; S.vipUntil = now + 12 * 3600e3; }
+    if (id === 'cv1') { if (S.vipPass || (S.vipUntil || 0) > now) return true; const i = await A.dialog('<h3>💎 VIP upstairs</h3><p>The rope only drops for VIPs.</p><p>• <b>Tonight</b> (12 hours): ' + A.bagHtml(1, 1) + '<br>• <b>Forever</b>: ' + A.bagHtml(VIP_BAGS, 1) + '</p><p class="sub">You have ' + A.bagHtml(S.bags || 0, 1) + '</p>', [['Tonight · ' + NIGHT + ' bag' + (NIGHT === 1 ? '' : 's'), 'btn green'], ['Forever · ' + VIP_BAGS + ' bags', 'btn purple'], ['‹ Back', 'btn ghost']]);
+      if (i === 0) { if ((S.bags || 0) < NIGHT) { A.toast('You need ' + NIGHT + ' Suspicious Bag' + (NIGHT === 1 ? '' : 's') + '.', 2500); return false; } S.bags -= NIGHT; S.vipUntil = now + 12 * 3600e3; }
       else if (i === 1) { if ((S.bags || 0) < VIP_BAGS) { A.toast('You need ' + VIP_BAGS + ' Suspicious Bags for the forever VIP pass.', 3000); return false; } S.bags -= VIP_BAGS; S.vipPass = now; }
       else return false; A.save(); A.paintCoins(); A.toast('💎 The rope drops. Welcome upstairs.', 2500); }
     return true; }
@@ -88,8 +88,8 @@
     if (m.t === 'lob') lob(m.lob);
   }
   // the bar: order a drink with coins; everybody in the room sees you got it
-  async function drinks() { const S = A.state(), i = await A.dialog('<h3>🍹 The bar</h3><p class="sub">The bartender nods at you. What you drinking?</p>', DRINKS.map(d => [d[0] + ' ' + d[1] + ' · 🪙' + d[2].toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']]));
-    const d = DRINKS[i]; if (!d) return; if (!A.isOwner()) { if ((S.coins || 0) < d[2]) { A.toast('You need 🪙' + d[2].toLocaleString() + '.'); return; } S.coins -= d[2]; A.save(); A.paintCoins(); }
+  async function drinks() { const pct = (root.GC ? root.GC('drinkPct') : 100) / 100, DRINKS2 = DRINKS.map(d => [d[0], d[1], Math.round(d[2] * pct)]); const S = A.state(), i = await A.dialog('<h3>🍹 The bar</h3><p class="sub">The bartender nods at you. What you drinking?</p>', DRINKS2.map(d => [d[0] + ' ' + d[1] + ' · 🪙' + d[2].toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']]));
+    const d = DRINKS2[i]; if (!d) return; if (!A.isOwner()) { if ((S.coins || 0) < d[2]) { A.toast('You need 🪙' + d[2].toLocaleString() + '.'); return; } S.coins -= d[2]; A.save(); A.paintCoins(); }
     A.toast(d[0] + ' ' + d[1] + '. Cheers.', 2500); try { if (T.ws && T.ws.readyState === 1) T.ws.send(JSON.stringify({ t: 'say', text: d[0] + ' got a ' + d[1] })); } catch (e) {} }
   function homeFocus() { return isDrive() ? [0, 2, 10] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
   function leave(quiet) {

@@ -55,16 +55,25 @@
     const P = people();
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
-      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
+      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-gs="1"', '⚙️ Game settings (jail, raids, arcade, pool, clubs, crews…)') + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
       '<div class="sub" style="margin:8px 0 6px">Tap somebody at the table.</div>' +
       (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
     p.querySelector('[data-x]').onclick = () => p.remove();
     p.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { A.sfx('click'); actions(P.find(x => x.seat === +b.dataset.p)); });
     p.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { A.sfx('click'); announce(b.dataset.bc); });
     p.querySelectorAll('[data-lob]').forEach(b => b.onclick = () => { A.sfx('click'); lobMenu(b.dataset.lob); });
+    p.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { A.sfx('click'); gameSettings(); });
   }
   // ---------- the whole lobby: sit-and-earn, random drops ----------
   let LOB = {};
+  // the owner's game settings: one place to tune the hood stuff for the whole server (everybody picks them up)
+  const GDEF = { jailMax: 5, autoBond: 5, raidRisk: 100, knockSec: 75, bondEvery: 120, bondPct: 25, arcadeCost: 100, arcadePrize: 300, poolMaxBet: 25000, crewCost: 10000, clubPass: 20, vipForever: 20, vipNight: 1, drinkPct: 100 };
+  const GLAB = { jailMax: ['⛓️ Longest jail time (minutes)', 1, 60], autoBond: ['🙏 A stranger bonds you out after (minutes, 0 = never)', 0, 60], raidRisk: ['🚨 Raid chance (% of normal)', 0, 300], knockSec: ['🚪 Door knocks every (seconds)', 20, 900], bondEvery: ['🤝 Bondsman collects every (minutes)', 10, 1440], bondPct: ['🤝 Bondsman’s cut (%)', 0, 200],
+    arcadeCost: ['🕹️ Arcade: coins a play', 0, 100000], arcadePrize: ['🕹️ Arcade: coins for beating the computer', 0, 1000000], poolMaxBet: ['🎱 Pool: biggest bet', 100, 10000000], crewCost: ['👥 Starting a crew (coins)', 0, 10000000], clubPass: ['🍾 Club pass (bags, forever)', 0, 500], vipForever: ['💎 VIP forever (bags)', 0, 500], vipNight: ['💎 VIP for the night (bags)', 0, 50], drinkPct: ['🍹 Drink prices (% of normal)', 0, 1000] };
+  root.GC = k => { const g = LOB && LOB.game; return g && g[k] !== undefined ? g[k] : GDEF[k]; };
+  async function gameSettings() { const keys = Object.keys(GLAB);
+    const i = await A.dialog('<h3>⚙️ Game settings (whole server)</h3><p class="sub">Everybody picks these up within a minute. Leave one blank to put it back to normal.</p><div style="display:grid;gap:6px;text-align:left;max-height:56vh;overflow:auto">' + keys.map(k => '<label style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px">' + GLAB[k][0] + '<input data-g="' + k + '" type="number" min="' + GLAB[k][1] + '" max="' + GLAB[k][2] + '" placeholder="' + GDEF[k] + '" value="' + (LOB.game && LOB.game[k] !== undefined ? LOB.game[k] : '') + '" style="width:96px;padding:6px;border-radius:8px;border:1px solid #555;background:#111;color:#fff"></label>').join('') + '</div>',
+      [['💾 Save for everybody', 'btn green', async () => { const game = {}; document.querySelectorAll('[data-g]').forEach(el => { game[el.dataset.g] = el.value === '' ? '' : +el.value; }); try { const j = await fast('lobSet', { tok: A.tok(), game }); if (!j.ok) throw new Error(j.error); LOB = j.lob || LOB; A.toast('⚙️ Saved. The whole server has it now.', 3000); } catch (e) { A.toast('Didn’t save: ' + esc(e.message)); } }], ['‹ Back', 'btn ghost']]); }
   function lobMenu(k) {
     const opts = k === 'earn' ? [[0, 'Off'], [1000, '$1,000 every 10 min'], [5000, '$5,000 every 10 min'], [25000, '$25,000 every 10 min'], [100000, '$100,000 every 10 min']]
       : k === 'bags' ? [[0, 'Off'], [1, '1 bag'], [2, '2 bags'], [5, '5 bags'], [10, '10 bags'], [-1, '✏️ Other amount…']] : [[0, 'Off'], [1, 'On']];

@@ -389,7 +389,20 @@
   }
   function tableRules() { return S.game === 'spades' ? { game: 'spades', target: S.set.spTarget, spBoston: !!S.set.spBoston, mode: S.set.rules_spades || 'hood' } : { minBid: S.set.minBid, dealerStuck: S.set.dealerStuck, ntDouble: S.set.ntDouble, boston: S.set.boston, setRule: S.set.setRule, target: S.set.target, mode: S.set.rules_whist || 'hood' }; }
   if ($('hGame')) $('hGame').onclick = () => { sfx('click'); chooseGame(); };
-  if ($('hCast')) $('hCast').onclick = () => { sfx('click'); const c = ANIME.poster(1024, 640); dialog('<h3>The cast</h3><img src="' + c.toDataURL('image/jpeg', 0.85) + '" style="width:min(86vw,640px);border-radius:12px"><p class="sub">Make your own look in the Closet: boy or girl, 16 hair styles, 20 hair colors, 10 outfits, 50 hats, 50 earrings and 50 necklaces.</p>', [['Cool', 'btn']]); };
+  // the cast: a real picture of the 3D people from the game (snapped once with the game's own camera), not drawings
+  let CASTPIC = '';
+  function castShot() { if (CASTPIC || !R || !W3 || !window.MAYA || !MAYA.ready) return CASTPIC; try {
+      const sc = W3.group([0, 0, 0], [0, 0, 0], []), m = W3.m, G = G3, rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(4242);
+      const wall = W3.canvasTex('castWall', 512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#2a0f2e'); g.addColorStop(1, '#0b1a2a'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(255,204,51,' + Math.random() * 0.12 + ')'; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 30, 0, 7); x.fill(); } });
+      sc.kids.push(W3.node(m('box', G.box(1, 1, 1)), W3.mat([1, 1, 1], { tex: wall, unlit: true }), [0, 6, -4], [0, 0, 0], [40, 16, 0.2])); sc.kids.push(W3.node(m('box', G.box(1, 1, 1)), W3.mat('#1a1424'), [0, -0.05, 2], [0, 0, 0], [40, 0.1, 14]));
+      for (let i = 0; i < 6; i++) { const look = ANIME.randomLook(rnd); look.g = i % 2 ? 'boy' : 'girl'; ANIME.fixLook && ANIME.fixLook(look); const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group([-6.25 + i * 2.5, 0, (i % 2) * 0.8], [0, (i - 2.5) * -0.12, 0]); g.kids.push(P); g.kids.push(W3.blob(1.6, 1.6, 0.5)); sc.kids.push(g); }
+      const keep = { pos: R.cam.pos.slice(), at: R.cam.at.slice(), fov: R.cam.fov }; R.cam.pos = [0, 4, 15]; R.cam.at = [0, 3, 0]; R.cam.fov = 38 * Math.PI / 180; R.render(sc);
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), src = R.canvas, sw = src.width, sh = src.height, ar = 2, cw = Math.min(sw, sh * ar), ch = cw / ar; x.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, 1024, 512);
+      x.font = '900 64px Impact, sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = '#000'; x.strokeText('HOOD LEGENDS', 512, 76); x.fillStyle = '#ffcc33'; x.fillText('HOOD LEGENDS', 512, 76);
+      R.cam.pos = keep.pos; R.cam.at = keep.at; R.cam.fov = keep.fov; R.render(scene); CASTPIC = c.toDataURL('image/jpeg', 0.86);
+      const img = new Image(); img.onload = () => { try { W3.texCache.poster = R.texture(img); rebuildScene(); } catch (e) {} }; img.src = CASTPIC; } catch (e) { console.log('cast', e); } return CASTPIC; }
+  setTimeout(castShot, 7000);
+  if ($('hCast')) $('hCast').onclick = () => { sfx('click'); const pic = castShot(); dialog('<h3>The cast</h3>' + (pic ? '<img src="' + pic + '" style="width:min(86vw,640px);border-radius:12px">' : '<p>The cast is getting ready. Try again in a few seconds.</p>') + '<p class="sub">This is how everybody looks in the game. Make your own look in the Closet.</p>', [['Cool', 'btn']]); };
   if ($('hAcct')) $('hAcct').onclick = () => { sfx('click'); acctMenu(); };
   $('hFriends').onclick = () => { sfx('click'); NEED(friendsMenu); };
   $('hLobby').onclick = () => { sfx('click'); NEED(publicLobby); };

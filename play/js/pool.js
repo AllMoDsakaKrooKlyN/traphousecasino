@@ -16,7 +16,7 @@
 
   async function play(hall) { A.sfx('click'); const shark = SHARKS[hall] || SHARKS.ph1;
     const i = await A.dialog('<h3>🎱 8-ball</h3><p>Play <b>' + shark[0] + '</b> for coins, or two people on this phone.</p><p class="sub">Drag back from anywhere to aim and pull the cue. Let go to shoot.</p>', [['🪙 Bet ' + shark[0], 'btn green'], ['👥 Two players (no bet)', 'btn purple'], ['‹ Back', 'btn ghost']]); if (i !== 0 && i !== 1) return;
-    let bet = 0; if (i === 0) { const BETS = [100, 500, 1000, 5000, 25000], j = await A.dialog('<h3>🪙 How much you putting up?</h3><p class="sub">Win and you get double. You have 🪙' + (A.state().coins || 0).toLocaleString() + '.</p>', BETS.map(b => ['🪙' + b.toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']])); bet = BETS[j]; if (!bet) return;
+    let bet = 0; if (i === 0) { const mx = root.GC ? root.GC('poolMaxBet') : 25000, BETS = [100, 500, 1000, 5000, 25000, 100000, 500000].filter(b => b <= mx), j = await A.dialog('<h3>🪙 How much you putting up?</h3><p class="sub">Win and you get double. You have 🪙' + (A.state().coins || 0).toLocaleString() + '.</p>', BETS.map(b => ['🪙' + b.toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']])); bet = BETS[j]; if (!bet) return;
       const S = A.state(); if (!A.isOwner()) { if ((S.coins || 0) < bet) { A.toast('You don’t have 🪙' + bet.toLocaleString() + '.'); return; } S.coins -= bet; A.save(); A.paintCoins(); } }
     start({ two: i === 1, bet, shark, hall }); }
   function start(o) { stop(); const g = { hall: o.hall, balls: rack(), turn: 0, grp: [null, null], moving: false, aim: null, msg: '', over: null, two: o.two, bet: o.bet, shark: o.shark, hand: false, first: null, potted: [], cpuT: 0, breakShot: true };
