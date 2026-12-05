@@ -63,5 +63,23 @@
     const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.project([S2.c[0] + a * S2.w / 2, S2.c[1] + b * S2.h / 2, S2.c[2]])), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys); if (!(r - l > 20) || !isFinite(l)) { v.style.visibility = 'hidden'; return; }
     Object.assign(v.style, { visibility: document.getElementById('dlg') && document.getElementById('dlg').classList.contains('on') ? 'hidden' : 'visible', left: Math.round(l) + 'px', top: Math.round(t) + 'px', width: Math.round(r - l) + 'px', height: Math.round(b - t) + 'px' }); }
-  root.HOUSEIN = { attach(a) { A = a; paintCard(); }, paintCard, after, snapSoon, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
+  // ---------- the Your stuff side and the closet: the whole house from out front, you standing in front of it in what you've got on,
+  //            your car at the curb, your pet next to you. Everything you change shows right here. ----------
+  function yardOn() { return !!myHouse(); }
+  function yard(W3, scene) { const S = A.state(), p = myHouse(), sz = root.HOUSE3D.size(p.id), xw = sz.w / 2 + 0.15, z1 = 8.35, ax = xw - 3.2, az = z1 + 2.4, out = { ax, az, xw };
+    scene.kids = scene.kids.filter(k => k !== W3.table);
+    try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0]; const g = W3.group([ax, 0, az], [0, 0.25, 0]); g.kids.push(P); scene.kids.push(g); out.P = P; } catch (e) {}
+    if (root.CARS && S.car) try { const c = root.CARS.build(W3, root.CARS.cfgOf(S.car)); const g = W3.group([xw + 6.6, 0, z1 + 4.5], [0, 0, 0]); g.kids.push(c); scene.kids.push(g); out.car = c; } catch (e) {}
+    if (root.PETS && S.pet) try { const cfg = root.PETS.cfgOf(S.pet); if (cfg.p_pet !== 'none') { const pg = root.PETS.build(W3, cfg); pg.pos = [ax - 1.3, 0, az + 0.8]; pg.rot = [0, 0.4, 0]; pg.scl = [1.2, 1.2, 1.2]; scene.kids.push(pg); out.pet = pg; } } catch (e) {}
+    H.yard = out; return out; }
+  // what you're changing is what the camera goes to: hair and hats to the head, chains to the chest, watches to the hands, shoes to the feet
+  const PART = { hair: 'head', hairColor: 'head', hat: 'head', eyes: 'face', eyeStyle: 'face', eyeItem: 'face', eyeSize: 'face', nose: 'face', lips: 'face', mouth: 'face', tats: 'face', face: 'face', glasses: 'face', earrings: 'head', earSide: 'head', pierce: 'face',
+    necklace: 'chest', wrist: 'hands', shoes: 'feet', pants: 'legs', outfit: 'body', color: 'body', color2: 'body', g: 'body', skin: 'body' };
+  function yardCam(closet, tab) { const y = H.yard; if (!y) return null; let hy = 3.9; try { const w = y.P && y.P.parts && y.P.parts.head && y.P.parts.head.world; if (w) hy = w[13]; } catch (e) {}
+    if (!closet) return { pos: [y.ax + 3, 5.6, y.az + 12], at: [y.ax + 5.5, 2.6, y.az - 4], fov: 46 };
+    const part = PART[tab] || 'body', ty = { head: hy + 0.15, face: hy, chest: hy - 1.0, hands: hy - 2.2, legs: hy - 2.7, feet: 0.45, body: hy * 0.55 }[part], d = { head: 2.4, face: 1.7, chest: 3.0, hands: 3.2, legs: 4.2, feet: 2.8, body: 7.5 }[part];
+    return { pos: [y.ax + d * 0.35, ty + d * 0.12, y.az + d], at: [y.ax + d * 0.42, ty, y.az], fov: 42 }; }
+  function yardFrame(dt) { const y = H.yard; if (!y) return; if (y.pet && root.PETS) try { root.PETS.tick(y.pet, dt); } catch (e) {} if (y.car && root.CARS) try { root.CARS.tick(y.car, performance.now() / 1000, dt); } catch (e) {} const R = A.R(); if (R) { R.cam.far = 220; const sk = root.HOUSE3D.sky(); if (sk) { if (!H.bg0) H.bg0 = R.bg.slice(); R.bg = hex(sk); } } }
+  function yardOff() { H.yard = null; const R = A.R(); if (R && !H.on) { delete R.cam.far; if (H.bg0) { R.bg = H.bg0; H.bg0 = null; } } }
+  root.HOUSEIN = { _yard: () => H.yard, attach(a) { A = a; paintCard(); }, paintCard, after, snapSoon, yardOn, yard, yardCam, yardFrame, yardOff, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
 })(window);

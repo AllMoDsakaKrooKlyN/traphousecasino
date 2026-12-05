@@ -76,7 +76,7 @@
       const X = lo[0] + md[mi] / 255 * (hi[0] - lo[0]), Y = lo[1] + md[mi + 1] / 255 * (hi[1] - lo[1]), Z = lo[2] + md[mi + 2] / 255 * (hi[2] - lo[2]);
       const ax = Math.abs(X), arm = ax > 0.13 && Y > 0.98, front = Z > 0.0;
       let col = null;
-      if (Y < 0.085) col = LG && LG.shoe ? LG.shoe(X, Y, Z) : SHOE;
+      if (Y < 0.085) col = LG && LG.shoe ? LG.shoe(X, Y, Z) : (L.shoes && WR && WR.shoeColor ? WR.shoeColor(L.shoes, X, Y, Z) : null) || SHOE;
       else if (!arm && Y < (girl ? 0.8 : 0.78)) { col = LG && LG.pants ? LG.pants(X, Y, Z) : PANTS; if (girl && Y > 0.48 && !LG) { col = C2; if (((X * 60 | 0) & 1) === 0) col = col.map(v => v * 0.9); } } // jeans, or a pleated skirt over tights
       else if (arm ? ax < sleeve : Y < 1.115 - (front ? 0.0 : -0.01)) {
         col = WR ? WR.patternColor(L.outfit, X, Y, Z, arm, C1, C2) : C1;
@@ -136,7 +136,7 @@
     const head = node[bi('head')]; P.parts.head = head; P.parts.bones = {}; for (const n of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'leftShoulder', 'rightShoulder']) if (bi(n) >= 0) P.parts.bones[n] = node[bi(n)];
     // materials
     const imgs = st.imgs, skinH = A.SKIN[L.skin] || A.SKIN[1], hairH = A.HAIRC[L.hairColor] || A.HAIRC[0], eyeH = A.EYEC[L.eyes] || A.EYEC[0];
-    const bodyKey = JSON.stringify([L.g, L.skin, L.outfit, L.color, L.color2]);
+    const bodyKey = JSON.stringify([L.g, L.skin, L.outfit, L.color, L.color2, L.shoes || '']);
     const bodyTex = texFor(R, 'mb' + bodyKey, () => bodyCanvas(L, A));
     const faceTex = texFor(R, 'mf' + L.skin, () => skinCanvas(imgs['tex11.webp'], skinH));
     const fancyEye = root.WARDROBE && ((L.eyeItem && L.eyeItem !== 'y0_0') || (L.eyeSize && L.eyeSize !== 'normal'));
@@ -183,6 +183,7 @@
     const chestI = bi('upperChest') >= 0 ? bi('upperChest') : bi('chest'), onChest = world.group();
     if (chestI >= 0) { const rest = B[chestI].rest, k = K, g1 = world.group([-rest[0], -rest[1], -rest[2]]); onChest.pos = [-rootG.pos[0] / k, -rootG.pos[1] / k, -rootG.pos[2] / k]; onChest.scl = [1 / k, 1 / k, 1 / k]; g1.kids.push(onChest); node[chestI].kids.push(g1); } else body.kids.push(onChest);
     world.animeNecklace(onChest, A.find(A.NECKLACES, L.necklace), toon, boy ? 1 : 0.9);
+    if (world.animeShoes) for (const s of [1, -1]) { const fi = bi((s === 1 ? 'left' : 'right') + 'Foot'); if (fi < 0) continue; const g = world.group(); skinNode[fi].kids.push(g); world.animeShoes(g, L.shoes || 'none', toon, s); } // sneakers on both feet
     if (world.animeWrist && root.WARDROBE && L.wrist && L.wrist !== 'none') for (const s of [1, -1]) { const hi = bi((s === 1 ? 'left' : 'right') + 'Hand'); if (hi < 0) continue; const g = world.group(); skinNode[hi].kids.push(g); world.animeWrist(g, A.find(root.WARDROBE.WRIST, L.wrist), toon, s); }
     if (world.animeFace && root.WARDROBE && L.face && L.face !== 'none') world.animeFace(hold, A.find(root.WARDROBE.FACE, L.face), toon, boy);
     if (world.animeFace && root.WARDROBE && L.face2 && L.face2 !== 'none' && L.face2 !== L.face) world.animeFace(hold, A.find(root.WARDROBE.FACE, L.face2), toon, boy); // a second mouth piece (grill + joint)

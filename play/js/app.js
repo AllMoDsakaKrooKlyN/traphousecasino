@@ -84,7 +84,7 @@
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
-    for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none';
+    for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none'; if (L.shoes) delete L.shoes;
     if (L.eyeItem && BAGS.is('eyeItem', L.eyeItem)) L.eyeItem = ''; if (L.outfit && BAGS.is('outfit', L.outfit)) L.outfit = 'hoodie~plain'; if (BAGS.is('hairColor', L.hairColor)) L.hairColor = 0; return L; }; }
   function isOwner() { return !!(S.acct && S.acct.owner); }
   const OWNER_COINS = 99999999; function ownerCoins() { if ((isOwner() || S.rich) && S.coins < OWNER_COINS) { S.coins = OWNER_COINS; save(); } }
@@ -146,7 +146,7 @@
       if (id === 'eCoins') b.style.left = (c.offsetLeft + c.offsetWidth + 8) + 'px'; b.innerHTML = bagHtml(isOwner() ? '∞' : (S.bags || 0)) + ' <span style="font-size:12px;opacity:.85;margin-left:2px">＋</span>'; } }
 
   // ---------- 3D ----------
-  let R, W3, scene, seats = [], players = [], itemNodes = [], camTarget = null, mode = 'home', lastT = 0;
+  let YARD = 0, HPAGE = 0, R, W3, scene, seats = [], players = [], itemNodes = [], camTarget = null, mode = 'home', lastT = 0;
   const SEAT = [ // seat position and the way it faces (players face the middle of the table)
     { pos: [0, 0, 4.25], ry: Math.PI }, { pos: [-5.9, 0, 0.15], ry: Math.PI / 2 }, { pos: [0, 0, -4.3], ry: 0 }, { pos: [5.9, 0, 0.15], ry: -Math.PI / 2 }
   ];
@@ -193,6 +193,10 @@
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
+    if (window.HOUSEIN) HOUSEIN.yardOff();
+    if (window.HOUSEIN && HOUSEIN.yardOn() && ((mode === 'home' && HPAGE === 1) || (mode === 'closet' && edKind === 'closet'))) { // your stuff: the whole house from out front, you, your car, your pet
+      scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HOUSEIN.yard(W3, scene); if (window.PARTY) PARTY.reset(scene); YARD = 1; return; }
+    YARD = 0;
     scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room, house3d: mode === 'home' || mode === 'closet' ? (S.decor || {}) : null }); // at home your real house is around you
     players = [];
     for (let i = 0; i < 4; i++) {
@@ -253,9 +257,10 @@
     if (mode === 'theater' && window.THEATER) THEATER.frame(dt, R);
     if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
     if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
+    if (YARD && window.HOUSEIN) { HOUSEIN.yardFrame(dt); const c = HOUSEIN.yardCam(mode === 'closet', edTab); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; }
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
-    else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
+    else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein' && !YARD) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -392,13 +397,13 @@
   if ($('hHang')) $('hHang').onclick = () => { sfx('click'); HANG.menu(); };
   if ($('hMovies')) $('hMovies').onclick = () => { sfx('click'); THEATER.menu(); };
   // the main menu has three sides: hang-out spots on the left, playing in the middle, your stuff on the right (the camera turns)
-  let HPAGE = 0;
+  // (HPAGE lives up top with the scene)
   function homePage(n) { HPAGE = n; const show2 = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
     show2('hPageL', n === -1); show2('hPageR', n === 1); const mid = document.querySelector('#home .menu:not(.hPage)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
     const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
     if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
     const lg = document.querySelector('#home .lvl'); if (lg) lg.style.display = n === 0 ? '' : 'none';
-    if (mode === 'home') setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); }
+    if (mode === 'home') { const was = YARD; if ((n === 1) !== !!was && window.HOUSEIN && HOUSEIN.yardOn()) rebuildScene(); if (n === 1 && window.HOUSEIN) HOUSEIN.paintCard(); setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); } }
   if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
   if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
   for (const b of document.querySelectorAll('#hPageL [data-spot]')) b.onclick = () => { sfx('click'); if (window.THEATER) THEATER.enter(b.dataset.spot); };
@@ -412,7 +417,7 @@
 
   // ---------- CLOSET / TABLE / DECKS ----------
   let edKind = 'closet', edTab = 'hair';
-  const CLOSET_TABS = [['g', 'Boy / girl'], ['skin', 'Skin (40)'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['eyes', 'Eye color'], ['eyeStyle', 'Eye shape'], ['eyeItem', 'Eyes (500)'], ['eyeSize', 'Eye size'], ['nose', 'Nose'], ['lips', 'Lips'], ['glasses', 'Shades (96)'], ['tats', 'Face tats'], ['mouth', 'Smile'], ['face', 'Mouth & face (500)'], ['outfit', 'Outfit (500)'], ['color', 'Color'], ['color2', 'Accent'], ['hat', 'Hats (500)'], ['earrings', 'Earrings (500)'], ['earSide', 'Earring side'], ['pierce', 'Piercings (100)'], ['necklace', 'Chains (500)'], ['wrist', 'Watches & wrist (500)']];
+  const CLOSET_TABS = [['g', 'Boy / girl'], ['skin', 'Skin (40)'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['eyes', 'Eye color'], ['eyeStyle', 'Eye shape'], ['eyeItem', 'Eyes (500)'], ['eyeSize', 'Eye size'], ['nose', 'Nose'], ['lips', 'Lips'], ['glasses', 'Shades (96)'], ['tats', 'Face tats'], ['mouth', 'Smile'], ['face', 'Mouth & face (500)'], ['outfit', 'Outfit (500)'], ['shoes', '👟 Shoes (100)'], ['color', 'Color'], ['color2', 'Accent'], ['hat', 'Hats (500)'], ['earrings', 'Earrings (500)'], ['earSide', 'Earring side'], ['pierce', 'Piercings (100)'], ['necklace', 'Chains (500)'], ['wrist', 'Watches & wrist (500)']];
   const TABLE_TABS = [['gad1', '🎒 Gadget 1'], ['gad2', '🎒 Gadget 2'], ['room', 'Place (50)'], ['item1', 'Left spot'], ['item2', 'Right spot'], ['felt', 'Table color'], ['extras', '🛒 Extras']].concat(window.GEAR ? GEAR.ORDER.map(k => [k, GEAR.G[k].name]) : []);
   const PET_TABS = window.PETS ? PETS.ORDER.map(k => [k, PETS.G[k].name]) : [];
   const GARAGE_TABS = window.CARS ? (CARS.CLASSES || []).map(([c, nm]) => ['c_car:' + c, nm + ' (' + CARS.G.c_car.list.filter(x => (x[3].cls || 'sedan') === c && !(window.BOOTLEG && BOOTLEG.is('c_car', x[0]))).length + ')'])
@@ -421,7 +426,7 @@
   const gKey = t => t === 'mods' ? 'mods' : String(t).split(':')[0], gCls = t => String(t).split(':')[1] || '';
   // the closet and the garage are split in sections so the tabs aren't one long jumble: pick a section, then its tabs
   const ED_GROUPS = {
-    closet: [['👤 Basics', ['g', 'skin', 'hair', 'hairColor', 'eyes', 'eyeStyle', 'eyeSize', 'nose', 'lips', 'mouth', 'tats']], ['👕 Clothes', ['outfit', 'color', 'color2', 'hat']], ['💎 Jewelry & extras', ['necklace', 'earrings', 'earSide', 'wrist', 'pierce', 'face', 'glasses', 'eyeItem']]],
+    closet: [['👤 Basics', ['g', 'skin', 'hair', 'hairColor', 'eyes', 'eyeStyle', 'eyeSize', 'nose', 'lips', 'mouth', 'tats']], ['👕 Clothes', ['outfit', 'shoes', 'color', 'color2', 'hat']], ['💎 Jewelry & extras', ['necklace', 'earrings', 'earSide', 'wrist', 'pierce', 'face', 'glasses', 'eyeItem']]],
     garage: [['🚗 Cars', t => t.indexOf('c_car:') === 0], ['🎨 Paint & look', ['c_paint', 'c_tint', 'c_decal', 'c_plate', 'c_lights', 'c_grill', 'c_mirror', 'c_spoiler']], ['🛞 Wheels & ride', ['c_rims', 'c_tires', 'c_ride', 'c_exhaust']], ['✨ Glow, sound & mods', ['c_glow', 'c_spk', 'c_amp', 'c_extra', 'mods']]] };
   const inGroup = (G, t) => typeof G[1] === 'function' ? G[1](t) : G[1].includes(t);
   let edGroup = { closet: 0, garage: 0 };
@@ -479,6 +484,7 @@
       else if (edTab === 'wrist') html = acc(WARDROBE.WRIST);
       else if (edTab === 'outfit') html = A.OUTFITS.filter(o => A.fits('outfit', o[0], L.g)).map(([v, nm]) => optHtml(L.outfit === v, !owned('outfit', v), esc(nm), price('outfit', v), 'data-v="' + v + '"')).join('');
       else if (edTab === 'color' || edTab === 'color2') html = A.OUTC.map((c, i) => optHtml(L[edTab] === i, false, sw(c), 0, 'data-v="' + i + '"')).join('');
+      else if (edTab === 'shoes' && window.WARDROBE && WARDROBE.SHOES) html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">👟 Sneakers. Every pair takes Suspicious Bags.</p>' + WARDROBE.SHOES.map(a => optHtml((L.shoes || 'none') === a[0], a[0] !== 'none' && !owned('shoes', a[0]), '<span class="sw" style="background:linear-gradient(135deg,' + a[3] + ' 50%,' + a[4] + ' 50%);border-bottom:5px solid ' + a[5] + '"></span>' + esc(a[1]), a[0] === 'none' ? 0 : price('shoes', a[0]), 'data-v="' + a[0] + '"')).join('');
       else if (edTab === 'hat') html = acc(A.HATS); else if (edTab === 'earrings') html = acc(A.EARRINGS); else if (edTab === 'necklace') html = acc(A.NECKLACES);
     } else if (edKind === 'pets') {
       const G = PETS.G[edTab], cur = PETS.cfgOf(S.pet)[edTab], em = L => edTab !== 'p_pet' ? (L.c ? '<span class="sw" style="background:' + L.c + (L.ice ? ';border:3px solid ' + L.ice + ';box-shadow:0 0 8px #fff' : '') + '"></span>' : '') : '<span style="font-size:22px">' + ({ dog: '🐕', cat: '🐈', bird: L.breed === 'rooster' ? '🐓' : L.breed === 'pigeon' ? '🕊️' : '🦜', snake: '🐍', lizard: '🦎', none: '🚫' }[L.kind] || '🐾') + '</span>';
