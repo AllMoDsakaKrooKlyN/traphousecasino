@@ -142,43 +142,53 @@
       else if (st === 3) k(x0 + 2.7, 1.8, 1.1);
       else for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) bx(toon(c, { spec: 0.8 }), [x0 + sx * 2.8, 0.7 + j * 1.35, back + 0.8], [1.4, 1.3, 1.0]); } }
     // busted spots: trash on the floor, a bucket under the leak
-    // ---------- the outside: you see the house from outside, cut open like a doll house, with its own yard and street ----------
-    { const k = place.home, seed = [...String(place.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), pr = (i) => ((seed * (i + 3) * 2654435761) >>> 0) / 4294967296;
-      const z0 = back - 0.3, z1 = 8.35, xw = W / 2 + 0.3, Hh = H;
-      // the outside skin of the walls: siding, brick, stucco or stone (the inside stays how you decorated it)
-      const skinC = { crack: ['#6b6256', '#5a5048', '#7a6a52'], corner: ['#8a7a5a', '#6a7a8a', '#9a8a6a'], dope: ['#7a3a2a', '#8a7a6a', '#5a5a60'], supplier: ['#4a4a50', '#6a5a4a', '#3a3a40'], plug: ['#e8e4da', '#d8cfb8', '#c9d4dc'], king: ['#f2ead8', '#e8dcc0', '#f4f1ea'], lord: ['#f6f2e6', '#e9e4d6', '#fff8e8'] }[k] || ['#8a7a6a'];
-      const skin = toon(skinC[Math.floor(pr(1) * skinC.length)], { spec: k === 'king' || k === 'lord' ? 0.8 : 0.1 });
-      bx(skin, [0, Hh / 2, z0 - 0.2], [W + 1.0, Hh + 0.3, 0.3]); bx(skin, [-xw - 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]); bx(skin, [xw + 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]);
-      // the roof, pulled back off the house so you can see in (it sits behind, tipped up)
-      const roofC = k === 'crack' ? '#3a2a1a' : k === 'king' || k === 'lord' ? '#7a3a1a' : k === 'plug' ? '#2a2d33' : '#3d3a36';
-      if (k !== 'lord' || pr(2) < 0.6) { const rg = W3.group([0, Hh + 0.2, z0 - 1.6], [-1.1, 0, 0]); rg.kids.push(W3.node(m('box', box(1, 1, 1)), toon(roofC, { spec: 0.3 }), [0, 0, -1.8], [0, 0, 0], [W + 2, 0.25, 4.2])); if (k === 'crack') rg.kids.push(W3.node(m('box', box(1, 1, 1)), W3.mat('#111', {}), [W * 0.2, 0.14, -1.6], [2, 0.02, 1.4])); scene.kids.push(rg); }
-      // the ground around the house
-      const ground = { crack: '#4a4a3a', corner: '#3e4a2e', dope: '#3a3a3e', supplier: '#3a3a3e', plug: '#3f6b2a', king: '#467a2e', lord: '#d8c79a' }[k] || '#3a3a3e';
-      n(m('h3yard', plane(1, 1)), W3.mat(ground, { spec: 0.1 }), [0, -0.02, 0], [0, 0, 0], [170, 1, 170]);
-      const street = (z) => { n(m('h3road', plane(1, 1)), W3.mat('#2a2b2e', { spec: 0.1 }), [0, -0.01, z], [0, 0, 0], [170, 1, 9]); for (let i = -8; i <= 8; i++) bx(W3.mat('#e8d44a', { unlit: true }), [i * 9, 0.005, z], [3, 0.01, 0.25]); bx(toon('#8a8a86'), [0, 0.1, z - 5], [170, 0.2, 1.6]); };
-      if (k === 'crack' || k === 'corner') { street(z1 + 12);
-        for (let i = 0; i < 26; i++) bx(W3.mat('#8a9099', { alpha: 0.4, blend: true }), [-xw - 6 + i * ((2 * xw + 12) / 25), 1.2, z0 - 6], [0.08, 2.4, 0.08]); bx(W3.mat('#8a9099', { alpha: 0.22, blend: true }), [0, 1.2, z0 - 6], [2 * xw + 12, 2.4, 0.04]);
-        for (let i = 0; i < 18; i++) cy(toon(['#5a6a2a', '#4a5a20', '#6a7a3a'][i % 3]), [(pr(i + 10) - 0.5) * 50, 0.5, z0 - 3 - pr(i + 40) * 8], [0.3 + pr(i) * 0.4, 1 + pr(i + 5), 0.3 + pr(i) * 0.4]); // weeds
-        cy(toon('#2a2d33'), [xw + 5, 4, z1 + 6], [0.15, 8, 0.15]); n(m('sph', sphere(10)), W3.mat(pr(3) < 0.5 ? '#ffd28a' : '#444', { unlit: true }), [xw + 4, 7.9, z1 + 6], [0, 0, 0], [0.35, 0.2, 0.35]); // streetlight (half of them out)
-        bx(toon('#6a6a6a'), [-xw - 4, 0.6, z1 + 3], [2.2, 1.2, 1.4], [0, 0.3, 0]); for (let i = 0; i < 4; i++) n(m('h3tire', torus(1, 0.35, 14, 6)), toon('#141414'), [xw + 3 + i * 0.3, 0.3 + i * 0.5, z0 + 2], [1.57, 0, 0], [0.7, 0.7, 0.7]);
-        if (k === 'crack') { bx(toon('#4a2a1e'), [-xw - 5, 0.5, z0 + 4], [3, 1, 1.4], [0, 0.4, 0]); bx(toon('#b8102e'), [0, 0.6, z1 + 2.5], [2.6, 1.2, 0.08]); } }
-      else if (k === 'dope' || k === 'supplier') { street(z1 + 11);
-        for (const sx of [-1, 1]) { const nx = sx * (xw + 9 + pr(sx + 4) * 2); bx(toon(skinC[(sx + 2) % skinC.length]), [nx, Hh * 0.6, (z0 + z1) / 2], [12, Hh * 1.2, z1 - z0]); for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) bx(W3.mat(pr(r * 3 + i + sx * 7) < 0.5 ? '#ffe08a' : '#2a3a5a', { unlit: true }), [nx + (i - 1) * 3.4, 2 + r * 3, z1 + 0.02], [1.6, 1.6, 0.05]); }
-        bx(toon('#2a2d33'), [0, 0.8, z1 + 1.5], [W + 2, 1.6, 0.1]); for (let i = 0; i < 4; i++) bx(toon('#8a8a86'), [-1.5 + i, 0.15 + i * 0.3, z1 + 3.2 - i * 0.5], [3, 0.3, 0.5]); // the stoop
-        if (k === 'supplier' && root.CARS) try { const c = root.CARS.build(W3, root.CARS.randomCar(seed)); const g = W3.group([xw - 3, 0, z1 + 8.5], [0, Math.PI, 0]); g.kids.push(c); scene.kids.push(g); } catch (e) {} }
-      else if (k === 'plug' || k === 'king') { street(z1 + 18);
-        n(m('h3drive', plane(1, 1)), W3.mat('#bcb8ae', { spec: 0.2 }), [xw - 3, 0, z1 + 9], [0, 0, 0], [5, 1, 18]);
-        for (let i = 0; i < 10; i++) { const tx = (i < 5 ? -1 : 1) * (xw + 4 + (i % 5) * 3.5), tz = z0 + (i % 5) * 4; cy(toon('#5a3a1a'), [tx, 1.6, tz], [0.3, 3.2, 0.3]); n(m('sph', sphere(10)), toon('#2f6a1a'), [tx, 4, tz], [0, 0, 0], [1.8, 1.6, 1.8]); }
-        for (let i = 0; i < 24; i++) n(m('sph', sphere(8)), toon('#3a7a2a'), [-xw - 0.8 + (i % 12) * 0.2 * 0, 0.6, z0 + i * ((z1 - z0) / 23)], [0, 0, 0], [0.7, 0.6, 0.7]); // hedge
-        if (k === 'king') { n(m('h3pool', plane(1, 1)), W3.mat('#22b8e6', { spec: 3, shin: 200 }), [xw + 9, 0.02, (z0 + z1) / 2], [0, 0, 0], [8, 1, 12]); bx(toon('#f4f1ea'), [xw + 9, 0.05, (z0 + z1) / 2], [9, 0.08, 13]); n(m('h3pool2', plane(1, 1)), W3.mat('#22b8e6', { spec: 3, shin: 200 }), [xw + 9, 0.1, (z0 + z1) / 2], [0, 0, 0], [8, 1, 12]);
-          for (const sx of [-1, 1]) { cy(toon('#c9a227', { spec: 2.4 }), [sx * 4, 2.2, z1 + 16], [0.3, 4.4, 0.3]); for (let i = 0; i < 6; i++) bx(toon('#c9a227', { spec: 2.4 }), [sx * (0.6 + i * 0.6), 2, z1 + 16], [0.08, 3.6, 0.08]); } } // the gold gates
-        if (root.CARS) try { const c = root.CARS.build(W3, root.CARS.randomCar(seed + 5)); const g = W3.group([xw - 3, 0, z1 + 6], [0, Math.PI / 2, 0]); g.kids.push(c); scene.kids.push(g); } catch (e) {} }
-      else { // the lord: sand, the water all around, palm trees, a boat at the dock
-        n(m('h3sea', plane(1, 1)), W3.mat('#0e7490', { spec: 2.6, shin: 180 }), [0, -0.05, 0], [0, 0, 0], [400, 1, 400]); n(m('h3sand', cylinder(1, 1, 1, 40)), toon('#e2cf98', { spec: 0.1 }), [0, -0.04, (z0 + z1) / 2], [0, 0, 0], [W * 0.9 + 14, 0.08, (z1 - z0) / 2 + 14]);
-        for (let i = 0; i < 10; i++) { const a2 = i / 10 * 6.283 + pr(i), rx = Math.sin(a2) * (W / 2 + 10), rz = (z0 + z1) / 2 + Math.cos(a2) * ((z1 - z0) / 2 + 9); cy(toon('#8a6a3a'), [rx, 2.6, rz], [0.22, 5.2, 0.22], [0, 0, (pr(i + 3) - 0.5) * 0.3]); for (let j = 0; j < 6; j++) n(m('sph', sphere(8)), toon('#2f7a2a'), [rx + Math.sin(j) * 1.2, 5.3, rz + Math.cos(j) * 1.2], [0, j, 0.5], [1.4, 0.12, 0.45]); }
-        bx(toon('#8a6a3a'), [xw + 9, 0.2, z1 + 4], [3, 0.2, 12]); bx(toon('#f8fafc', { spec: 1.6 }), [xw + 13, 0.8, z1 + 6], [3.2, 1.4, 10]); bx(toon('#1e293b', { spec: 2 }), [xw + 13, 1.9, z1 + 5], [2.6, 0.9, 4]); }
-      // the sky / background color goes with the place
-      SKY = { crack: '#120f14', corner: '#141822', dope: '#101626', supplier: '#0f1218', plug: '#1a2440', king: '#243a6a', lord: '#2a6a9a' }[k]; }
+    // ---------- the outside: your room is one corner of the house. The rest of the house is closed up beside it (you can't see in),
+    //            and the street runs down the other side: the block, the corner store, the cars, the people. All of it at night. ----------
+    { const k = place.home, seed = [...String(place.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), pr = (i) => ((seed * (i + 3) * 2654435761 + i * 977) >>> 0) / 4294967296;
+      const z0 = back - 0.3, z1 = 8.35, xw = W / 2 + 0.15, Hh = H, rich = k === 'plug' || k === 'king' || k === 'lord', poor = k === 'crack' || k === 'corner';
+      const T = (c, o) => toon(c, Object.assign({ spec: 0.15 }, o || {})), G2 = (x, y, z, ry) => { const g = W3.group([x, y, z], [0, ry || 0, 0]); scene.kids.push(g); return g; }, K = (g, mt, p, s2, r) => g.kids.push(W3.node(m('box', box(1, 1, 1)), mt, p, r || [0, 0, 0], s2));
+      // brick for the outside of the house
+      const brickTex = (key, base) => W3.canvasTex(key, 256, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let j = 0; j < h; j += 16) for (let i = (j / 16) % 2 * 16; i < w; i += 32) { x.fillStyle = 'rgba(0,0,0,' + (0.1 + Math.random() * 0.15) + ')'; x.fillRect(i, j, 31, 2); x.fillRect(i, j, 2, 16); x.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.05 + ')'; x.fillRect(i + 2, j + 2, 28, 12); }
+        if (poor || k === 'dope') { const tags = ['EASTSIDE', 'RIP LIL MIKE', 'OPP BLOCK', '4 LIFE', 'NO SNITCHIN', 'TRAP', 'BLOCK BOYZ']; for (let i = 0; i < 3; i++) { x.save(); x.translate(20 + Math.random() * 150, 60 + Math.random() * 170); x.rotate((Math.random() - 0.5) * 0.4); x.font = '900 ' + (22 + Math.random() * 16) + 'px Impact, sans-serif'; x.fillStyle = ['#22c55e', '#e11d48', '#3b82f6', '#facc15', '#f8fafc'][Math.floor(Math.random() * 5)]; x.fillText(tags[Math.floor(Math.random() * tags.length)], 0, 0); x.restore(); } } });
+      const bc = { crack: '#5e4a3e', corner: '#6e4a3a', dope: '#7a3e2e', supplier: '#5a4a42', plug: '#6a5a4a', king: '#3a3632', lord: '#3a3a3e' }[k], brick = W3.mat([1, 1, 1], { tex: brickTex('h3brick_' + k, bc), spec: 0.05 });
+      // the skin on the outside of your room's walls
+      bx(brick, [0, Hh / 2, z0 - 0.2], [W + 1.0, Hh + 0.3, 0.3]); bx(brick, [xw + 0.2, Hh / 2, (z0 + z1) / 2], [0.3, Hh + 0.3, z1 - z0 + 0.6]);
+      // the rest of the house to the left: closed up, roof on, dark windows (you can't tell what's in there)
+      const HW = W * (rich ? 1.6 : 1.0), HX = -W / 2 - 0.15 - HW / 2, HH = Hh + (rich ? 3 : 0);
+      bx(brick, [HX, HH / 2, (z0 + z1) / 2], [HW, HH, z1 - z0 + 0.6]); bx(T(rich ? '#2a2420' : '#2e2b28'), [HX, HH + 0.2, (z0 + z1) / 2], [HW + 0.6, 0.4, z1 - z0 + 1.2]);
+      for (let f = 0; f < (rich ? 2 : 1); f++) for (let i = 0; i < Math.max(2, Math.round(HW / 4)); i++) { const wx = HX - HW / 2 + 2 + i * ((HW - 4) / Math.max(1, Math.round(HW / 4) - 1)), wy = 2.6 + f * 4, boarded = poor && pr(i + f * 9) < 0.6;
+        bx(T('#111'), [wx, wy, z1 + 0.33], [1.8, 2.0, 0.05]); bx(boarded ? T('#7a5a3a') : W3.mat(pr(i + 30) < 0.3 ? '#ffd28a' : '#1a1d28', { unlit: true }), [wx, wy, z1 + 0.36], [1.6, 1.8, 0.03]);
+        if (boarded) for (let j = 0; j < 2; j++) bx(T('#5a3a1a'), [wx, wy - 0.4 + j * 0.8, z1 + 0.4], [2.0, 0.25, 0.04], [0, 0, (pr(i + j) - 0.5) * 0.4]);
+        if (!poor && !boarded) for (let j = 0; j < 4; j++) bx(T('#3d4148', { spec: 0.6 }), [wx - 0.6 + j * 0.4, wy, z1 + 0.42], [0.05, 1.9, 0.05]); } // bars on the windows
+      // the porch / stoop and the front door of the house
+      bx(T('#8a8a86'), [HX + HW / 2 - 2.5, 0.3, z1 + 1.4], [3.4, 0.6, 2]); bx(T(poor ? '#4a3a2a' : '#1a1a1a', { spec: 0.6 }), [HX + HW / 2 - 2.5, 1.8, z1 + 0.34], [1.4, 2.6, 0.08]); if (!poor) bx(T('#3d4148', { spec: 0.8 }), [HX + HW / 2 - 2.5, 1.8, z1 + 0.42], [1.5, 2.7, 0.04]); // security door
+      if (!poor) { bx(T('#111'), [xw + 0.4, Hh - 0.6, z1 + 0.2], [0.3, 0.25, 0.35]); n(m('sph', sphere(6)), W3.mat('#ff2020', { unlit: true }), [xw + 0.58, Hh - 0.6, z1 + 0.32], [0, 0, 0], [0.05, 0.05, 0.05]); } // camera on the corner
+      // the ground: cracked sidewalk all around, the street down the right side
+      const side = W3.canvasTex('h3side', 256, 256, (x, w, h) => { x.fillStyle = '#7a7a76'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 64) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); } x.strokeStyle = 'rgba(20,20,20,.5)'; for (let i = 0; i < 10; i++) { x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let q = 0; q < 4; q++) { px += (Math.random() - 0.5) * 50; py += (Math.random() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); } });
+      n(m('h3yard', plane(1, 1)), W3.mat([1, 1, 1], { tex: side, spec: 0.05 }), [0, -0.02, 0], [0, 0, 0], [170, 1, 170]);
+      const RX = xw + 9; n(m('h3road', plane(1, 1)), W3.mat('#232427', { spec: 0.1 }), [RX, -0.01, 0], [0, 0, 0], [10, 1, 170]); for (let i = -8; i <= 8; i++) bx(W3.mat('#cdb43a', { unlit: true }), [RX, 0.004, i * 9], [0.22, 0.01, 3]); bx(T('#8a8a86'), [xw + 3.9, 0.1, 0], [0.4, 0.2, 170]); bx(T('#8a8a86'), [RX + 5.1, 0.1, 0], [0.4, 0.2, 170]);
+      for (let i = 0; i < 8; i++) n(m('sph', sphere(6)), T(['#e11d48', '#f8fafc', '#facc15', '#4a3a2a'][i % 4]), [xw + 1 + pr(i) * 2.5, 0.06, z0 + pr(i + 20) * (z1 - z0 + 8)], [0, 0, 0], [0.2, 0.06, 0.15]); // trash in the gutter
+      // across the street: the corner store with the bars, the liquor store, the buildings
+      const shop = (x, z, w2, sign, col) => { const g = G2(x, 0, z, -Math.PI / 2); K(g, brick, [0, 3, 0], [w2, 6, 4]); K(g, W3.mat(col, { unlit: true }), [0, 4.9, 2.03], [w2 * 0.8, 1.0, 0.06]); K(g, W3.mat('#fff2c0', { unlit: true }), [0, 1.6, 2.03], [w2 * 0.6, 2, 0.04]); for (let i = 0; i < 9; i++) K(g, T('#2a2d33', { spec: 0.6 }), [-w2 * 0.3 + i * (w2 * 0.6 / 8), 1.6, 2.08], [0.05, 2.1, 0.05]);
+        const st = W3.canvasTex('h3sign_' + sign, 256, 64, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 36px Impact, sans-serif'; c.textAlign = 'center'; c.fillText(sign, w / 2, 46); }); K(g, W3.mat([1, 1, 1], { tex: st, unlit: true }), [0, 4.9, 2.08], [w2 * 0.78, 0.95, 0.02]); };
+      shop(RX + 8.5, z0 + 2, 8, ['FOOD MART', 'LIQUORS', 'CORNER STORE', 'CHECKS CASHED'][Math.floor(pr(4) * 4)], '#b8102e'); shop(RX + 8.5, z0 + 11, 7, ['CARRY OUT', 'WINGS & FISH', 'HAIR BRAIDING', 'PAWN'][Math.floor(pr(5) * 4)], '#1d4ed8');
+      if (poor) shop(RX + 8.5, z0 - 7, 7, 'CLOSED', '#3a3a3a');
+      // streetlight (half of them busted), hydrant, shoes on the line
+      cy(T('#2a2d33'), [xw + 3.5, 4, z0 + 1], [0.14, 8, 0.14]); bx(T('#2a2d33'), [xw + 4.6, 7.9, z0 + 1], [2.2, 0.14, 0.14]); const lit = pr(6) < (poor ? 0.4 : 0.85); bx(W3.mat(lit ? '#ffd28a' : '#333', { unlit: true }), [xw + 5.5, 7.8, z0 + 1], [0.6, 0.1, 0.35]);
+      if (lit) n(m('h3cone', cylinder(1, 0.05, 1, 12)), W3.mat('#ffe8b0', { alpha: 0.08, blend: true, unlit: true }), [xw + 5.5, 3.9, z0 + 1], [0, 0, 0], [2.4, 7.8, 2.4]);
+      cy(T('#c81e1e', { spec: 0.6 }), [xw + 2.8, 0.45, z0 + 3], [0.25, 0.9, 0.25]); if (poor) for (let i = 0; i < 2; i++) bx(T('#f8fafc'), [RX - 1 + i * 0.4, 6.6, z1 + 4], [0.25, 0.5, 0.15]);
+      // cars at the curb (a hoopty on the poor blocks, something nice on the rich ones), a shopping cart, a mattress
+      if (root.CARS) for (let i = 0; i < (rich ? 3 : 2); i++) try { let cfg = root.CARS.randomCar(seed + i * 11); const c = root.CARS.build(W3, cfg); const g = G2(RX - 2.4, 0, z0 + 1 + i * 7, i % 2 ? 0 : Math.PI); g.kids.push(c); } catch (e) {}
+      if (poor) { bx(T('#a8a8a8', { alpha: 0.7, blend: true }), [xw + 2, 0.6, z1 + 4], [1, 0.9, 0.7]); bx(T('#d8cfb8'), [-W / 2 - 3, 0.15, z1 + 4.5], [3, 0.3, 2], [0, 0.4, 0]); }
+      // the people on the block: a couple standing out front, posted up (shadows at night, so it's anybody)
+      const shade = T('#1b1716', { outline: 0.006 }); for (let i = 0; i < (rich ? 4 : 3); i++) { const px = rich ? (i < 2 ? HX + HW / 2 - 3.6 + i * 2.2 : xw + 2.2) : xw + 1.6 + (i % 2) * 0.9, pz = rich && i < 2 ? z1 + 3.2 : z1 + 2 + i * 1.4; const g = G2(px, 0, pz, pr(i + 50) * 6);
+        K(g, shade, [0, 0.8, 0], [0.45, 1.6, 0.3]); g.kids.push(W3.node(m('sph', sphere(10)), shade, [0, 1.95, 0], [0, 0, 0], [0.24, 0.27, 0.24])); if (pr(i + 60) < 0.5) g.kids.push(W3.node(m('sph', sphere(6)), W3.mat('#ff7a1a', { unlit: true }), [0.2, 1.9, 0.2], [0, 0, 0], [0.04, 0.04, 0.04])); }
+      // the big money spots stay hood: iron fence with spikes, a pit bull, the whips lined up, guards and lights at the lord's compound
+      if (rich) { for (let i = 0; i < 30; i++) cy(T('#111', { spec: 0.8 }), [xw + 3.2, 1.1, z0 - 4 + i * ((z1 - z0 + 12) / 29)], [0.04, 2.2, 0.04]); bx(T('#111'), [xw + 3.2, 2.1, (z0 + z1) / 2 + 2], [0.06, 0.08, z1 - z0 + 12]);
+        { const g = G2(xw + 1.4, 0, z1 + 5.5, -0.8), dog = T('#7a7066'); K(g, dog, [0, 0.45, 0], [0.4, 0.4, 0.9]); K(g, dog, [0, 0.65, 0.5], [0.32, 0.32, 0.35]); for (const lx of [-0.15, 0.15]) for (const lz of [-0.3, 0.3]) K(g, dog, [lx, 0.15, lz], [0.1, 0.3, 0.1]); }
+        if (k === 'lord') { bx(T('#4a4a4e'), [0, 2.5, z0 - 8], [W + HW + 30, 5, 0.8]); for (let i = 0; i < 6; i++) { const lx = -W - HW / 2 + i * ((W + HW + 20) / 5); cy(T('#2a2d33'), [lx, 6, z0 - 8], [0.12, 2, 0.12]); bx(W3.mat('#fffbe6', { unlit: true }), [lx, 7.1, z0 - 7.7], [0.8, 0.3, 0.3]); }
+          n(m('cyl', cylinder(1, 1, 1, 30)), T('#3a3a3e'), [HX, 0.02, z0 - 4], [0, 0, 0], [3.5, 0.04, 3.5]); n(m('h3H', plane(1, 1)), W3.mat('#f8fafc', { unlit: true }), [HX, 0.05, z0 - 4], [0, 0, 0], [1.4, 1, 2]); } } }
+    SKY = { crack: '#0b0a10', corner: '#0c0e16', dope: '#0d1020', supplier: '#0d0f16', plug: '#101830', king: '#121a36', lord: '#0f1628' }[place.home] || '#0b0b12';
     if (R.busted && !dec.d_floor) { for (let i = 0; i < 12 * R.busted; i++) cy(toon(['#e11d48', '#f8fafc', '#facc15', '#7a5a3a'][i % 4]), [(rnd() - 0.5) * (W - 3), 0.08, back + 1 + rnd() * (-back + 4)], [0.12, 0.2, 0.12], [1.57, rnd() * 3, 0]);
       cy(toon('#6b7280', { spec: 0.8 }), [W / 2 - 2.5, 0.35, -1.5], [0.4, 0.7, 0.4]); }
   }

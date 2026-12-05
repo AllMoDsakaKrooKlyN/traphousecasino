@@ -9,8 +9,8 @@
    "size": 166850
   },
   "play/index.html": {
-   "sha256": "c481e5697231c7fd041876c2d2a117519c5de03b26baa68914347cf9f143e310",
-   "size": 28036
+   "sha256": "da76ba6793ac68d6094f28bf8a0e4fb150572afb52c4e21f4cae09a80134b737",
+   "size": 28082
   },
   "play/js/anime.js": {
    "sha256": "2a613dc5367a41e5066c86d2560f685ca1d1b972b1871a88296428f35f94dd04",
@@ -93,12 +93,12 @@
    "size": 22949
   },
   "play/js/house3d.js": {
-   "sha256": "ca2354142040e0060a3c27ceede037b449f5975077c5c7dda3ba9c158e2fb2d0",
-   "size": 30611
+   "sha256": "fbf1783ccf98534d612076cf2f5012e7cbd0ac0b4d7b94d0752a13a526599c52",
+   "size": 33372
   },
   "play/js/housein.js": {
-   "sha256": "f24f35cba0f064ff8e1a2c01004b89c05d38ac8553ff2b32f244abcddb3cbb59",
-   "size": 9528
+   "sha256": "5abb14ab0681bf0b0b1fd5e88f80c8f8fb1b3ce7cb1b3a3170a024fa4b6d5854",
+   "size": 9634
   },
   "play/js/human.js": {
    "sha256": "ee88094c5ca157b58fd0f00bea78977ad54b64daf57371806cff15b024019d33",
@@ -185,8 +185,8 @@
    "size": 41308
   },
   "play/js/updates.js": {
-   "sha256": "fe0957833e1f41d07699a19af5bb2ac9c8c606ebe6691428eef3fb843bdc3bf0",
-   "size": 11002
+   "sha256": "8b0a9897ef66f0a04971a776ec6b4b53126903f3917f5523813117d0e43778b9",
+   "size": 11447
   },
   "play/js/voice.js": {
    "sha256": "3589a5fc37487711a777cab7ab5fee7a594260d0b37bfb972029cb410b80ec30",
@@ -209,7 +209,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "e726b440cc164001999e718b51780d80314709efe06e7857282377be9111127b",
+   "sha256": "35696336da00b304d91bb78c4be84c0e975baa9ee85d1b26d4a0168203c19288",
    "size": 4
   },
   "privacy.html": {
@@ -224,14 +224,14 @@
    "sha256": "703503ca27d388c35dbadfbdc58670ddd7bb31f457ce7861f4dfded50fd22421",
    "size": 59336
   },
-  "www-134.zip": {
-   "sha256": "20f9fbec3a58a5048f5409d13546ffaf2d3c41e5debc67119076dbefb0d09258",
-   "size": 1945226
+  "www-135.zip": {
+   "sha256": "981004acd42660a334068c1f84dcf03377aae869e1b9e8075e5823478bf256bc",
+   "size": 1946419
   },
   "www.json": {
-   "sha256": "522b2459f94b64b104329d69c176e0f2791fb21e1a7df6490285d13637ea0f39",
+   "sha256": "ddf553ffeab4838358515a343fa73516138cb56f51dcc48021e5ec81469997e2",
    "size": 118
   }
  },
- "made": "2026-12-05T05:00:47Z"
+ "made": "2026-12-05T05:04:39Z"
 }
