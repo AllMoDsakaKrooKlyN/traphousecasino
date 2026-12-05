@@ -670,6 +670,6 @@ function appFromGithub_(dir) { const C = CacheService.getScriptCache(); if (C.ge
   const a = JSON.parse(r.getContentText()); if (!a || !/^BidWhist-update-\d+\.apk$/.test(a.file || '')) return;
   const n = +a.file.match(/(\d+)\.apk$/)[1]; let have = 0; const it = dir.getFiles(); while (it.hasNext()) { const f = it.next(); const m = f.isTrashed() ? null : f.getName().match(/(\d+)\.apk$/i); if (m) have = Math.max(have, +m[1]); }
   if (n <= have) return;
-  const b = UrlFetchApp.fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app/' + a.file, { muteHttpExceptions: true }); const bytes = b.getResponseCode() === 200 ? b.getBlob().getBytes() : [];
+  const b = UrlFetchApp.fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app/' + (a.path || a.file), { muteHttpExceptions: true }); const bytes = b.getResponseCode() === 200 ? b.getBlob().getBytes() : [];
   if (bytes.length < 500000) return; if (a.sha256) { const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); if (h !== a.sha256) return; }
   dir.createFile(Utilities.newBlob(bytes, 'application/vnd.android.package-archive', a.file)); C.remove('APP_APK'); }
