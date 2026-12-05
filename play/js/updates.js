@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [147, 'Check for updates', ['⬆️ Tap 📝 (the version button up top) → Check for updates to grab the newest version yourself.', '🎬 People in the movie theaters stand on the ground now.']],
     [146, 'Your house, your way', ['✋ Move your furniture: put your finger (or the mouse) on the couch, rug, plant, fridge or speakers and drag it anywhere in the room. It stays where you put it.', '📺 Videos from your phone play right on your TV now, on the wall, and you stand in front of it.', '💡 Take the hanging light down: Decorate → Lamps → No light.', '🏠 Going inside shows your whole room, wall to wall.', '👣 Nobody floats anymore: everybody stands on the ground with a shadow.', '🧍 Real people hang out front and down the block instead of black shadows.']],
     [145, 'Guys look like guys', ['👦 Boy avatars have a flat, broad chest now.']],
     [144, 'Decorate your real room', ['🛋️ Decorate now shows your actual room, the same one you see from out front of your house, so you see every piece land right where it goes.', '↩️ Backing out without buying puts your old stuff right back.']],

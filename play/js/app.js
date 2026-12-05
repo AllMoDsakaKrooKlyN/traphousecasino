@@ -918,6 +918,13 @@
   const HOT = { v: 0 };
   function tryHot() { if (!HOT.v) return; const busy = mode !== 'home' || NET.code || $('dlg').classList.contains('on') || ($('bgp') && $('bgp').style.display === 'flex'); if (busy) return; HOT.v = 0; toast('⬆️ Got the newest version. Loading it…', 2500); setTimeout(() => { const u = window.BWApp && BWApp.startUrl ? BWApp.startUrl() : ''; if (u && u !== location.href.split(/[?#]/)[0]) location.replace(u); else location.reload(); }, 1200); }
   window.__hotReady = v => { HOT.v = v; tryHot(); }; setInterval(tryHot, 3000);
+  // the ⬆️ button on the main screen: look for an update right now
+  async function checkNow() { sfx('click'); toast('Checking for updates…', 1500); NEWEST.at = 0; const N = await newestFiles(), cur = +RUNV || 0;
+    if (!N.v) { toast('Couldn’t reach the update server. Check your internet and try again.', 3500); return; }
+    if (N.v > cur) {
+      if (window.BWApp && BWApp.checkFiles) { const av = BWApp.versionCode ? +BWApp.versionCode() || 0 : 0; if (N.minApp && av && N.minApp > av) { appDownload(); return; } toast('⬆️ Getting update ' + N.v + '… it loads by itself in a few seconds.', 5000); BWApp.checkFiles(); return; }
+      toast('⬆️ Loading update ' + N.v + '…', 2500); setTimeout(() => { location.replace(location.href.split(/[?#]/)[0] + '?v=' + N.v); }, 900); return; }
+    updSeen = 0; await checkUpdate(); toast('✅ You’re on the newest version (' + cur + ').', 3000); }
   // Older game files? Before you play, check what's online and offer the update (with a download of the app if the files alone can't do it).
   const NEWEST = { at: 0, v: 0, minApp: 0, asked: 0 };
   async function newestFiles() { if (Date.now() - NEWEST.at < 60000) return NEWEST; try { const j = await (await fetch('https://allmodsakakrooklyn.github.io/traphousecasino/www.json?t=' + Date.now(), { cache: 'no-store' })).json(); NEWEST.v = +j.v || 0; NEWEST.minApp = +j.minApp || 0; NEWEST.at = Date.now(); } catch (e) {} return NEWEST; }
@@ -1696,7 +1703,7 @@
   if ($('gTalk')) $('gTalk').onclick = () => { sfx('click'); chatOpen(); };
   for (const id of ['gMusic', 'hMusic']) if ($(id)) $(id).onclick = () => { sfx('click'); musicMenu(); };
   let RUNV = window.UPDATES ? UPDATES[0][0] : ''; fetch('wv.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { const v = parseInt(t, 10); if (v) { RUNV = v; if (window.HUSTLE) HUSTLE.paint(); } }).catch(() => {});
-  function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:56vh;overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['Close', 'btn']]); }
+  function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:min(56vh,calc(100vh - 210px));overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['⬆️ Check for updates', 'btn green', () => checkNow()], ['Close', 'btn ghost']]); }
   if (window.SWITCHES) SWITCHES.attach({ inGame: () => mode === 'game', online: () => !!NET.on, sfx, send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); } });
   if (window.DEV) DEV.attach({ unlockAll: k => unlockAll(k), code: () => NET.on && !NET.watch ? NET.code : '', name: () => S.set.name || 'The owner', gameName: () => { try { return gameLabel()[0]; } catch (e) { return S.game || ''; } }, myPid: () => myPid(), join: c => { closeDialog(); if (NET.code) netLeave(); netJoin(c); },
     kickNow: t => { try { if (NET.code) netLeave(); } catch (e) {} goHome(); setTimeout(() => dialog('<h3>🚫 Kicked out</h3><p>' + esc(t) + '</p>'), 400); },
