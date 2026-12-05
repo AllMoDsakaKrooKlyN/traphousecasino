@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [117, 'Car trunk', ['🚗 Got a car and playing at an outside table? Open 💼 and stash money in your trunk. A stickup kid can’t touch trunk money, but it has to be in there before he comes. Take it back out from 💼 My hustles on the main screen.']],
     [116, 'The owner’s table menu', ['👑 The owner can now pick anybody at the table and hook them up (money, bags, a full set, a top-tier item, a car, the bootleg man) or mess with them (stickup kid, cops, a crackhead selling junk, a random slap, a spilled forty, smoke, a pigeon, a wrong-number call). Everybody at the table sees it happen.']],
     [115, 'Player count: active, total, new', ['👥 The owner’s player count shows three things: active (last 7 days), total connected ever, and new in the last 24 hours.']],
     [114, 'Player count: active and gone quiet', ['👥 The owner’s player count now shows total ever, active (last 7 days), gone quiet (not back in 7+ days) and new today.']],

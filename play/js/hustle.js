@@ -168,7 +168,7 @@
     if (!hood() || !DICE.includes(game) || net < 15000) return 0;
     if (Math.random() > Math.min(0.45, 0.15 + net / 200000)) return 0;
     if (unlocked('enforcer')) { setTimeout(() => A.dialog('<h3>🔫 A stickup kid ran up on you…</h3><p>…and your muscle handled it. He ran off with nothing.</p>'), 600); return 0; }
-    const took = Math.round(net * 0.4); setTimeout(() => { A.addCoins(-took); A.sfx('lose'); A.dialog('<h3>🔫 You got robbed</h3><p>You were hot on the dice and a stickup kid ran up on you on the way out. He took ' + money(took) + '.</p><p class="sub">Get the full Enforcer set from the bootleg man and nobody can rob you.</p>'); }, 600); return took;
+    const took = Math.round(net * 0.4); setTimeout(() => { A.addCoins(-took); A.sfx('lose'); A.dialog('<h3>🔫 You got robbed</h3><p>You were hot on the dice and a stickup kid ran up on you on the way out. He took ' + money(took) + '.' + ((A.state().trunk || 0) > 0 ? ' The ' + money(A.state().trunk) + ' in your trunk is safe.' : '') + '</p><p class="sub">Stash money in your car’s trunk (💼 menu, outside tables) before you get up, or get the full Enforcer set from the bootleg man.</p>'); }, 600); return took;
   }
   // ---------- walk-ups during a game ----------
   let walkT = 0;
@@ -309,7 +309,7 @@
       rapper: () => h.mix && now() < h.mix.until ? '' : '<button class="btn green" data-hx="mix">Drop a tape (' + money(5000) + ')</button>',
       roller: () => '<button class="btn" data-hx="vip">VIP stakes: ' + (h.vip ? 'ON' : 'off') + '</button>' };
     const inner = { pimp: h.hoes + ' working · ' + money(h.hoes * (iced('pimp') ? 600 : 300)) + '/hr', dope: h.packs + ' packs on you', supplier: h.bricks + ' bricks (' + (iced('supplier') ? 10 : 5) + ' max, one every ' + (iced('supplier') ? '1' : '2') + ' hr)', loan: (h.loans || []).length + ' loans out', og: 'Runners move ~3 packs an hour for you', rapper: h.mix && now() < h.mix.until ? (h.mix.hot ? '🔥 Your tape is HOT' : 'Your tape is streaming') : 'No tape out', bodega: 'Making money on its own', lawyer: 'You beat busts', enforcer: 'Nobody can rob you', cheater: 'Wear the full set in a game · level ' + cheatLvl(), roller: 'Wins pay more with VIP on' };
-    A.dialog('<h3>💼 My hustles</h3><p class="sub">🌡️ Heat: <b>' + heat() + '%</b> · the hotter you are, the more the cops roll by and the bigger the chance you get busted. It cools off over time.</p><div style="max-height:46vh;overflow:auto;text-align:left">' + (on.length ? on.map(k => row(k, inner[k] || HUSTLES[k][1])).join('') : '<p>No hustles yet. Catch the bootleg man on the main screen and get a full set: each one unlocks a hustle. Tap ❓ for the full rundown.</p>') + '</div>', (DEV_READY && isBoss() ? [[devOn() ? '👑 Dev fit is on' : '👑 Wear my dev fit', 'btn green', () => { if (!devOn()) { A.state().look.outfit = DEV; A.save(); A.rebuild(); A.toast('👑 Developer fit on. Everything’s unlocked and iced out.', 3500); } }]] : []).concat([['🧥 Bootleg man’s sets', 'btn', () => setTimeout(() => shop('sets'), 40)], ['Close', 'btn ghost']]));
+    A.dialog('<h3>💼 My hustles</h3><p class="sub">🌡️ Heat: <b>' + heat() + '%</b> · the hotter you are, the more the cops roll by and the bigger the chance you get busted. It cools off over time.</p><div style="max-height:46vh;overflow:auto;text-align:left">' + (on.length ? on.map(k => row(k, inner[k] || HUSTLES[k][1])).join('') : '<p>No hustles yet. Catch the bootleg man on the main screen and get a full set: each one unlocks a hustle. Tap ❓ for the full rundown.</p>') + '</div>', ((A.state().trunk || 0) > 0 ? [['🚗 Trunk: take out ' + money(A.state().trunk), 'btn', () => { const S = A.state(); A.addCoins(S.trunk); A.toast('🚗 Took ' + money(S.trunk) + ' out of the trunk.'); S.trunk = 0; A.save(); }]] : []).concat(DEV_READY && isBoss() ? [[devOn() ? '👑 Dev fit is on' : '👑 Wear my dev fit', 'btn green', () => { if (!devOn()) { A.state().look.outfit = DEV; A.save(); A.rebuild(); A.toast('👑 Developer fit on. Everything’s unlocked and iced out.', 3500); } }]] : []).concat([['🧥 Bootleg man’s sets', 'btn', () => setTimeout(() => shop('sets'), 40)], ['Close', 'btn ghost']]));
     const q = s => document.querySelectorAll('#dlgBox ' + s);
     q('[data-hx]').forEach(b => b.onclick = () => { A.close(); doAct(b.dataset.hx); setTimeout(hub, 300); });
   }
@@ -346,11 +346,20 @@
   }
   function buySlot() { const S = A.state(); S.bags = S.bags || 0; if (S.bags < 1) { A.dialog('<h3>Needs a Suspicious Bag</h3><p>A new outfit slot costs ' + A.costHtml(-1, 1) + '.</p>', [['Get bags', 'btn green', () => setTimeout(() => root.PAY && PAY.bagShop(), 60)], ['OK', 'btn ghost']]); return; } A.dialog('<h3>New outfit slot?</h3><p>Costs ' + A.costHtml(-1, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.bags -= 1; S.slotsExtra = (S.slotsExtra || 0) + 1; A.save(); A.paintCoins(); setTimeout(slots, 80); }]]); }
 
+  // ---------- the car trunk: money in the trunk can't be taken in a robbery (you have to put it there first) ----------
+  const hasCar = () => { const c = A && A.state().car; return !!(c && c.c_car); };
+  function trunk() {
+    const S = A.state(); S.trunk = S.trunk || 0; const T = root.TG_CUR && root.TG_CUR(), atTable = !!(T && A.inGame()), have = atTable ? T.get() : S.coins;
+    const put = n => { n = Math.floor(Math.min(n, atTable ? T.get() : S.coins)); if (n <= 0) { A.toast('Nothing to put in.'); return; } if (atTable) T.take(n); else A.addCoins(-n); S.trunk += n; A.save(); A.sfx('chip'); A.toast('🚗 Put ' + money(n) + ' in the trunk. ' + money(S.trunk) + ' in there now.', 3000); };
+    const opts = [['25%', 0.25], ['Half', 0.5], ['All of it', 1]].map(([l, f]) => [l + ' (' + money(have * f) + ')', 'btn green', () => put(have * f)]);
+    A.dialog('<h3>🚗 Your trunk</h3><p class="sub">Money in the trunk can’t be taken when a stickup kid runs up on you. It has to be in there <b>before</b> he comes. ' + (atTable ? 'This comes off your money on the table.' : 'This comes out of your pocket.') + '</p><p style="font-size:20px;font-weight:900">In the trunk: ' + money(S.trunk) + '</p>',
+      opts.concat(S.trunk > 0 && !atTable ? [['Take it all out', 'btn', () => { A.addCoins(S.trunk); A.toast('🚗 Took ' + money(S.trunk) + ' out of the trunk.'); S.trunk = 0; A.save(); }]] : []).concat([['Close', 'btn ghost']]));
+  }
   // ---------- the in-game quick menu: a 💼 button at the table that drops down what you can do right here ----------
   let callT = 0;
   function walkOpts() { const h = H(), o = []; if (unlocked('dope') && h.packs > 0) o.push('dope'); if (unlocked('loan')) o.push('loan'); if (unlocked('barber')) o.push('barber'); if (unlocked('bodega')) o.push('bodega'); if (unlocked('chop') && A.outside()) o.push('chop'); if (unlocked('repo') && A.outside()) o.push('repo'); return o; }
   function paintQuick() {
-    let b = $('hxQuick'); const show = A && hood() && A.inGame() && (isBoss() || Object.keys(HUSTLES).some(unlocked));
+    let b = $('hxQuick'); const show = A && hood() && A.inGame() && (isBoss() || Object.keys(HUSTLES).some(unlocked) || (hasCar() && A.outside()));
     if (!show) { if (b) b.remove(); const p = $('hxQuickP'); if (p) p.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'hxQuick'; b.className = 'btn'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 64px);z-index:41;padding:7px 11px;font-weight:900;background:rgba(20,12,30,.92);border:1px solid rgba(255,211,90,.6);color:#ffe08a'; b.onclick = () => { A.sfx('click'); const p = $('hxQuickP'); if (p) p.remove(); else quick(); }; document.body.appendChild(b); }
     b.innerHTML = '💼 ▾<small style="display:block;font-weight:700;font-size:10px">heat ' + heat() + '%</small>';
@@ -360,6 +369,7 @@
     const r = (k, label, note) => rows.push('<button class="btn' + (k ? '' : ' ghost') + '" ' + (k ? 'data-q="' + k + '"' : 'disabled') + ' style="display:block;width:100%;text-align:left;margin:3px 0;padding:6px 9px;font-size:13px">' + label + (note ? '<small style="display:block;opacity:.75;font-weight:600">' + note + '</small>' : '') + '</button>');
     if (DEV_READY && isBoss() && !devOn()) r('dev', '👑 Put on my developer fit', 'Every hustle, iced out, plus cheating');
     if (tot >= 50) r('collect', '💰 Collect ' + money(tot));
+    if (hasCar() && out) r('trunk', '🚗 Trunk: ' + money(A.state().trunk || 0), 'Stash money before a stickup kid comes');
     const wo = walkOpts(); if (wo.length) r(now() < callT ? '' : 'call', '🤝 Call somebody over', wo.map(k => HUSTLES[k][0].split(' ')[0]).join(' ') + (now() < callT ? ' · wait ' + Math.ceil((callT - now()) / 1000) + 's' : ''));
     if (cheating()) r('cheat', '🃏 Cheat · level ' + cheatLvl(), 'Table is watching ' + Math.round(h.cheat.sus) + '%');
     if (unlocked('pimp')) r('hire', '🧥 Hire one (' + money(10000) + ')', h.hoes + ' working');
@@ -377,6 +387,7 @@
       else if (k === 'collect') collect();
       else if (k === 'call') { callT = now() + 25000; const o = walkOpts(); if (!$('hxWalk') && o.length) walkUp(o[Math.floor(Math.random() * o.length)]); }
       else if (k === 'cheat') cheatMenu();
+      else if (k === 'trunk') trunk();
       else doAct(k);
       paintQuick(); });
     setTimeout(() => { const off = e => { if (!p.contains(e.target) && e.target.id !== 'hxQuick') { p.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 50);
