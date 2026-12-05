@@ -15,32 +15,44 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <div id="wait">
   <h1>TRAP HOUSE CASINO · TV</h1>
   <div class="sub">Put the game on this TV</div>
-  <div id="code">······</div>
-  <ol><li>Open Trap House Casino on your phone</li><li>Tap <b>📺 Cast</b> at the top</li><li>Type this code</li></ol>
+  <div style="display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap"><div id="code">······</div><div id="qr" style="background:#fff;padding:1.2vh;border-radius:2vh;line-height:0"></div></div>
+  <ol><li>Scan the square with your phone camera, <b>or</b></li><li>Open Trap House Casino, tap <b>📺</b> at the top and type the code</li></ol>
   <div class="sub">Phone and TV on the same Wi-Fi works best.</div>
   <div id="st">Getting a code…</div>
 </div>
-<video id="v" autoplay playsinline></video>
+<video id="v" autoplay playsinline></video><div id="stage" style="position:absolute;left:50%;top:50%;transform-origin:0 0;display:none;overflow:hidden;background:#000"><iframe id="ov" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none" allowtransparency="true"></iframe></div><iframe id="yt" allow="autoplay; encrypted-media" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000"></iframe>
 <button id="tap">🔊 Tap for sound</button>
-<script>
+<script src="../play/js/qr.js"></script><script>
 // The game's own cast: this page shows a code, your phone sends its picture and sound straight here (no phone casting needed).
 var SRV = ['https://traphouse-server.ianztime.workers.dev/'], A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '', pc = null, timer = null;
 function mk() { var c = ''; var r = new Uint32Array(6); crypto.getRandomValues(r); for (var i = 0; i < 6; i++) c += A[r[i] % A.length]; return c; }
+// the whole game: the phone's screens, menus and pop-ups are rebuilt here and laid over its picture, at the phone's own size, scaled to fill the TV
+var BIG = {}, CSS = '', LAST = null;
+function ovDoc() { return document.getElementById('ov').contentDocument; }
+function setCss(t) { CSS = t; var d = ovDoc(); d.open(); d.write('<!DOCTYPE html><html><head><base href="https://allmodsakakrooklyn.github.io/traphousecasino/play/"><meta charset="utf-8"><style>' + CSS.replace(/<\/style/gi, '') + '</style><style>html,body{background:transparent!important;overflow:hidden!important} canvas{visibility:hidden!important} #gl{display:none!important} *{animation-play-state:running}</style></head><body></body></html>'); d.close(); if (LAST) setDom(LAST); }
+function fit() { if (!LAST) return; var sc = Math.min(innerWidth / LAST.w, innerHeight / LAST.h), g = document.getElementById('stage'); g.style.width = LAST.w + 'px'; g.style.height = LAST.h + 'px'; g.style.transform = 'scale(' + sc + ') translate(-50%,-50%)'; }
+function setDom(D) { LAST = D; var d = ovDoc(); if (!d || !d.body) return; d.documentElement.className = D.hcls || ''; d.body.className = D.cls || ''; d.body.innerHTML = D.html;
+  var g = document.getElementById('stage'), v = document.getElementById('v'); if (v.parentNode !== g) { g.insertBefore(v, g.firstChild); } g.style.display = 'block'; v.style.position = 'absolute'; v.style.inset = 'auto'; v.style.left = D.v[0] + 'px'; v.style.top = D.v[1] + 'px'; v.style.width = D.v[2] + 'px'; v.style.height = D.v[3] + 'px'; v.style.objectFit = 'fill'; fit(); }
+addEventListener('resize', fit);
 function st(t) { document.getElementById('st').textContent = t; }
 async function call(body) { for (var u of SRV) { try { var r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op: 'castSig', side: 'tv', code: code }, body)) }); var j = await r.json(); if (j) return j; } catch (e) {} } return { ok: false }; }
 function gathered(p) { return new Promise(function (res) { if (p.iceGatheringState === 'complete') return res(); var t = setTimeout(res, 4000); p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); }
-function reset(msg) { try { if (pc) pc.close(); } catch (e) {} pc = null; var v = document.getElementById('v'); v.srcObject = null; v.style.display = 'none'; document.getElementById('tap').style.display = 'none'; document.getElementById('wait').style.display = 'flex'; code = mk(); document.getElementById('code').textContent = code; st(msg || 'Waiting for a phone…'); call({ hello: 1 }); }
+function reset(msg) { try { if (pc) pc.close(); } catch (e) {} pc = null; var v = document.getElementById('v'); if (v.parentNode.id === 'stage') { document.body.insertBefore(v, document.getElementById('stage')); v.removeAttribute('style'); } document.getElementById('stage').style.display = 'none'; LAST = null; CSS = ''; v.srcObject = null; v.style.display = 'none'; document.getElementById('tap').style.display = 'none'; document.getElementById('wait').style.display = 'flex'; code = mk(); document.getElementById('code').textContent = code; try { var q = document.getElementById('qr'); q.innerHTML = ''; var cv = QR.toCanvas('https://allmodsakakrooklyn.github.io/traphousecasino/play/?cast=' + code, 400); cv.style.width = cv.style.height = '26vh'; q.appendChild(cv); } catch (e) {} st(msg || 'Waiting for a phone…'); call({ hello: 1 }); }
 async function take(m) {
   if (m.t === 'offer') {
     if (pc) try { pc.close(); } catch (e) {}
     pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
     var v = document.getElementById('v'), ms = new MediaStream();
+    pc.ondatachannel = function (e) { e.channel.onmessage = function (ev) { var m = {}; try { m = JSON.parse(ev.data); } catch (x) {} var f = document.getElementById('yt'), v = document.getElementById('v');
+      if (m.t === 'css' || m.t === 'dom') { var B = BIG[m.t] = BIG[m.t] && BIG[m.t].id === m.id ? BIG[m.t] : { id: m.id, parts: [] }; B.parts[m.i] = m.p; if (B.parts.filter(function (x) { return x !== undefined; }).length < m.n) return; var txt = B.parts.join(''); BIG[m.t] = null; if (m.t === 'css') setCss(txt); else setDom(JSON.parse(txt)); return; }
+      if (m.t === 'movie' && m.yt) { var src = 'https://allmodsakakrooklyn.github.io/traphousecasino/yt.html?ui=0&v=' + encodeURIComponent(m.yt) + '&s=' + Math.max(0, Math.floor(m.s || 0)); if (f.dataset.k !== m.yt + '|' + m.at) { f.dataset.k = m.yt + '|' + m.at; f.src = src; } f.style.display = 'block'; v.style.opacity = '0'; setTimeout(function () { try { f.contentWindow.postMessage({ cmd: 'unmute' }, '*'); } catch (x) {} }, 2500); }
+      if (m.t === 'game') { f.style.display = 'none'; f.removeAttribute('src'); f.dataset.k = ''; v.style.opacity = '1'; } }; }; // theater movies play straight on the TV, full quality
     pc.ontrack = function (e) { ms.addTrack(e.track); v.srcObject = ms; v.style.display = 'block'; document.getElementById('wait').style.display = 'none'; v.play().catch(function () { v.muted = true; v.play(); document.getElementById('tap').style.display = 'block'; }); };
     pc.onconnectionstatechange = function () { if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected')) setTimeout(function () { if (pc && pc.connectionState !== 'connected') reset('The phone stopped casting. Ready for the next one.'); }, 3000); };
     await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
     await call({ data: JSON.stringify({ t: 'answer', sdp: pc.localDescription.sdp }) }); st('Connecting…');
   }
-  if (m.t === 'bye') reset('The phone stopped casting. Ready for the next one.');
+  if (m.t === 'bye') { var f0 = document.getElementById('yt'); f0.style.display = 'none'; f0.removeAttribute('src'); } if (m.t === 'bye') reset('The phone stopped casting. Ready for the next one.');
 }
 async function loop() { var j = await call({ hello: 1 }); if (j && j.ok) for (var d of j.msgs || []) { try { await take(JSON.parse(d)); } catch (e) {} } timer = setTimeout(loop, pc && pc.connectionState === 'connected' ? 5000 : 1500); }
 document.getElementById('tap').onclick = function () { var v = document.getElementById('v'); v.muted = false; v.play(); this.style.display = 'none'; };

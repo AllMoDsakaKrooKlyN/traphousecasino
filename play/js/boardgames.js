@@ -501,7 +501,7 @@
       else if (c[1] === 'repair2') { let n = 0; HBOARD.forEach((sq, i) => { if (own[i] === p.i && lvl[i]) n += lvl[i] <= 3 ? 40 * lvl[i] : 115; }); if (n) pay(p, n, 'pot'); }
       else if (c[1] === 'fwd') { await moveTo(p, (p.pos + c[2]) % NS); return land(p, 0); }
       else if (c[1] === 'bus') { let d = p.pos; do d = (d + 1) % NS; while (HBOARD[d].k !== 'bus'); await moveTo(p, d); const o = own[d]; if (o != null && o !== p.i && !pl[o].out) { const r = rentOf(d, 0) * 2; pay(p, r, o); say(TOK[p.i] + ' paid ' + TOK[o] + ' double: 🪙' + r); if (p.cash < 0) await settle(p, o); paint(); return; } return land(p, 0); }
-      else if (c[1] === 'free') p.free++; else if (c[1] === 'to') { const dst = typeof c[2] === 'string' ? Math.max(0, SQ(c[2])) : c[2]; await moveTo(p, dst); if (dst === 0) { p.cash += 200; } return land(p, 0); }
+      else if (c[1] === 'free') { p.free++; if (p.i === 0) try { if (!A().state().jailCard) A().toast('🎟️ Hold on to it: if you still have it when the game ends, you keep it for real County.', 4500); } catch (e) {} } else if (c[1] === 'to') { const dst = typeof c[2] === 'string' ? Math.max(0, SQ(c[2])) : c[2]; await moveTo(p, dst); if (dst === 0) { p.cash += 200; } return land(p, 0); }
       else if (c[1] === 'back') { p.pos = (p.pos + NS - c[2]) % NS; paint(); return land(p, 0); }
       else if (c[1] === 'each') pl.forEach(q => { if (q !== p && !q.out) { q.cash -= c[2]; p.cash += c[2]; } });
       else if (c[1] === 'eachpay') pl.forEach(q => { if (q !== p && !q.out) { p.cash -= c[2]; q.cash += c[2]; } });
@@ -550,7 +550,9 @@
             if (k >= 0 && k < B.length) { const i = B[k]; p.cash -= GRP[HBOARD[i].g][1]; lvl[i] = (lvl[i] || 0) + 1; say('You put up ' + BLD_NAME(lvl[i]) + ' on ' + HBOARD[i].n); A().sfx('chip'); paint(); } } } }
       turn = (turn + 1) % 4; if (turn === 0) round++;
     }
-    closePanel(); if (quit === true) return false;
+    closePanel();
+    try { const S = A().state(); if (pl[0].free > 0 && !S.jailCard) { S.jailCard = 1; A().save(); A().toast('🎟️ You kept your Get Out of County Free card. It works in the real game: use it if you ever get locked up. (You can only carry one.)', 6000); } } catch (e) {} // an unused get-out card comes home with you
+    if (quit === true) return false;
     const alive = pl.filter(q => !q.out).sort((a, b) => worth(b) - worth(a)), win = alive[0] && alive[0].i === 0;
     return H.endDialog(win ? '🏆 You run the block! Worth 🪙' + worth(pl[0]).toLocaleString() : (alive[0] ? TNAME[alive[0].i] + ' runs the block.' : 'Game over.') + ' You ended with 🪙' + Math.max(0, worth(pl[0])).toLocaleString() + '.', win ? 400 : 0, run, !win);
   }

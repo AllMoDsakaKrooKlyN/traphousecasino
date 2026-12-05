@@ -37,6 +37,8 @@ function handle_(p) {
     if (op === 'codes') return listCodes_(p);
     if (op === 'redeem') return redeem_(p);
     if (op === 'sig') return sig_(p);
+    if (op === 'crewPicGet') return crewPicGet_(p);
+    if (op === 'crewPicPut') return crewPicPut_(p);
     if (op === 'castSig') return castSig_(p); // the game's own cast-to-TV: passes the phone's and the TV's connection notes
     if (op === 'payCfg') return payPublic_();
     if (op === 'payAdmin') return payAdmin_(p);
@@ -607,3 +609,17 @@ function playerStats_() {
   const ms = x => x instanceof Date ? x.getTime() : Date.parse(String(x) + 'T12:00:00-05:00') || 0, new24 = them.filter(function (r) { return ms(r[1]) >= Date.now() - 864e5; }).length; // first time in the last 24 hours
   return { total: them.length, active: active, new24: new24, quiet: them.length - active, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
 }
+
+// ---------- crew banner pictures. The crew itself lives on the fast server; only its leader can put a picture up,
+// checked by asking the fast server which crew this sign-in leads. Pictures are kept as small files in one Drive folder.
+function crewPicDir_() { const n = 'Trap House crew pictures', it = DriveApp.getFoldersByName(n); return it.hasNext() ? it.next() : DriveApp.createFolder(n); }
+function crewPicGet_(p) { const ids = String(p.ids || '').toUpperCase().split(',').filter(function (x) { return /^[A-Z0-9]{3,12}$/.test(x); }).slice(0, 40), C = CacheService.getScriptCache(), out = {}; let dir = null;
+  ids.forEach(function (id) { let v = C.get('cpic_' + id); if (v === null) { dir = dir || crewPicDir_(); const it = dir.getFilesByName(id + '.txt'); v = it.hasNext() ? it.next().getBlob().getDataAsString() : ''; try { C.put('cpic_' + id, v, 21600); } catch (e) {} } if (v) out[id] = v; });
+  return { ok: true, pics: out }; }
+function crewPicPut_(p) { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return { ok: false, error: 'Sign in first.' };
+  const img = String(p.img || ''); if (img && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > 90000)) return { ok: false, error: 'That picture is too big.' };
+  const fast = (srvList_().servers || []).filter(function (u) { return !/script\.google\.com/.test(u); })[0]; if (!fast) return { ok: false, error: 'Try again in a minute.' };
+  let c = null; try { const j = JSON.parse(UrlFetchApp.fetch(fast, { method: 'post', payload: JSON.stringify({ op: 'crewMine', tok: tok }), contentType: 'text/plain', muteHttpExceptions: true }).getContentText()); c = j && j.crew; } catch (e) {}
+  if (!c || !c.leader) return { ok: false, error: 'Only the crew leader can change the banner.' };
+  const id = String(c.code || c.id).toUpperCase(); return lock_(function () { const dir = crewPicDir_(), it = dir.getFilesByName(id + '.txt'); while (it.hasNext()) it.next().setTrashed(true);
+    if (img) dir.createFile(id + '.txt', img, 'text/plain'); CacheService.getScriptCache().put('cpic_' + id, img, 21600); return { ok: true, id: id, img: img }; }); }

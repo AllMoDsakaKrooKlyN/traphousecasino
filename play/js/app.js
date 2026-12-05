@@ -109,14 +109,15 @@
   }
 
   // ---------- sound & buzz ----------
-  let AC = null;
+  let AC = null, FXD = null; /* FXD: copy of game sounds for the TV when casting */
+  function sfxStream() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); FXD = FXD || AC.createMediaStreamDestination(); return FXD.stream; } catch (e) { return null; } }
   function sfx(kind) {
     if (S.set.vibrate && navigator.vibrate) { if (kind === 'card') navigator.vibrate(8); if (kind === 'win') navigator.vibrate([20, 40, 30]); if (kind === 'no') navigator.vibrate(40); }
     if (!S.set.sound) return;
     try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime;
-      const tone = (f, d, type, v, at) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + (at || 0)); g.gain.exponentialRampToValueAtTime(v || 0.15, t + (at || 0) + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + (at || 0) + d); o.connect(g); g.connect(AC.destination); o.start(t + (at || 0)); o.stop(t + (at || 0) + d + 0.05); };
-      const noise = (d, v, f) => { const b = AC.createBuffer(1, AC.sampleRate * d, AC.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3); const s = AC.createBufferSource(); s.buffer = b; const fl = AC.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f || 2500; const g = AC.createGain(); g.gain.value = v || 0.5; s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(); };
+      const tone = (f, d, type, v, at) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + (at || 0)); g.gain.exponentialRampToValueAtTime(v || 0.15, t + (at || 0) + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + (at || 0) + d); o.connect(g); g.connect(AC.destination); if (FXD) g.connect(FXD); o.start(t + (at || 0)); o.stop(t + (at || 0) + d + 0.05); };
+      const noise = (d, v, f) => { const b = AC.createBuffer(1, AC.sampleRate * d, AC.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3); const s = AC.createBufferSource(); s.buffer = b; const fl = AC.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f || 2500; const g = AC.createGain(); g.gain.value = v || 0.5; s.connect(fl); fl.connect(g); g.connect(AC.destination); if (FXD) g.connect(FXD); s.start(); };
       if (kind === 'card') noise(0.09, 0.6, 3000);
       if (kind === 'deal') noise(0.05, 0.35, 4000);
       if (kind === 'click') tone(660, 0.06, 'triangle', 0.08);
@@ -1795,7 +1796,7 @@
   if (window.JAIL) JAIL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); }, dialog, toast, sfx, isOwner: () => isOwner(), goHome: () => goHome(), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, pid: () => myPid(), name: () => S.set.name || 'Player' });
   if (window.POOL) POOL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
   if (window.ARCADE) ARCADE.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
-  if (window.CAST) CAST.attach({ toast, dialog, fast: () => fastSrv(), hd: on => { if (!R) return; if (on) { R._ratio0 = R._ratio0 || R.ratio; R.ratio = Math.max(R._ratio0, Math.min(3, 1920 / Math.max(320, R.canvas.clientWidth))); } else if (R._ratio0) { R.ratio = R._ratio0; R._ratio0 = 0; } } }); // sharp 1080p picture on the TV while casting
+  if (window.CAST) CAST.attach({ toast, dialog, sfxStream, fast: () => fastSrv(), hd: on => { if (!R) return; if (on) { R._ratio0 = R._ratio0 || R.ratio; R.ratio = Math.max(R._ratio0, Math.min(3, 1920 / Math.max(320, R.canvas.clientWidth))); } else if (R._ratio0) { R.ratio = R._ratio0; R._ratio0 = 0; } } }); // sharp 1080p picture on the TV while casting
   if ($('hCast')) $('hCast').onclick = () => { sfx('click'); CAST.open(); };
   if (window.STRIP) STRIP.attach({ state: () => S, toast, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, R: () => R, coinHtml: (n, s2) => coinHtml(n, s2), owned: (c, v) => owned(c, v), buy: (c, v, l, done) => buy(c, v, l, done), wear: (c, v) => { if (/^c_/.test(c)) { S.car = S.car || {}; S.car[c] = v; } else S.look[c] = v; save(); try { cloudSave(false); } catch (e) {} },
     camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'strip'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'strip') rebuildScene(); }, back: () => goHome() });
