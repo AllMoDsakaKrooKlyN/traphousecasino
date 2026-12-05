@@ -19,13 +19,14 @@
     ['cv1', '💎 Velvet Rope VIP (upstairs)', 'spot', 'Upstairs past the rope: private pole, big screen, bottle service.'],
     ['cb2', '🪩 The Busted Pole', 'spot', 'Sticky floors, one working light, the DJ is somebody’s cousin. Free to walk in.'],
     ['cb3', '🍸 Lil Mike’s After Hours', 'spot', 'Basement spot that opens when everything else closes. Free to walk in.']];
+  ROOMS.push(['ar1', '🕹️ Lil Ray’s Arcade', 'spot', 'Seven cabinets, sticky buttons, the change machine works sometimes.']);
   const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
   const DRINKS = [['🥃', 'Henny on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
-  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5] };
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -190,6 +191,24 @@
   function dancer(W3, scene, at, ph, col) { try { const look = Object.assign({}, root.ANIME.randomLook(() => ((ph * 7919 + 13) % 997) / 997), { g: 'girl', outfit: 'pole', color: col, hat: 'none', glasses: 'none', face: 'none', face2: 'none' }); const P = W3.buildPlayer(look); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0];
       const spin = W3.group([at[0], at[1], at[2]], [0, ph, 0]), off = W3.group([0, 0, 0.62], [0, Math.PI, 0]); off.kids.push(P); spin.kids.push(off); scene.kids.push(spin); T.dancers.push({ P, spin, ph, mv: ['wine', 'shimmy', 'wine', 'bounce'][ph % 4] }); } catch (e) {} }
   function npc(W3, scene, look, at, ry) { try { const P = W3.buildPlayer(Object.assign({ anime: 1 }, root.ANIME.DEFAULT, look)); if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { l[0].rot = [0, 0, 0]; l[1].rot = [0, 0, 0]; }); P.pos = [0, P.standY || 2.62, 0]; const g = W3.group(at, [0, ry, 0]); g.kids.push(P); g.kids.push(W3.blob(1.5, 1.5, 0.5)); scene.kids.push(g); return P; } catch (e) { return null; } }
+  // ---------- the arcade: a row of cabinets, each one shows its game; tap a game up top to play it ----------
+  function arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) {
+    const carpet = W3.canvasTex('arCarpet', 256, 256, (x, w, h) => { x.fillStyle = '#120a2a'; x.fillRect(0, 0, w, h); const c = ['#ff2e9a', '#22d3ee', '#fde047', '#a855f7']; for (let i = 0; i < 90; i++) { x.strokeStyle = c[i % 4]; x.lineWidth = 3; x.beginPath(); const px = Math.random() * w, py = Math.random() * h; x.arc(px, py, 4 + Math.random() * 8, 0, Math.random() * 5); x.stroke(); } });
+    add(m('arFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: carpet, spec: 0.1 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT('arWall', '#1b1030', 'LIL RAY’S ARCADE · NO REFUNDS · NO FIGHTING (EXCEPT ON THE MACHINES)', '#fde047'), spec: 0.05 });
+    bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#0a0a0d'), [0, 8, 0], [30, 0.3, 22]);
+    const games = root.ARCADE ? root.ARCADE.GAMES : []; T.cabs = [];
+    games.forEach((g, i) => { const onBack = i < 5, x = onBack ? -10 + i * 5 : -14, z = onBack ? -8.6 : -2 + (i - 5) * 5, ry = onBack ? 0 : Math.PI / 2, grp = W3.group([x, 0, z], [0, ry, 0]), k = (mt, p, sz, r) => grp.kids.push(W3.node(m('box', G.box(1, 1, 1)), mt, p, r || [0, 0, 0], sz));
+      k(toon('#151021', { spec: 0.6 }), [0, 2.2, 0], [2.4, 4.4, 1.8]); k(toon(g.col, { spec: 1 }), [-1.21, 2.2, 0], [0.04, 4.4, 1.8]); k(toon(g.col, { spec: 1 }), [1.21, 2.2, 0], [0.04, 4.4, 1.8]);
+      const scr = W3.canvasTex('arScr_' + g.id, 256, 160, (x2, w, h) => { const gr = x2.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#05020a'); gr.addColorStop(1, g.col); x2.fillStyle = gr; x2.fillRect(0, 0, w, h); x2.font = '64px system-ui'; x2.textAlign = 'center'; x2.fillText(g.icon, w / 2, 86); x2.font = '900 26px Impact, sans-serif'; x2.fillStyle = '#fff'; x2.fillText(g.name.toUpperCase(), w / 2, 136); });
+      k(W3.mat([1, 1, 1], { tex: scr, unlit: true }), [0, 3.0, 0.92], [1.9, 1.3, 0.04]); k(W3.mat(g.col, { unlit: true }), [0, 4.2, 0.92], [2.2, 0.4, 0.06]);
+      k(toon('#222'), [0, 1.9, 1.15], [2.2, 0.15, 0.7], [-0.3, 0, 0]); grp.kids.push(W3.node(m('sph', G.sphere(8)), toon('#ef4444', { spec: 2 }), [-0.5, 2.2, 1.2], [0, 0, 0], [0.12, 0.12, 0.12])); grp.kids.push(W3.node(m('sph', G.sphere(8)), toon('#3b82f6', { spec: 2 }), [0.5, 2.2, 1.2], [0, 0, 0], [0.12, 0.12, 0.12]));
+      scene.kids.push(grp); T.cabs.push({ g, at: onBack ? [x, 2.5, z + 3] : [x + 3, 2.5, z] }); spots.push(onBack ? [x, 0, z + 2.2, Math.PI, 'stand'] : [x + 2.2, 0, z, -Math.PI / 2, 'stand']); });
+    // change machine, prize counter, neon
+    bx(toon('#e5e7eb', { spec: 1.4 }), [13.6, 2, -6], [1.4, 4, 1.8]); bx(W3.mat('#22c55e', { unlit: true }), [12.88, 2.6, -6], [0.05, 0.6, 1]);
+    bx(toon('#1f2937'), [10, 1.1, 6], [8, 2.2, 1.4]); for (let i = 0; i < 8; i++) add(m('sph', G.sphere(8)), toon(['#ff2e9a', '#fde047', '#22d3ee', '#22c55e'][i % 4]), [6.8 + i * 0.9, 2.6, 6], [0, 0, 0], [0.35, 0.35, 0.35]);
+    bx(W3.mat('#ff2e9a', { unlit: true }), [0, 7.7, -9.8], [29, 0.12, 0.06]); bx(W3.mat('#22d3ee', { unlit: true }), [-14.8, 7.7, 0], [0.06, 0.12, 21]);
+    for (let i = 0; i < 6; i++) spots.push([-4 + i * 2, 0, 3 + (i % 2), Math.PI, 'stand']);
+  }
   function club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT) {
     const id = T.room[0], vip = id === 'cv1', big = id === 'cb1', busted = id === 'cb2' || id === 'cb3';
     const pal = { cb1: ['#2a0f2e', '#ff2e9a', '#7c3aed', 'VELVET ROPE'], cv1: ['#1a0d20', '#ffcc33', '#ff2e9a', 'VIP · VELVET ROPE'], cb2: ['#2a2420', '#ff5a3c', '#3b82f6', 'THE BUSTED POLE'], cb3: ['#101820', '#22d3ee', '#a855f7', 'LIL MIKE’S AFTER HOURS'] }[id];
@@ -244,6 +263,7 @@
     const room = (key, base, sign, col, floorTex) => { add(m('spFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floorTex, spec: 0.2 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 });
       bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#1a1a1e'), [0, 8, 0], [30, 0.3, 22]); };
     if (CLUBS[id]) club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
+    else if (id === 'ar1') arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (id === 'bb1') {
       room('spWallBB', '#e8e1cf', 'UNCLE RELL’S CUTS · NO CUSSIN (WE CUSS)', '#b8102e', tile('spTileBB', '#111', '#eee'));
       // the TV up on the wall (it shows whatever is on in the theaters), the mirror, the chairs, the waiting bench
@@ -338,6 +358,8 @@
     document.body.appendChild(ui);
     document.getElementById('thLeave').onclick = () => leave();
     document.getElementById('thWho').onclick = () => whoList();
+    if (T.room[0] === 'ar1' && root.ARCADE) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:94vw';
+      root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => { const c = (T.cabs || [])[i]; if (c) { T.fit = false; T.focus = c.at.slice(); T.dist = 7; T.yaw = i < 5 ? 0 : Math.PI / 2; T.pitch = 0.15; } setTimeout(() => root.ARCADE.play(g.id), 600); }; bar.appendChild(b); }); ui.appendChild(bar); }
     if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
       const go = (lab, fn) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto'; b.textContent = lab; b.onclick = () => { A.toast && 0; fn(); }; bar.appendChild(b); };
       const look = (at, d) => { if (!at) return; T.fit = false; T.focus = at.slice(); T.dist = d; paintFit(); };
