@@ -12,8 +12,8 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet']);
-const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1'], TH_CAP = { pl1: 40 };
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat']);
+const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3'], TH_CAP = { pl1: 40, cv1: 30 };
 
 export default {
   async fetch(req, env) {
@@ -64,6 +64,48 @@ export class Hub {
   }
   async webSocketClose(ws) { const me = ws.deserializeAttachment(); if (me && me.room && me.i) this.thBroadcast(me.room, { t: 'del', i: me.i }, ws); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
+  // ---------- crews: up to 100 people under one leader. A player is known here only by a fingerprint of their sign-in key
+  // (plus the friend code and name they show), so nobody can act for somebody else.
+  async crew(op, p, now, pid, clean) {
+    const S = this.state.storage, tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return json({ ok: false, error: 'Sign in first.' });
+    const kh = await sha('crew:' + tok), mineId = await S.get('ck_' + kh), get = async id => id ? S.get('crew_' + id) : null;
+    const idx = async () => (await S.get('crews')) || {}, lvlOf = pts => 1 + Math.floor(Math.sqrt((pts || 0) / 60));
+    const sum = c => ({ id: c.id, name: c.name, tag: c.tag, em: c.em, col: c.col, ban: c.ban, locked: !!c.locked, auto: !!c.auto, n: c.mem.length, lead: (c.mem.find(m => m.kh === c.lead) || {}).name || '', pts: c.pts || 0, lvl: lvlOf(c.pts), turf: c.turf || '' });
+    const save = async c => { await S.put('crew_' + c.id, c); const I = await idx(); I[c.id] = sum(c); await S.put('crews', I); };
+    const pub = (c, me) => { const o = sum(c); o.mem = c.mem.map(m => ({ pid: m.pid, name: m.name, lead: m.kh === c.lead, at: m.at, pts: m.pts || 0, on: now - ((this.on.get(m.pid) || {}).at || 0) < 4 * 60000 })); o.motd = c.motd || ''; o.blk = c.blk || 0; o.chat = c.chat || []; o.wall = Object.entries(c.wall || {}).filter(([k]) => c.mem.some(m => m.pid === k)).map(([k, w]) => Object.assign({ pid: k }, w)); o.code = c.id; o.leader = !!me && me === c.lead; if (o.leader) o.req = (c.req || []).map(r => ({ pid: r.pid, name: r.name, at: r.at })); return o; };
+    const me = { pid: pid(p.pid), name: clean(p.name, 14) || 'Player' };
+    const take = async (c, who) => { c.mem.push({ kh, pid: who.pid, name: who.name, at: now, pts: 0 }); c.req = (c.req || []).filter(r => r.kh !== kh); await S.put('ck_' + kh, c.id); await save(c); };
+    if (op === 'crewMine') { const c = await get(mineId); if (!c) { if (mineId) await S.delete('ck_' + kh); return json({ ok: true, crew: null }); } const m = c.mem.find(x => x.kh === kh); if (m && me.pid && (m.name !== me.name || m.pid !== me.pid)) { m.name = me.name; m.pid = me.pid; await save(c); } return json({ ok: true, crew: pub(c, kh) }); }
+    if (op === 'crewGet') { const c = await get(String(p.id || '').toUpperCase()); if (!c) return json({ ok: false, error: 'No crew with that code.' }); const o = sum(c); o.mem = c.mem.map(m => ({ name: m.name, lead: m.kh === c.lead })); return json({ ok: true, crew: o }); }
+    if (op === 'crewList') { const q = clean(p.q, 20).toLowerCase(), L = Object.values(await idx()).filter(c => !c.locked && c.n < 100 && (!q || c.name.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q))).sort((a, b) => b.pts - a.pts || b.n - a.n).slice(0, 60); return json({ ok: true, list: L }); }
+    if (op === 'crewMake') { if (mineId && await get(mineId)) return json({ ok: false, error: 'Leave your crew first.' }); if (!me.pid) return json({ ok: false, error: 'Bad player id.' });
+      const name = clean(p.crew, 22), tag = clean(p.tag, 4).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (name.length < 3) return json({ ok: false, error: 'Give the crew a name (3+ letters).' }); if (tag.length < 2) return json({ ok: false, error: 'Give the crew a 2–4 letter tag.' });
+      const I = await idx(); if (Object.values(I).some(c => c.name.toLowerCase() === name.toLowerCase())) return json({ ok: false, error: 'That crew name is taken.' });
+      let id = ''; do { id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); } while (I[id]);
+      const c = { id, name, tag, em: clean(p.em, 8) || '👑', col: /^#[0-9a-f]{6}$/i.test(p.col) ? p.col : '#ffcc33', ban: clean(p.ban, 24) || 'flames', locked: !!p.locked, auto: p.auto !== false && p.auto !== 0, lead: kh, mem: [], req: [], pts: 0, made: now, turf: clean(p.turf, 22) || name + ' Block', motd: '' };
+      await take(c, me); return json({ ok: true, crew: pub(c, kh) }); }
+    if (op === 'crewJoin') { if (mineId && await get(mineId)) return json({ ok: false, error: 'You’re already in a crew. Leave it first.' }); if (!me.pid) return json({ ok: false, error: 'Bad player id.' });
+      const c = await get(String(p.id || '').toUpperCase()); if (!c) return json({ ok: false, error: 'No crew with that code.' }); if (c.mem.length >= 100) return json({ ok: false, error: 'That crew is full (100).' });
+      if (c.auto && !c.locked) { await take(c, me); return json({ ok: true, joined: true, crew: pub(c, kh) }); }
+      c.req = (c.req || []).filter(r => r.kh !== kh); c.req.push({ kh, pid: me.pid, name: me.name, at: now }); if (c.req.length > 60) c.req.shift(); await save(c); return json({ ok: true, asked: true }); }
+    const c = await get(mineId); if (!c) return json({ ok: false, error: 'You’re not in a crew.' }); const lead = c.lead === kh;
+    if (op === 'crewAct') { const m = c.mem.find(x => x.kh === kh); if (!m) return json({ ok: false }); if (now - (m.act || 0) < 150000) return json({ ok: true }); m.act = now; const add = Math.max(1, Math.min(5, +p.n || 1)); m.pts = (m.pts || 0) + add; c.pts = (c.pts || 0) + add; await save(c); return json({ ok: true, pts: c.pts, lvl: lvlOf(c.pts) }); }
+    if (op === 'crewTag') { const m = c.mem.find(x => x.kh === kh); if (!m) return json({ ok: false }); c.wall = c.wall || {}; const t = clean(p.text, 16); if (!t) delete c.wall[m.pid]; else c.wall[m.pid] = { t, col: /^#[0-9a-f]{6}$/i.test(p.col) ? p.col : '#ffcc33', st: Math.max(0, Math.min(5, +p.st || 0)), name: m.name, at: now }; await save(c); return json({ ok: true, crew: pub(c, kh) }); }
+    if (op === 'crewSay') { const m = c.mem.find(x => x.kh === kh), text = clean(p.text, 200); if (!m || !text) return json({ ok: false }); if (now - (m.said || 0) < 1200) return json({ ok: false, error: 'Slow down.' }); m.said = now; c.chat = c.chat || []; c.chat.push({ pid: m.pid, name: m.name, text, at: now }); if (c.chat.length > 60) c.chat.splice(0, c.chat.length - 60); await save(c); return json({ ok: true, chat: c.chat }); }
+    if (op === 'crewLeave') { c.mem = c.mem.filter(x => x.kh !== kh); await S.delete('ck_' + kh);
+      if (!c.mem.length) { await S.delete('crew_' + c.id); const I = await idx(); delete I[c.id]; await S.put('crews', I); return json({ ok: true, gone: true }); }
+      if (lead) c.lead = c.mem.slice().sort((a, b) => a.at - b.at)[0].kh; await save(c); return json({ ok: true }); }
+    if (!lead) return json({ ok: false, error: 'Only the crew leader can do that.' });
+    if (op === 'crewReq') { const r = (c.req || []).find(x => x.pid === pid(p.pid2)); if (!r) return json({ ok: false, error: 'That request is gone.' }); c.req = c.req.filter(x => x !== r);
+      if (p.yes) { if (c.mem.length >= 100) return json({ ok: false, error: 'Your crew is full (100).' }); if (await S.get('ck_' + r.kh)) { await save(c); return json({ ok: false, error: 'They joined another crew.' }); } c.mem.push({ kh: r.kh, pid: r.pid, name: r.name, at: now, pts: 0 }); await S.put('ck_' + r.kh, c.id); }
+      await save(c); return json({ ok: true, crew: pub(c, kh) }); }
+    if (op === 'crewKick') { const m = c.mem.find(x => x.pid === pid(p.pid2)); if (!m || m.kh === kh) return json({ ok: false, error: 'Can’t kick that one.' }); c.mem = c.mem.filter(x => x !== m); await S.delete('ck_' + m.kh); await save(c); return json({ ok: true, crew: pub(c, kh) }); }
+    if (op === 'crewSet') { if (p.crew !== undefined) { const n = clean(p.crew, 22); if (n.length >= 3 && n.toLowerCase() !== c.name.toLowerCase()) { if (Object.values(await idx()).some(x => x.name.toLowerCase() === n.toLowerCase())) return json({ ok: false, error: 'That crew name is taken.' }); c.name = n; } }
+      if (p.tag !== undefined) { const t = clean(p.tag, 4).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (t.length >= 2) c.tag = t; } if (p.em !== undefined) c.em = clean(p.em, 8) || c.em; if (p.col !== undefined && /^#[0-9a-f]{6}$/i.test(p.col)) c.col = p.col;
+      if (p.ban !== undefined) c.ban = clean(p.ban, 24) || c.ban; if (p.locked !== undefined) c.locked = !!p.locked; if (p.auto !== undefined) c.auto = !!p.auto; if (p.turf !== undefined) c.turf = clean(p.turf, 22) || c.turf; if (p.motd !== undefined) c.motd = clean(p.motd, 120); if (p.blk !== undefined) c.blk = Math.max(0, Math.min(9, +p.blk || 0));
+      if (p.lead2 !== undefined) { const m = c.mem.find(x => x.pid === pid(p.lead2)); if (m) c.lead = m.kh; }
+      await save(c); return json({ ok: true, crew: pub(c, kh) }); }
+    return json({ ok: false, error: 'Unknown crew op.' }); }
   async fetch(req) {
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') { const room = new URL(req.url).searchParams.get('room') || '';
       if (!TH_ROOMS.includes(room)) return new Response('no such room', { status: 400 }); if (this.state.getWebSockets(room).length >= (TH_CAP[room] || 100)) { const pair = new WebSocketPair(); pair[1].accept(); pair[1].close(1013, 'full'); return new Response(null, { status: 101, webSocket: pair[0] }); }
@@ -72,6 +114,12 @@ export class Hub {
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
     if (this.hits > (+this.env.DAILY_LIMIT || 90000) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
+    if (op.startsWith('crew')) return this.crew(op, p, now, pid, clean);
+    if (op === 'wchat') { if (!this.wc) this.wc = (await this.state.storage.get('wc')) || []; const since = +p.since || 0;
+      if (p.text) { const me = pid(p.pid), text = clean(p.text, 200); if (!me || !text) return json({ ok: false, error: 'Bad message.' }); this.wcLast = this.wcLast || new Map(); if (now - (this.wcLast.get(me) || 0) < 1500) return json({ ok: false, error: 'Slow down.' }); this.wcLast.set(me, now);
+        let tag = ''; if (/^[a-f0-9]{32}$/.test(String(p.tok || ''))) { const cid = await this.state.storage.get('ck_' + await sha('crew:' + p.tok)); const c = cid && await this.state.storage.get('crew_' + cid); if (c) tag = c.tag; } // their crew tag, looked up here so nobody can fake one
+        this.wc.push({ pid: me, name: clean(p.name, 14) || 'Player', tag, text, at: now }); if (this.wc.length > 80) this.wc.splice(0, this.wc.length - 80); await this.state.storage.put('wc', this.wc); }
+      return json({ ok: true, chat: this.wc.filter(c => c.at > since) }); }
     if (op === 'ping') return json({ ok: true, fast: true });
     // the owner's table menu: the owner's game asks for a signature on each thing he sends; every game checks it with the public key
     if (op === 'devPub') return json({ ok: true, key: (await this.devKey()).pub });

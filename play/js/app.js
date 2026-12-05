@@ -82,7 +82,7 @@
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
   const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).catch(() => {}); } catch (e) {} };
-  setTimeout(herePing, 2500); setInterval(herePing, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
+  setTimeout(herePing, 2500); setInterval(() => { herePing(); if (window.CREW) CREW.act(); }, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
@@ -1460,9 +1460,9 @@
     if (!el) { el = document.createElement('div'); el.id = 'hFr'; el.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;width:min(300px,calc(50vw - 150px));max-height:19vh;overflow:auto;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 8px;font:700 12px system-ui;color:#fff;z-index:3;text-align:left'; home.appendChild(el); }
     el.style.display = HPAGE === 0 ? '' : 'none';
     const F = (S.friends || []).slice().sort((a, b) => ((FR.st[b.pid] || {}).on ? 1 : 0) - ((FR.st[a.pid] || {}).on ? 1 : 0) || (b.last || 0) - (a.last || 0));
-    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></div>' +
+    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><span style="display:flex;gap:5px"><button id="hFrChat" style="background:#7c3aed;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">💬 Chat</button><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></span></div>' +
       (F.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px 10px">' + F.slice(0, 12).map(f => '<div data-hf="' + f.pid + '" style="cursor:pointer;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis">' + (f.pending ? '⏳' : (FR.st[f.pid] || {}).on ? '🟢' : '⚫') + ' ' + esc(f.name) + (f.pending ? ' <span style="opacity:.6">(sent)</span>' : '') + '</div>').join('') + '</div>' : '<div style="opacity:.7;font-weight:600">No friends yet. Tap ➕ Add, or tap ➕ on a name in the 🌍 Lobby.</div>');
-    $('hFrAdd').onclick = e => { e.stopPropagation(); sfx('click'); addFriend(); };
+    $('hFrAdd').onclick = e => { e.stopPropagation(); sfx('click'); addFriend(); }; $('hFrChat').onclick = e => { e.stopPropagation(); NEED(() => window.CREW && CREW.chatOpen()); };
     for (const r of el.querySelectorAll('[data-hf]')) r.onclick = () => { sfx('click'); friendMenu((S.friends || []).find(f => f.pid === r.dataset.hf)); };
   }
   setTimeout(paintHomeFriends, 1200); setInterval(() => { if (!document.hidden) paintHomeFriends(); }, 15000);
@@ -1736,6 +1736,8 @@
     friendRequest: (pid, name) => friendRequest(pid, name).then(() => { try { paintNetPlates(); } catch (e) {} }), dialog, toast, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, inGame: () => mode === 'game',
     enterProfile: () => { const from = mode; if (from === 'game') return false; endTry(false); closeDialog(); mode = 'profile'; show('hangScr'); rebuildScene(); return true; }, back: () => goHome() });
   if ($('hProfile')) $('hProfile').onclick = () => { sfx('click'); PROFILE.open(); };
+  if (window.CREW) CREW.attach({ fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', toast, sfx, state: () => S, save: () => save(), isMuted, clean, dialog, isOwner: () => isOwner(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); } });
+  if ($('hCrew')) $('hCrew').onclick = () => NEED(() => CREW.open());
   if (window.THEATER) THEATER.attach({ report: o => reportAsk(o), muteSet, isMuted, clean, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
     toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
     enter: () => { endTry(false); closeDialog(); mode = 'theater'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'theater') rebuildScene(); } });
