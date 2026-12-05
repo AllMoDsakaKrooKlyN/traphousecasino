@@ -15,3 +15,6 @@ If this server is down or full for the day, the game goes back to the Google ser
    The game claims it with your owner key, so only you can send gifts through it.
 
 The Google server needs the newest Code.gs deployed first (it allows the new address in the server list).
+
+## Updates
+This server is connected to this GitHub project in Cloudflare (Settings → Builds, root `/server-cf`). Every change pushed here goes live by itself in a minute or two. No PC needed.
