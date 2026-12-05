@@ -1,17 +1,18 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
-    [120, 'Small fixes', ['🔧 Small fixes.']],
-    [119, 'Bots marked & exclusives', ['🤖 Computer players now say BOT on their name plate, so you always know who’s real. Tap a real player’s name to add them as a friend.', '🛡️ Moderators added to keep tables fun for everybody.', '📢 Announcements and surprise invites can pop up while you play.', '🏆 300 exclusive rewards you can’t buy anywhere. Come back within 5 minutes after an update and you get one.', '🔞 The 18+ warning can be turned off in Settings after you’ve seen it 3 times.', '🎬 New trailer.']],
+    [121, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
+    [120, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
+    [119, 'Bots marked & exclusives', ['🤖 Computer players now say BOT on their name plate, so you always know who’s real. Tap a real player’s name to add them as a friend.', '📢 Announcements and surprise invites can pop up while you play.', '🏆 300 exclusive rewards you can’t buy anywhere. Come back within 5 minutes after an update and you get one.', '🔞 The 18+ warning can be turned off in Settings after you’ve seen it 3 times.', '🎬 New trailer.']],
     [118, 'Cars by the 20s, Mods, switches & 18+', ['🚗 The Garage is split up: Hoopties, Old school, Sedans, Big bodies, Lowriders & donks, Trucks, SUVs, Vans, Buses and Sports cars, 20 in each (plus Top tier).', '⚙️ Bigger rims (32, 34 and 36 inch) and lift tires: Big mud and Monster tires let you jack it all the way up.', '🔧 New Mods tab (Suspicious Bags): a spinner mod (any rims spin), hydraulic switches (a controller pops up at outside tables and your car moves with your finger, everybody sees it), and an underglow switch to change colors while you play.', '🧳 Every car’s trunk holds a different amount (a bus holds the most). Pick a car and a card shows what it does.', '🔞 18+ only: a warning shows when the game opens.']],
     [117, 'Car trunk', ['🚗 Got a car and playing at an outside table? Open 💼 and stash money in your trunk. A stickup kid can’t touch trunk money, but it has to be in there before he comes. Take it back out from 💼 My hustles on the main screen.']],
     [116, 'Random drops', ['🎁 Random drops and surprises from the admin can happen at the table. Keep your eyes open.']],
-    [115, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
-    [114, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
-    [113, 'Behind the scenes', ['🔧 Behind-the-scenes improvements.']],
+    [115, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
+    [114, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
+    [113, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [112, 'Updates actually show up now', ['⬆️ Fixed: the app downloaded updates but kept showing the old game. Now it opens the newest files every time, and keeps a backup of your save inside the app.']],
     [111, 'Update check & hustle menu at the table', ['⬆️ Hit Play on an older version and the game offers the newest update first (it keeps all your stuff). If the files alone can’t update, it offers the app download.', '💼 New hustle button at the table: tap it for a drop-down of everything you can do right there (collect, call somebody over, cheat, hire, sell a brick, drop a tape, VIP), with your heat, packs and bricks.']],
-    [110, 'Ready for the faster server', ['⚡ Saved progress can run on the new faster server, with Google kept as a full backup. Nothing changes for you: same account, same stuff, same links.']],
+    [110, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [109, 'Top tier, hustles, pets & the car stereo', [
       '💼 Suspicious Bags: a new money you can only buy. The top-tier stuff in every category only takes bags.',
       '💎 40 top-tier pieces in every category: hats, earrings, chains, grillz (gold or platinum with diamonds), watches, shades, piercings, eyes, outfits, hair dye, table felts, table items, gadgets, decks, songs, game gear, places, cars and every car part.',
