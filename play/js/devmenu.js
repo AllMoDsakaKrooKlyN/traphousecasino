@@ -11,7 +11,7 @@
   const GIVE = [
     ['c', '10000', '💰 $10,000'], ['c', '50000', '💰 $50,000'], ['c', '250000', '💰 $250,000'], ['c', '1000000', '💰 $1,000,000'],
     ['b', '1', '👜 1 bag'], ['b', '5', '👜 5 bags'], ['b', '20', '👜 20 bags'],
-    ['u', 'ex', '🏆 An exclusive (only from us)'], ['u', 'set', '🧥 A full hustle set'], ['u', 'lux', '💎 A top-tier item'], ['u', 'car', '🚗 A car'],
+    ['u', 'ex', '🏆 An exclusive (only from us)'], ['u', 'set', '🧥 A full hustle set'], ['u', 'lux', '💎 A top-tier item'], ['u', 'car', '🚗 A car'], ['u', 'gear', '🎖️ A piece of my 300 gear'], ['U', '', '🔓 Unlock everything…'],
     ['x', '', '🧥 Send the bootleg man']];
   const MESS = [
     ['r', '', '🔫 Stickup kid robs them'], ['p', '', '🚓 Cops roll up on them'], ['k', '', '🧟 Crackhead tries to sell them junk'],
@@ -55,21 +55,51 @@
     const P = people();
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
+      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
       '<div class="sub" style="margin:8px 0 6px">Tap somebody at the table.</div>' +
       (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
     p.querySelector('[data-x]').onclick = () => p.remove();
     p.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { A.sfx('click'); actions(P.find(x => x.seat === +b.dataset.p)); });
     p.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { A.sfx('click'); announce(b.dataset.bc); });
+    p.querySelectorAll('[data-lob]').forEach(b => b.onclick = () => { A.sfx('click'); lobMenu(b.dataset.lob); });
   }
+  // ---------- the whole lobby: sit-and-earn, random drops ----------
+  let LOB = {};
+  function lobMenu(k) {
+    const opts = k === 'earn' ? [[0, 'Off'], [1000, '$1,000 every 10 min'], [5000, '$5,000 every 10 min'], [25000, '$25,000 every 10 min'], [100000, '$100,000 every 10 min']]
+      : k === 'bags' ? [[0, 'Off'], [1, '1 bag'], [2, '2 bags'], [5, '5 bags'], [10, '10 bags'], [-1, '✏️ Other amount…']] : [[0, 'Off'], [1, 'On']];
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + { earn: '💵 Sit-and-earn', bags: '👜 Random bag drops', gear: '🎖️ Gear drops' }[k] + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">' +
+      { earn: 'Everybody with the game open gets this much every 10 minutes they stay on.', bags: 'Every 15 minutes, about 1 in 4 people online gets this many bags dropped on them.', gear: 'Every 20 minutes, about 1 in 5 people online gets a piece of your 300 gear (nobody can get it any other way).' }[k] + '</div>' +
+      opts.map(o => btn('data-v="' + o[0] + '"', (+LOB[k] === o[0] || (!LOB[k] && !o[0]) ? '✅ ' : '') + o[1])).join(''));
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
+    p.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => { let v = +b.dataset.v; if (v < 0) { v = Math.floor(+prompt('How many bags each drop? (1-100)') || 0); if (!(v > 0)) return; }
+      try { const j = await fast('lobSet', { tok: A.tok(), [k]: v }); if (!j.ok) throw new Error(j.error); LOB = j.lob || LOB; A.toast(v ? '🌐 On for the whole lobby.' : '🌐 Turned off.', 2500); list(); } catch (e) { A.toast('Couldn’t change it: ' + esc(e.message)); } });
+  }
+  // everybody's side: the 10-minute pay and the drops (checked every minute while the game is open)
+  let onMin = 0;
+  setInterval(() => { try {
+    if (!A || document.hidden || A.isOwner() || !LOB) return; const S = A.state(), t = now(), H = root.HUSTLE;
+    if (S.banUntil && S.banUntil > t) return;
+    if (LOB.earn > 0) { onMin++; if (onMin >= 10) { onMin = 0; const n = Math.min(100000, LOB.earn); A.addCoins(n); A.sfx('coin'); A.toast('💵 +' + money(n) + ' for hanging out. Stay on, it keeps coming.', 4000); } } else onMin = 0;
+    if (LOB.bags > 0) { const r = Math.floor(t / 9e5); if (S.lobBR !== r) { S.lobBR = r; A.save(); if (Math.random() < 0.25) { const n = Math.min(100, LOB.bags); S.bags = (S.bags || 0) + n; A.save(); A.paintCoins(); A.sfx('win'); big('👜', 'Drop! ' + n + ' Suspicious Bag' + (n === 1 ? '' : 's') + ' just fell in your lap.'); } } }
+    if (LOB.gear && root.EXCLUSIVE && EXCLUSIVE.giveGear) { const r = Math.floor(t / 12e5); if (S.lobGR !== r) { S.lobGR = r; A.save(); if (Math.random() < 0.2) { const g = EXCLUSIVE.giveGear(S); A.save(); if (g) { A.sfx('win'); big('🎖️', 'Drop from the boss: ' + g + '! Nobody can buy this.'); } } } }
+  } catch (e) {} }, 60000);
+
   function actions(who) {
     if (!who) return;
     const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS) + (who.ai ? '' : '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🚫 Kick & timeout</div>' + PUNISH.map(a => btn('data-pu="' + a[0] + '"', a[1])).join('') + '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🛡️ Moderator</div>' + btn('data-mod="1"', '🛡️ Make them a moderator') + btn('data-mod="0"', '✖️ Take moderator away')));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
-    p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const k = b.dataset.a, a = (k[0] === 'g' ? GIVE : MESS)[+k.slice(1)]; if (a) send(who, a); });
+    p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const k = b.dataset.a, a = (k[0] === 'g' ? GIVE : MESS)[+k.slice(1)]; if (!a) return; if (a[0] === 'U') { unlockAsk(who); return; } send(who, a); });
     p.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => howLong(who, b.dataset.pu, false));
     p.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => send(who, ['M', b.dataset.mod]));
+  }
+  function unlockAsk(who) {
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>🔓 Unlock everything · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For all time, or just what’s in the game right now?</div>' +
+      btn('data-u="all"', '♾️ All time (new stuff later too)') + btn('data-u="now"', '📦 Just what’s in the game right now'));
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = () => actions(who);
+    p.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { send(who, ['u', b.dataset.u]); p.remove(); });
   }
   async function send(who, a, asMod) {
     const [op, arg] = a, ts = now(), msg = 'dv|' + op + '|' + who.pid + '|' + arg + '|' + ts;
@@ -112,7 +142,7 @@
   let bcSeen = null;
   async function bcPoll() {
     if (!A || !A.fast()) return; let j; try { j = await fast('bcGet'); } catch (e) { return; } if (!j || !j.ok) return;
-    const S = A.state(); if (bcSeen === null) { bcSeen = new Set(S.bcSeen || []); }
+    const S = A.state(); if (j.lob && typeof j.lob === 'object') { LOB = j.lob; if (root.THEATER && THEATER.lob) try { THEATER.lob(j.lob); } catch (e) {} } if (bcSeen === null) { bcSeen = new Set(S.bcSeen || []); }
     for (const b of (Array.isArray(j.list) ? j.list : [])) {
       if (b.kind === 'inv') { const el = $('bcInv_' + b.id); if (b.taken) { if (el) el.remove(); continue; } if (el || bcSeen.has(b.id) || A.isOwner()) continue; invitePop(b); continue; }
       if (bcSeen.has(b.id)) continue; bcSeen.add(b.id); S.bcSeen = [...bcSeen].slice(-30); A.save();
@@ -151,6 +181,8 @@
     if (op === 'u') { let got = '';
       if (arg === 'set' && H && H.giveSet) got = H.giveSet();
       if (arg === 'ex' && root.EXCLUSIVE) { got = EXCLUSIVE.give(S); A.save(); }
+      if (arg === 'gear' && root.EXCLUSIVE && EXCLUSIVE.giveGear) { got = EXCLUSIVE.giveGear(S); A.save(); }
+      if ((arg === 'all' || arg === 'now') && A.unlockAll) { A.unlockAll(arg); A.sfx('win'); big('🔓', arg === 'all' ? 'The owner unlocked EVERYTHING for you. For good, new stuff too.' : 'The owner unlocked everything in the game for you!'); return; }
       if (arg === 'lux' || arg === 'car') { const cats = A.catalog().filter(c => arg === 'car' ? c[0] === 'c_car' : true), pool = [];
         for (const c of cats) for (const it of c[2]) { const pr = A.price(c[0], it[0]); if ((arg === 'car' || pr < 0) && !A.owned(c[0], it[0]) && !(root.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(c[0], it[0]))) pool.push([c[0], it[0], it[1]]); }
         if (pool.length) { const g = pick(pool); S.own[g[0] + ':' + g[1]] = 1; A.save(); got = g[2]; } }

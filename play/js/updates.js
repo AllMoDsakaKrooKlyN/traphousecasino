@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [123, 'Hang out & get paid', ['💵 Some nights the lobby pays you just for staying on. Keep the game open and it keeps coming.', '🎁 Random drops can land on anybody online: Suspicious Bags or rare gear you can’t buy anywhere.', '🔧 Bug fixes and maintenance.']],
     [122, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [121, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [120, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],

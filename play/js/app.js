@@ -63,7 +63,13 @@
     : cat === 'hairColor' ? (v < 6 ? 0 : 150) : cat === 'eyes' ? (v < 4 ? 0 : 120)
     : cat === 'items' && /^x:/.test(String(v)) ? ((window.ITEM_PRICES || {})[v] || 300)
     : (typeof PRICES[cat] === 'function' ? PRICES[cat](v) : (PRICES[cat] && PRICES[cat][v]) || 0);
-  const owned = (cat, v) => (window.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(cat, v)) ? isOwner() : isOwner() || !!S.vip || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
+  const owned = (cat, v) => (window.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(cat, v)) ? isOwner() : isOwner() || !!S.vip || inSnap(cat, v) || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
+  // "unlock everything in the game right now": how many items each category had at that moment. Items are only ever added at the end
+  // of a list, so anything in front of that count existed then; anything added later still has to be bought.
+  let CATIX = null;
+  function inSnap(cat, v) { const N = S.vipNow && S.vipNow[cat]; if (!N) return false; if (!CATIX) { CATIX = {}; try { for (const c of fullCatalog()) { const m = new Map(); c[2].forEach((it, i) => m.set(String(it[0]), i)); CATIX[c[0]] = m; } } catch (e) {} }
+    const m = CATIX[cat], i = m ? m.get(String(v)) : undefined; return i !== undefined && i < N; }
+  function unlockAll(kind) { if (kind === 'all') S.vip = 1; else { const snap = {}; try { for (const c of fullCatalog()) snap[c[0]] = c[2].length; } catch (e) {} S.vipNow = Object.assign(S.vipNow || {}, snap); CATIX = null; } save(); try { paintCoins(); cloudSave(false); } catch (e) {} }
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
@@ -1161,6 +1167,7 @@
   function rewardName(r) {
     const [k, a, b] = String(r).split(':');
     if (k === 'vip') return 'Everything unlocked';
+    if (k === 'vipnow') return 'Everything in the game unlocked';
     if (k === 'rich') return 'Unlimited money';
     if (k === 'coins') return (+a).toLocaleString() + ' coins';
     if (k === 'bags') return (+a) + ' Suspicious Bag' + (+a === 1 ? '' : 's');
@@ -1172,6 +1179,7 @@
   function applyReward(r) {
     const [k, a, b] = String(r).split(':');
     if (k === 'vip') S.vip = 1;
+    else if (k === 'vipnow') { unlockAll('now'); return; }
     else if (k === 'rich') { S.rich = 1; S.coins = Math.max(S.coins, OWNER_COINS); }
     else if (k === 'coins') S.coins += Math.max(0, Math.floor(+a) || 0);
     else if (k === 'bags') S.bags = (S.bags || 0) + Math.max(0, Math.min(1000, Math.floor(+a) || 0));
@@ -1382,7 +1390,8 @@
     const send = async (reward, what) => { try { await callHome(f.pid, 'fgift', { tok: S.acct.tok, key: S.srvKey || '', to: f.pid, reward }); sfx('win'); toast('🎁 Sent ' + what + ' to ' + (f.name || 'your friend') + '. They get it next time their game checks in.'); } catch (e) { toast(e.message); } };
     dialog('<h3>🎁 Give ' + esc(f.name || 'your friend') + '…</h3><p class="sub">Only you (the owner) see this. They get it as soon as their game checks in.</p>', [
       ['💰 Unlimited money (like you)', 'btn green', () => send('rich', 'unlimited money')],
-      ['🔓 Everything unlocked', 'btn', () => send('vip', 'everything unlocked')],
+      ['🔓♾️ Unlock everything: all time (new stuff later too)', 'btn', () => send('vip', 'everything unlocked')],
+      ['🔓📦 Unlock everything: just what’s in the game now', 'btn', () => send('vipnow', 'everything in the game right now')],
       ['💰🔓 Both', 'btn', async () => { await send('rich', 'unlimited money'); await send('vip', 'everything unlocked'); }],
       ['💵 1,000,000 coins', 'btn ghost', () => send('coins:1000000', '1,000,000 coins')],
       ['💵 100,000 coins', 'btn ghost', () => send('coins:100000', '100,000 coins')],
@@ -1561,7 +1570,7 @@
   let RUNV = window.UPDATES ? UPDATES[0][0] : ''; fetch('wv.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { const v = parseInt(t, 10); if (v) { RUNV = v; if (window.HUSTLE) HUSTLE.paint(); } }).catch(() => {});
   function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:56vh;overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['Close', 'btn']]); }
   if (window.SWITCHES) SWITCHES.attach({ inGame: () => mode === 'game', online: () => !!NET.on, sfx, send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); } });
-  if (window.DEV) DEV.attach({ code: () => NET.on && !NET.watch ? NET.code : '', name: () => S.set.name || 'The owner', gameName: () => { try { return gameLabel()[0]; } catch (e) { return S.game || ''; } }, myPid: () => myPid(), join: c => { closeDialog(); if (NET.code) netLeave(); netJoin(c); },
+  if (window.DEV) DEV.attach({ unlockAll: k => unlockAll(k), code: () => NET.on && !NET.watch ? NET.code : '', name: () => S.set.name || 'The owner', gameName: () => { try { return gameLabel()[0]; } catch (e) { return S.game || ''; } }, myPid: () => myPid(), join: c => { closeDialog(); if (NET.code) netLeave(); netJoin(c); },
     kickNow: t => { try { if (NET.code) netLeave(); } catch (e) {} goHome(); setTimeout(() => dialog('<h3>🚫 Kicked out</h3><p>' + esc(t) + '</p>'), 400); },
     toWatch: () => { const c = NET.code; if (NET.on && !NET.watch && c) { netLeave(); setTimeout(() => netWatch(c), 800); } },
     isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, table: () => NET.table, mySeat: () => NET.seat, online: () => !!NET.on, inGame: () => mode === 'game', game: () => S.game,
