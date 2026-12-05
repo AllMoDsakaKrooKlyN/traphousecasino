@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [165, 'The Strip is open', ['🌴 The Strip: drive down Velvet Blvd and pull up to 5 stores. Every one sells stuff you can’t get anywhere else. Try it on before you buy.', '🎨 Run the Block board looks: concrete, money green, neon, spray-paint wall and 24k gold.', '🐞 Report a bug from Settings.', '🧍 People out front of the Trap House fit the door now.', '🔧 Bug fixes and maintenance.']],
     [164, 'Pool halls, clubs & arcade', ['🎱 All pool halls under one button, each one laid out its own way.', '📺 Movies, drive-ins and the barbershop TV under one button.', '🪩 The Busted Pole and After Hours got their own layouts.', '🕹️ Arcade: thumb stick on the left, buttons on the right.', '🚬 Somebody posted up out front of the Trap House.', '🔧 Bug fixes and maintenance.']],
     [163, 'People on the ground', ['🧍 Everyone stands on the ground now, on Battery saver too.', '🔧 Bug fixes and maintenance.']],
     [162, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
