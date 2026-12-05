@@ -1232,8 +1232,8 @@
     try {
       if (force === true || Date.now() - FR.hiAt > 20 * 60e3) { FR.hiAt = Date.now();
         try { const open = NET.code && !(NET.table && NET.table.started) ? 1 : 0;
-          await srvRefresh(); const h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open });
-          if (fastSrv() && Date.now() - (FR.gHi || 0) > 10 * 60000) { FR.gHi = Date.now(); try { const g = await callAt(gHomeOf(myPid()), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open }); h.gifts = (h.gifts || []).concat(g.gifts || []); h.invites = (h.invites || []).concat(g.invites || []); } catch (e) {} } // anything left on the Google server
+          await srvRefresh(); const h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0 });
+          if (fastSrv() && Date.now() - (FR.gHi || 0) > 10 * 60000) { FR.gHi = Date.now(); try { const g = await callAt(gHomeOf(myPid()), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0 }); h.gifts = (h.gifts || []).concat(g.gifts || []); h.invites = (h.invites || []).concat(g.invites || []); } catch (e) {} } // anything left on the Google server
           if ((h.gifts || []).length) { for (const g of h.gifts) applyReward(g.reward); sfx('win'); dialog('<h3>🎁 The owner hooked you up!</h3><p style="font-size:18px;font-weight:800">' + h.gifts.map(g => esc(rewardName(g.reward))).join('<br>') + '</p>', [['Bet 🙏', 'btn green']]); }
           for (const inv of h.invites || []) { if (NET.code === inv.code) continue; const i = await dialog('<h3>🃏 ' + esc(inv.name) + ' wants you at their table</h3><p>Table <b>' + esc(inv.code) + '</b>. Pull up?</p>', [['Not now', 'btn ghost'], ['Join them', 'btn green']]); if (i === 1) { if (NET.code) netLeave(); netJoin(inv.code); } }
         } catch (e) {} }

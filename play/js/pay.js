@@ -64,13 +64,18 @@
       '<div style="display:flex;gap:14px;font-size:13px;margin-top:4px"><span>This month <b>' + usd(st.month) + '</b></span><span>Today <b>' + usd(st.today) + '</b></span><span>Orders <b>' + (st.orders || 0) + '</b></span></div>' +
       (by ? '<div style="margin-top:8px;font-size:13px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px">' + by + '</div>' : '') + '</div>';
   }
+  function players(pl) { // how many people play (your own phones left out)
+    if (!pl) return '';
+    const box = (n, t) => '<div style="flex:1;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 4px;text-align:center"><div style="font:800 24px system-ui">' + (+n || 0).toLocaleString() + '</div><div style="font-size:12px;opacity:.85">' + t + '</div></div>';
+    return '<div style="background:linear-gradient(135deg,#1e3a8a,#172554);border-radius:14px;padding:12px 14px;margin:4px 0 10px;color:#eef4ff"><div style="font-size:13px;opacity:.85">👥 Players (not counting you)</div><div style="display:flex;gap:6px;margin-top:6px">' + box(pl.total, 'Total') + box(pl.newToday, 'New today') + box(pl.newWeek, 'New this week') + box(pl.onToday, 'On today') + '</div><div style="font-size:11px;opacity:.7;margin-top:6px">Counting since ' + esc(pl.since) + '.</div></div>';
+  }
   async function devSettings() {
     if (!A.owner()) return;
     let a; try { a = await call('payAdmin', { tok: A.tok() }); } catch (e) { A.toast(esc(e.message)); return; }
     const c = a.cfg, m = c.m || {}, row = (id, label, ph, type) => '<label class="sub" style="display:block;margin:8px 0 2px;text-align:left">' + esc(label) + '</label><input data-pm="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(ph || '') + '" value="' + (type === 'password' ? '' : esc(m[id] || '')) + '" style="' + input + '" autocomplete="off">';
     const EMAIL = ['cashapp', 'venmo', 'paypalme'], PH = { cashapp: '$YourCashtag', venmo: '@your-venmo', paypalme: 'paypal.me/you' }, emailRows = a.methods.filter(x => EMAIL.includes(x[0])).map(x => row(x[0], x[1], PH[x[0]])).join('');
     const manual = a.methods.filter(x => x[2] === 'manual' && !EMAIL.includes(x[0])).map(x => row(x[0], x[1], { cashapp: '$YourCashtag', venmo: '@your-venmo', zelle: 'email or phone', paypalme: 'paypal.me/you', applecash: 'phone or email', chime: '$ChimeSign', btc: 'bitcoin address', eth: '0x… address', usdt: 'address (say which network)', ltc: 'address', sol: 'address', doge: 'address' }[x[0]] || 'https://…')).join('');
-    A.dialog('<h3>🛠️ Developer settings</h3><p class="sub">Only you see this. Fill in any way you take money: players only see the ones you fill in.</p><div style="max-height:58vh;overflow:auto;text-align:left;padding-right:4px">' + earned(a.stats) +
+    A.dialog('<h3>🛠️ Developer settings</h3><p class="sub">Only you see this. Fill in any way you take money: players only see the ones you fill in.</p><div style="max-height:58vh;overflow:auto;text-align:left;padding-right:4px">' + players(a.players) + earned(a.stats) +
       '<h4 style="margin:10px 0 2px">⚡ Checked automatically</h4><p class="sub" style="margin:0">Coins go out only when the money clears.</p>' +
       row('stripeSecret', 'Stripe secret key (sk_live_… or rk_live_…)' + (a.secrets.stripeSecret ? ' ✓ saved' : ''), a.secrets.stripeSecret ? 'Saved. Type a new one to replace it.' : 'Paste from dashboard.stripe.com → Developers → API keys', 'password') +
       row('paypalId', 'PayPal client ID', 'developer.paypal.com → Apps & Credentials') + row('paypalSecret', 'PayPal secret' + (a.secrets.paypalSecret ? ' ✓ saved' : ''), a.secrets.paypalSecret ? 'Saved. Type a new one to replace it.' : 'PayPal app secret', 'password') +

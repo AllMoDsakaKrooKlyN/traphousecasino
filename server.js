@@ -307,7 +307,7 @@ function payStats_() {
     out.total += usd; out.orders++; if (d.slice(0, 7) === mon) out.month += usd; if (d === day) out.today += usd; out.byMethod[r[5]] = Math.round(((out.byMethod[r[5]] || 0) + usd) * 100) / 100; });
   out.total = Math.round(out.total * 100) / 100; out.month = Math.round(out.month * 100) / 100; out.today = Math.round(out.today * 100) / 100; return out;
 }
-function payAdmin_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const c = payCfg_(); return { ok: true, stats: payStats_(), cfg: c, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, methods: PAY_METHODS_ }; }
+function payAdmin_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const c = payCfg_(); let players = null; try { players = playerStats_(); } catch (e) {} return { ok: true, players: players, stats: payStats_(), cfg: c, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, methods: PAY_METHODS_ }; }
 function orderSheet_() { const ss = book_().getParent(); let sh = ss.getSheetByName('Coin orders'); if (!sh) { sh = ss.insertSheet('Coin orders', ss.getNumSheets()); sh.getRange(1, 1, 1, 11).setValues([['Order', 'Player', 'Name', 'USD', 'Coins', 'Method', 'Status', 'Their note', 'Made', 'Payment ID', 'Seen by owner']]); } return sh; }
 function orderFind_(id) { const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return null; const v = sh.getRange(2, 1, last - 1, 11).getValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) return { sh: sh, row: i + 2, v: v[i] }; return null; }
 function payUrl_() { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } }
@@ -429,7 +429,7 @@ function srvKeyOk_(k) { if (!k) return false; const c = CacheService.getScriptCa
 function srvHit_() { try { const c = CacheService.getScriptCache(), k = 'hits_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd'); c.put(k, String((+c.get(k) || 0) + 1), 90000); } catch (e) {} }
 function srvStat_() { const c = CacheService.getScriptCache(), k = 'hits_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd'); return { ok: true, hits: +c.get(k) || 0 }; }
 function friendHi_(p) {
-  const me = pid_(p.pid); if (!me) return { ok: false, error: 'Bad player id.' }; srvHit_();
+  const me = pid_(p.pid); if (!me) return { ok: false, error: 'Bad player id.' }; srvHit_(); try { seen_(me, String(p.o) === '1'); } catch (e) {}
   const c = CacheService.getScriptCache(), code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   c.put('fp_' + me, JSON.stringify({ name: clean_(p.name, 14) || 'Player', at: Date.now(), code: code, open: String(p.open) === '1' }), 21600);
   const box = c.get('fi_' + me); let inv = []; try { inv = box ? JSON.parse(box) : []; } catch (e) {} if (inv.length) c.remove('fi_' + me);
@@ -537,3 +537,22 @@ function encMigrate_() { const pr = PropertiesService.getScriptProperties(); if 
     for (let i = 0; i < v.length; i++) { const need = String(v[i][1]).slice(0, 3) !== 'e1:' || !v[i][5] || String(v[i][0]).slice(0, 3) !== 'h1:' || (v[i][2] && String(v[i][2]).slice(0, 3) !== 'e1:'); if (!need) continue;
       if (did >= 120) { left++; continue; } if (encRow_(sh, i + 2)) did++; }
     if (!left) pr.setProperty('ENC_DONE', '1'); return 'encrypted ' + did + ', left ' + left; }); }
+
+/* ---------- Player count (for the owner's Developer settings) ----------
+   Every open game checks in. Each phone is kept only as a fingerprint (no name, no email) with the day it first and last showed up.
+   The owner's own phones say so when they check in and are left out of the counts. */
+function seenSheet_() { const ss = book_().getParent(); let sh = ss.getSheetByName('Players seen'); if (!sh) { sh = ss.insertSheet('Players seen', ss.getNumSheets()); sh.getRange(1, 1, 1, 4).setValues([['Phone fingerprint', 'First seen', 'Last seen', 'Owner']]); } return sh; }
+function seen_(pid, own) {
+  const day = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd'), f = fp_('pid:' + pid), c = CacheService.getScriptCache(), ck = 'sd_' + f.slice(3, 40) + (own ? 'o' : '');
+  if (c.get(ck) === day) return; c.put(ck, day, 21600);
+  lock_(function () { const sh = seenSheet_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];
+    for (let i = 0; i < v.length; i++) if (v[i][0] === f) { if (v[i][2] !== day || (own && !v[i][3])) sh.getRange(i + 2, 3, 1, 2).setValues([[day, own || v[i][3] ? 1 : '']]); return; }
+    sh.appendRow([f, day, day, own ? 1 : '']); });
+}
+function playerStats_() {
+  const sh = seenSheet_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];
+  const day = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd'), wk = Utilities.formatDate(new Date(Date.now() - 6 * 864e5), 'America/New_York', 'yyyy-MM-dd');
+  const d = x => x instanceof Date ? Utilities.formatDate(x, 'America/New_York', 'yyyy-MM-dd') : String(x);
+  const them = v.filter(function (r) { return !r[3]; });
+  return { total: them.length, newToday: them.filter(function (r) { return d(r[1]) === day; }).length, newWeek: them.filter(function (r) { return d(r[1]) >= wk; }).length, onToday: them.filter(function (r) { return d(r[2]) === day; }).length, since: v.length ? d(v[0][1]) : day, mine: v.length - them.length };
+}

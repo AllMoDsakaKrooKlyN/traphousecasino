@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "c50f0c6db64da5868c1bf2abda8ae2397b7ffff03457f5ea7a079e1b4132d5fd",
-   "size": 193910
+   "sha256": "41b7c30c9574d90d3c64a7bde806c808db594ac43ea63b9a8e13903a7fe8af88",
+   "size": 193954
   },
   "play/js/bags.js": {
    "sha256": "b95501cdbd6eab0607da6d00aa8f339997c8f2b654e650141e9f8b10b7afe0f5",
@@ -125,8 +125,8 @@
    "size": 22869
   },
   "play/js/pay.js": {
-   "sha256": "1b4c15cad776ecb2212e27d3a31391cdede6a4119d6bec8660485046823ac096",
-   "size": 17440
+   "sha256": "b7e31c9c433c09ab5414de86a9f8b5500aa408869638781f771317d66de921c4",
+   "size": 18343
   },
   "play/js/pets.js": {
    "sha256": "50f17dbcc2698fe028b6a70b5272d4d631f02122528ad62efc97280268a8b22d",
@@ -153,8 +153,8 @@
    "size": 79505
   },
   "play/js/updates.js": {
-   "sha256": "37263ba0d32f24e999f4b0572648a18832d7042dfeca5541c5a566827136f207",
-   "size": 5226
+   "sha256": "70eef1a4b44a0b9618a03c9a81eb189bdb3bb8a4c411891601c73a98c82589f7",
+   "size": 5387
   },
   "play/js/voice.js": {
    "sha256": "3589a5fc37487711a777cab7ab5fee7a594260d0b37bfb972029cb410b80ec30",
@@ -177,7 +177,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "f7dbab4769334b25f2b4c0606fef276da29bc7477cc15f51f0967a6e477e7c94",
+   "sha256": "6df9d0a6ea8e120e383e708daf48c33d8f6d0f79b42bfc2a0fefbb2d092cadee",
    "size": 4
   },
   "privacy.html": {
@@ -189,17 +189,17 @@
    "size": 9171
   },
   "server.js": {
-   "sha256": "ec7c7ff3e153360eafcf08f691fef78f60ddfb04ed056cc07dee261f29eda2b1",
-   "size": 54066
+   "sha256": "8d27cd1676e267250ba317cc86d578fed554e899298fa31cee2491f8e82b4053",
+   "size": 56200
   },
-  "www-112.zip": {
-   "sha256": "a16b48a102a75ba4072f2018da2a92d561fc4f063699d90ab762464dcac136b2",
-   "size": 1875974
+  "www-113.zip": {
+   "sha256": "63680c95c1dd8473e10e4651312fc9dbb3c6ab8d802db104f7019916177f44ae",
+   "size": 1876328
   },
   "www.json": {
-   "sha256": "e23979c3c99489865663785116ac6932f47f7d24b3dec3994ff258b1c06c6b75",
+   "sha256": "3c610741d06ca189beedd96c6012a1db884bee8c2ff00879e2bcc6c69c0e00ca",
    "size": 117
   }
  },
- "made": "2026-12-05T02:08:52Z"
+ "made": "2026-12-05T02:10:32Z"
 }
