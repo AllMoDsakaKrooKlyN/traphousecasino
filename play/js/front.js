@@ -55,9 +55,9 @@
     // one OG posted up in a folding chair by the door, smoking (off to the side so the sign stays clear)
     { const cx = 9.4, cz = -1.6, ry = -0.45, ch = W3.group([cx, 0, cz], [0, ry, 0]), k = (mt, p2, s2) => ch.kids.push(W3.node(m('box', box(1, 1, 1)), mt, p2, [0, 0, 0], s2)), steel = toon('#9ca3af', { spec: 1.4 });
       k(steel, [0, 0.45, 0], [0.8, 0.07, 0.72]); k(steel, [0, 0.95, -0.36], [0.8, 0.95, 0.07]); for (const [lx, lz] of [[-0.36, -0.33], [0.36, -0.33], [-0.36, 0.33], [0.36, 0.33]]) k(toon('#4b5563'), [lx, 0.225, lz], [0.06, 0.45, 0.06]);
-      try { const look = root.ANIME.randomLook(pr); look.g = 'boy'; const P = W3.buildPlayer(look); P.scl = [0.55, 0.55, 0.55]; P.pos = [0, 0.72 - 1.1 * 0.55 / 0.85, 0.02]; ch.kids.push(P);
+      try { const AN = root.ANIME, look = AN.fixLook(Object.assign(AN.randomLook(pr), { g: 'boy', skin: 5, hair: 'undercut', hairColor: 0, outfit: 'track~plain', color: 3, hat: 'h7_0', earrings: 'none', necklace: 'n1_0' })), P = W3.buildPlayer(look); P.scl = [0.55, 0.55, 0.55]; /* the OG out front: a grown man in a tracksuit and a wave cap */ P.pos = [0, 0.8 - 1.1 * 0.55 / 0.85, 0.06]; ch.kids.push(P);
         if (P.parts && P.parts.head) { const hd = P.parts.head; hd.kids.push(W3.node(m('cyl', cylinder(1, 1, 1, 8)), toon('#f5f5f4'), [0.015, 0.045, 0.1], [Math.PI / 2 - 0.25, 0, 0.3], [0.009, 0.09, 0.009])); hd.kids.push(W3.node(m('sph', sphere(6)), W3.mat('#ff6a1a', { unlit: true }), [0.026, 0.034, 0.142], [0, 0, 0], [0.013, 0.013, 0.013])); }
-        F.smoker = P; } catch (e) {}
+        F.smoker = P; } catch (e) { console.log('smoker', e && e.message); }
       scene.kids.push(ch);
       for (let i = 0; i < 5; i++) add(m('sph', sphere(8)), W3.mat('#d4d4d8', { alpha: 0.14 - i * 0.022, blend: true, unlit: true }), [cx - 0.3 + i * 0.08, 2.45 + i * 0.32, cz + 0.4 - i * 0.06], [0, 0, 0], [0.16 + i * 0.08, 0.13 + i * 0.07, 0.16 + i * 0.08]); }
     // you, out front
