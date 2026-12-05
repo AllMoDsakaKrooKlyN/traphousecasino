@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [130, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [129, 'Barbershop, laundromat & the cookout', ['💈 New hangout spots on the ◀ Hang out side: Uncle Rell’s Cuts (the barbershop, with the TV on the wall), Suds City 24-Hour Laundromat, and the Pine Street Court Cookout. Up to 100 people each, text chat, tap anybody to add them.', '🔧 Bug fixes and maintenance.']],
     [128, 'Houses', ['🏠 New: Houses (Your stuff ▶ House). 126 spots in seven rungs: Crackhead, Corner boy, Dope boy, Supplier, The plug, Kingpin and International lord. Your main menu sits right in whatever you pick.', '👥 Every house shows how many people it fits. Bigger house, bigger hangout at your place (coming next).', '💼 The top rungs only take Suspicious Bags.']],
     [127, 'Easier closet & garage', ['👕 The closet is split into Basics, Clothes, and Jewelry & extras. 🚗 The garage is split into Cars, Paint & look, Wheels & ride, and Glow, sound & mods. Pick a section up top, then the tab you want.']],

@@ -76,8 +76,11 @@
   async function onlineTick() { if (!isOwner()) { const b = $('ownOnline'); if (b) b.remove(); return; } try { const u = fastSrv(); if (!u) return; const j = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvStat' }) }).then(r => r.json()); if (j && j.ok) { ONLINE.n = Math.max(0, (+j.online || 0)); ONLINE.at = Date.now(); } } catch (e) {} paintOnline(); }
   function paintOnline() { let b = $('ownOnline'); if (!isOwner() || ONLINE.n === null || mode !== 'home') { if (b) b.style.display = 'none'; return; }
     if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:5px 10px;pointer-events:none'; document.body.appendChild(b); }
-    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' playing now'; }
+    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' on right now (you too)'; }
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
+  // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
+  const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).catch(() => {}); } catch (e) {} };
+  setTimeout(herePing, 2500); setInterval(herePing, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);

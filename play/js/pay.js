@@ -79,7 +79,7 @@
   function players(pl) { // how many people play (your own phones left out)
     if (!pl) return '';
     const box = (n, t) => '<div style="flex:1;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 4px;text-align:center"><div style="font:800 24px system-ui">' + (+n || 0).toLocaleString() + '</div><div style="font-size:12px;opacity:.85">' + t + '</div></div>';
-    return '<div style="background:linear-gradient(135deg,#1e3a8a,#172554);border-radius:14px;padding:12px 14px;margin:4px 0 10px;color:#eef4ff"><div style="font-size:13px;opacity:.85">👥 Players (not counting you)</div><div style="display:flex;gap:6px;margin-top:6px">' + box(pl.active, 'Active') + box(pl.total, 'Total connected') + box(pl.new24, 'New (24 hrs)') + '</div><div style="font-size:11px;opacity:.7;margin-top:6px">Counting since ' + esc(pl.since) + '. Active = played in the last 7 days. New = first time in the last 24 hours.</div></div>';
+    return '<div style="background:linear-gradient(135deg,#1e3a8a,#172554);border-radius:14px;padding:12px 14px;margin:4px 0 10px;color:#eef4ff"><div style="font-size:13px;opacity:.85">👥 Players (not counting you)</div><div style="display:flex;gap:6px;margin-top:6px">' + box(pl.active, 'Played this week') + box(pl.total, 'Total connected') + box(pl.new24, 'New (24 hrs)') + '</div><div style="font-size:11px;opacity:.7;margin-top:6px">Counting since ' + esc(pl.since) + '. Active = played in the last 7 days. New = first time in the last 24 hours.</div></div>';
   }
   async function devSettings() {
     if (!A.owner()) return;
