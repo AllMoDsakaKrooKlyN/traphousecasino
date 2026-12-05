@@ -397,9 +397,11 @@ function mailCheck_() {
   props.setProperty('MAIL_USED', JSON.stringify(used.slice(-500)));
   return hits;
 }
-// runs every 5 minutes (set up by setUpEverything)
-function mailCheckRun() { try { lock_(mailCheck_); } catch (e) {} }
-function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(5).create(); }
+// runs every minute (set up by setUpEverything)
+function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} }
+// one-time switch of the receipt check from every 5 minutes to every minute
+function mailEvery1_() { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('MAIL_1M') === '1') return; ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mailCheckRun') ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); pr.setProperty('MAIL_1M', '1'); }
+function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); }
 
 
 /* ---------- Friends: who's on right now, their open table, and invites (kept a short while, nothing stored for good) ---------- */
