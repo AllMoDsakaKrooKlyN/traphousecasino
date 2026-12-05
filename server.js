@@ -281,8 +281,8 @@ function payPublic_() {
   const c = payCfg_(), out = [];
   PAY_METHODS_.forEach(function (m) {
     if (m[0] === 'sqcashapp' && paySecret_('squareToken')) out.push({ id: 'sqcashapp', label: m[1], kind: 'auto', instant: 1 });
-    else if (m[0] === 'stripe' && paySecret_('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto' });
-    else if (m[0] === 'paypal' && paySecret_('paypalSecret') && c.m.paypalId) out.push({ id: 'paypal', label: m[1], kind: 'auto' });
+    else if (m[0] === 'stripe' && paySecret_('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto', instant: 1 });
+    else if (m[0] === 'paypal' && paySecret_('paypalSecret') && c.m.paypalId) out.push({ id: 'paypal', label: m[1], kind: 'auto', instant: 1 });
     else if (m[2] === 'manual' && (m[3] === 'email' || !c.m.manualOff) && c.m[m[0]]) out.push({ id: m[0], label: m[1], kind: 'manual', value: String(c.m[m[0]]) });
   });
   return { ok: true, methods: out, packs: c.packs, bagPacks: c.bagPacks };
