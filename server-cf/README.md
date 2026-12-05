@@ -1,7 +1,9 @@
 # Trap House Casino: fast game server (Cloudflare)
 
-This runs check-ins, friends, invites and the owner's gifts. Accounts, saved progress, payments and gift codes stay
-on the original Google server (this server passes them through), so nobody loses anything and every old link keeps working.
+This runs check-ins, friends, invites, the owner's gifts and everybody's saved progress. The first time a player shows up here,
+their save is pulled straight from Google, and a copy goes back to Google every 10 minutes, so Google is always a full backup.
+Google sign-in, payments (they read your payment emails) and gift codes stay on Google (this server passes them through).
+Nobody loses anything and every old link keeps working.
 If this server is down or full for the day, the game goes back to the Google servers on its own. Both share one player pool.
 
 ## Set it up (about 5 minutes, once)

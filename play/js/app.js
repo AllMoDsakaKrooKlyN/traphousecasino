@@ -1390,14 +1390,16 @@
   }
   function openServers() { toast('Checking your servers…', 6000); serversMenu().then(() => toast('', 1)); }
   setTimeout(srvRefresh, 3000);
-  async function netCallRaw(op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})); const r = await fetch(NET_URL + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
+  async function netCallRaw(op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})), f = (() => { try { return op === 'pload' ? fastSrv() : ''; } catch (e) { return ''; } })();
+    if (f) { try { const r = await fetch(f + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (j.ok || !/full|didn’t answer/.test(j.error || '')) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; } } catch (e) { if (!/Failed to fetch|NetworkError|JSON|didn’t answer/i.test(e.message)) throw e; } } // saves come from the fast server; Google is the backup
+    const r = await fetch(NET_URL + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
   const cloudData = () => { const d = JSON.parse(JSON.stringify(S)); delete d.acct; delete d.net; delete d.cloudAt; return d; };
   function applyCloud(d) { const acct = S.acct; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, d, { acct }); S.set = Object.assign({}, DEF_SET, S.set || {}); if (!S.look || !S.look.anime) S.look = Object.assign({}, ANIME.DEFAULT); if (!Array.isArray(S.gad)) S.gad = ['watergun', 'laser']; S.gad = S.gad.map((id, k) => GADGETS.byId(id) ? id : (k ? 'laser' : 'watergun')); save(); toast('Your saved progress is back!'); goHome(); }
   let cloudLast = '';
   async function cloudSave(loud) {
     if (!S.acct || !S.acct.tok) return;
     const snap = JSON.stringify(cloudData()); if (!loud && snap === cloudLast) return; // nothing changed: don't bother the server
-    try { cloudLast = snap; const d = cloudData(), at = Date.now(); d.at = at; const r = await fetch(NET_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok: S.acct.tok, data: JSON.stringify(d) }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error); S.cloudAt = at; save(); if (loud) toast('Saved to ' + esc(S.acct.email)); }
+    try { cloudLast = snap; const d = cloudData(), at = Date.now(); d.at = at; const body = JSON.stringify({ op: 'psave', tok: S.acct.tok, data: JSON.stringify(d) }), f = (() => { try { return fastSrv(); } catch (e) { return ''; } })(); let j = null; if (f) { try { j = await (await fetch(f, { method: 'POST', body })).json(); if (!j.ok && /full|didn’t answer/.test(j.error || '')) j = null; } catch (e) { j = null; } } if (!j) { const r = await fetch(NET_URL, { method: 'POST', body }); j = await r.json(); } if (!j.ok) throw new Error(j.error); S.cloudAt = at; save(); if (loud) toast('Saved to ' + esc(S.acct.email)); }
     catch (e) { if (loud) toast('Couldn’t save right now: ' + esc(e.message)); }
   }
   async function cloudLoad(loud) { try { const j = await netCallRaw('pload', { tok: S.acct.tok }); if (j.data) applyCloud(j.data); else if (loud) toast('Nothing saved yet.'); } catch (e) { toast(esc(e.message)); } }

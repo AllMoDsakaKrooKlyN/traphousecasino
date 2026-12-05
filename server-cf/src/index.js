@@ -4,7 +4,7 @@
    If this server is down or the day gets too busy, the app goes back to the Google servers by itself, and both share one player pool. */
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
 const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: CORS });
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave']);
 
 export default {
   async fetch(req, env) {
@@ -45,6 +45,17 @@ export class Hub {
     if (op === 'fgift') { const have = await this.state.storage.get('key'); if (!have || String(p.key || '') !== have) return json({ ok: false, error: 'Only the owner can give gifts.' });
       const to = pid(p.to), reward = String(p.reward || ''); if (!to || !/^[a-zA-Z0-9:#_.\-]{1,80}$/.test(reward)) return json({ ok: false, error: 'Pick what to give.' });
       const L = (await this.state.storage.get('g_' + to)) || []; L.push({ reward, at: now }); await this.state.storage.put('g_' + to, L.slice(-20)); return json({ ok: true }); }
+    // saved progress: the first time somebody shows up here, their save comes straight from Google (nobody loses anything);
+    // after that it lives here, and a copy goes back to Google every 10 minutes so Google always has a backup
+    if (op === 'pload' || op === 'psave') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return json({ ok: false, error: 'Please sign in again.' });
+      let me = await this.state.storage.get('p_' + tok);
+      const fromGoogle = async () => { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); return r.json(); };
+      if (!me || now - (me.checked || 0) > 6 * 3600e3) { try { const g = await fromGoogle(); if (!g.ok) { if (!me) return json(g); } else { const gAt = g.data && g.data.at || 0, mAt = me && me.data && me.data.at || 0; me = Object.assign(me || {}, { email: g.email, owner: !!g.owner, checked: now }); if (!me.data || gAt > mAt) me.data = g.data; await this.state.storage.put('p_' + tok, me); } } catch (e) { if (!me) return json({ ok: false, error: 'The main server didn’t answer.' }); } }
+      if (op === 'pload') return json({ ok: true, email: me.email, data: me.data, owner: !!me.owner });
+      const sv = String(p.data || ''); if (sv.length > 45000) return json({ ok: false, error: 'Too much to save.' }); let data = null; try { data = JSON.parse(sv); } catch (e) { return json({ ok: false, error: 'Bad save.' }); }
+      me.data = data; me.savedAt = now; const mirror = now - (me.mirrored || 0) > 10 * 60000; if (mirror) me.mirrored = now; await this.state.storage.put('p_' + tok, me);
+      if (mirror) { const job = fetch(this.env.GOOGLE_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok, data: sv }), redirect: 'follow' }).catch(() => {}); if (this.state.waitUntil) this.state.waitUntil(job); }
+      return json({ ok: true }); }
     return json({ ok: false, error: 'Unknown request.' });
   }
 }

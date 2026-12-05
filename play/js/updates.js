@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [110, 'Ready for the faster server', ['⚡ Saved progress can run on the new faster server, with Google kept as a full backup. Nothing changes for you: same account, same stuff, same links.']],
     [109, 'Top tier, hustles, pets & the car stereo', [
       '💼 Suspicious Bags: a new money you can only buy. The top-tier stuff in every category only takes bags.',
       '💎 40 top-tier pieces in every category: hats, earrings, chains, grillz (gold or platinum with diamonds), watches, shades, piercings, eyes, outfits, hair dye, table felts, table items, gadgets, decks, songs, game gear, places, cars and every car part.',
