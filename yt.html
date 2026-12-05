@@ -22,5 +22,7 @@ window.onYouTubeIframeAPIReady = function () {
 document.getElementById('tap').onclick = function () { if (!P || !ready) return; try { P.unMute(); P.setVolume(100); var d = P.getDuration(); if (d > 0 && Math.abs(P.getCurrentTime() - want()) > 3 && want() < d) P.seekTo(want(), true); P.playVideo(); } catch (e) {} this.style.display = 'none'; say({ sound: 1 }); };
 // keep everybody together: if this phone drifts more than 5 seconds off, jump to the room's spot
 setInterval(function () { if (!P || !ready) return; try { var d = P.getDuration(), w = want(); if (d > 0 && w < d && Math.abs(P.getCurrentTime() - w) > 5) P.seekTo(w, true); if (P.getPlayerState() === 2) P.playVideo(); } catch (e) {} }, 8000);
-addEventListener('message', function (e) { var m = e.data || {}; if (!P || !ready) return; try { if (m.cmd === 'mute') P.mute(); if (m.cmd === 'unmute') P.unMute(); } catch (x) {} });
+addEventListener('message', function (e) { var m = e.data || {}; if (!P || !ready) return; try { if (m.cmd === 'mute') P.mute(); if (m.cmd === 'unmute') { P.unMute(); P.setVolume(100); var d = P.getDuration(); if (d > 0 && Math.abs(P.getCurrentTime() - want()) > 3 && want() < d) P.seekTo(want(), true); P.playVideo(); document.getElementById('tap').style.display = 'none'; say({ sound: 1 }); } } catch (x) {} });
+// the game shows its own 🔊 button up top, so the screen stays clear
+if (q.get('ui') === '0') document.getElementById('tap').style.display = 'none';
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
