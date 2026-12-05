@@ -45,6 +45,7 @@ function handle_(p) {
     if (op === 'payDecide') return payDecide_(p);
     if (op === 'psave') { const s = String(p.data || ''); if (s.length > 45000) return { ok: false, error: 'Too much to save.' }; return lock_(function () { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; pr.sh.getRange(pr.row, 3, 1, 2).setValues([[s, new Date()]]); return { ok: true }; }); }
     if (op === 'hi') return friendHi_(p);
+    if (op === 'adStat') return { ok: true, last: PropertiesService.getScriptProperties().getProperty('AD_LAST') || '' };
     if (op === 'srvList') return srvList_();
     if (op === 'srvSet') return srvSet_(p);
     if (op === 'srvClaim') return srvClaim_(p);
