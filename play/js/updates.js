@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [124, 'Movies & drive-ins', ['🎬 New: Movies (main menu). Two busted old movie houses and two drive-ins, up to 100 people each. No mics, no cameras, just the movie and its own Theater chat.', '🚗 At the drive-in you pull up in your own car, the way you built it, with your name on the window. Drag to look around, pinch to zoom, tap any car or seat to see who it is and add them as a friend.', '🔊 Tap the screen once for sound.', '🔧 Bug fixes and maintenance.']],
     [123, 'Hang out & get paid', ['💵 Some nights the lobby pays you just for staying on. Keep the game open and it keeps coming.', '🎁 Random drops can land on anybody online: Suspicious Bags or rare gear you can’t buy anywhere.', '🔧 Bug fixes and maintenance.']],
     [122, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [121, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],

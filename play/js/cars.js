@@ -376,7 +376,7 @@
     // stance: tilted (saggy back, lean, 3-wheel)
     if (R.tilt) body.rot = [R.s === 'three' ? R.tilt : 0, 0, R.s === 'sag' ? R.tilt : R.s === 'lean' ? R.tilt : 0];
     if (R.s === 'three') wheels[1].pos[1] += 0.25;
-    g.anim = anim; g.body = body; g.L = L; g.W = Wd;
+    g.anim = anim; g.body = body; g.L = L; g.W = Wd; g.win = { x: cx, l: cl, y: y0 + Hh + ch * 0.48, h: ch, open: !!B.open };
     return g;
   }
   // per frame: spinners spin, hydraulics bounce, underglow pulses, smoke drifts

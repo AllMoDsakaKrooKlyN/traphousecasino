@@ -70,6 +70,13 @@
   function inSnap(cat, v) { const N = S.vipNow && S.vipNow[cat]; if (!N) return false; if (!CATIX) { CATIX = {}; try { for (const c of fullCatalog()) { const m = new Map(); c[2].forEach((it, i) => m.set(String(it[0]), i)); CATIX[c[0]] = m; } } catch (e) {} }
     const m = CATIX[cat], i = m ? m.get(String(v)) : undefined; return i !== undefined && i < N; }
   function unlockAll(kind) { if (kind === 'all') S.vip = 1; else { const snap = {}; try { for (const c of fullCatalog()) snap[c[0]] = c[2].length; } catch (e) {} S.vipNow = Object.assign(S.vipNow || {}, snap); CATIX = null; } save(); try { paintCoins(); cloudSave(false); } catch (e) {} }
+  // the owner (only the owner) sees how many people have the game open right now, on the main menu and in the lobby
+  const ONLINE = { n: null, at: 0 };
+  async function onlineTick() { if (!isOwner()) { const b = $('ownOnline'); if (b) b.remove(); return; } try { const u = fastSrv(); if (!u) return; const j = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvStat' }) }).then(r => r.json()); if (j && j.ok) { ONLINE.n = Math.max(0, (+j.online || 0)); ONLINE.at = Date.now(); } } catch (e) {} paintOnline(); }
+  function paintOnline() { let b = $('ownOnline'); if (!isOwner() || ONLINE.n === null || mode !== 'home') { if (b) b.style.display = 'none'; return; }
+    if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:5px 10px;pointer-events:none'; document.body.appendChild(b); }
+    b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' playing now'; }
+  setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
@@ -174,6 +181,7 @@
     PETNODES = [];
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
     scene = W3.buildRoom({ felt: S.felt, room: window.HOOD ? HOOD.roomFor(S, mode) : S.room });
@@ -233,9 +241,10 @@
     if (window.PARTY) PARTY.frame(dt);
     if (PETNODES.length && window.PETS) for (const pg of PETNODES) PETS.tick(pg, dt);
     if (mode === 'hang' && window.HANG) HANG.frame(dt, R);
+    if (mode === 'theater' && window.THEATER) THEATER.frame(dt, R);
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
-    else if (window.HOOD) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
+    else if (window.HOOD && mode !== 'theater') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -269,6 +278,7 @@
   // ---------- HOME ----------
   function goHome() {
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
+    if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
     presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
@@ -367,6 +377,7 @@
   if ($('hGarage')) $('hGarage').onclick = () => { sfx('click'); openEditor('garage'); };
   if ($('hPets')) $('hPets').onclick = () => { sfx('click'); openEditor('pets'); };
   if ($('hHang')) $('hHang').onclick = () => { sfx('click'); HANG.menu(); };
+  if ($('hMovies')) $('hMovies').onclick = () => { sfx('click'); THEATER.menu(); };
   $('hSet').onclick = () => { sfx('click'); openSettings(); };
   $('hRules').onclick = () => { sfx('click'); showRules(); };
 
@@ -882,7 +893,7 @@
       for (const b of document.querySelectorAll('#lbList [data-lh]')) b.onclick = () => { closeDialog(); if (window.HANG) HANG.join(b.dataset.lh, 'voice'); };
       for (const b of document.querySelectorAll('#lbList [data-lf]')) b.onclick = async () => { b.disabled = true; await friendRequest(b.dataset.lf, b.dataset.ln); b.textContent = '⏳ ' + b.dataset.ln; };
       for (const b of document.querySelectorAll('#lbList [data-lr]')) b.onclick = () => { const x = L.find(y => y.code === b.dataset.lr); closeDialog(); setTimeout(() => dialog('<h3>' + (x.rules && x.rules.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist') + ' · ' + esc(x.host) + '’s table</h3><p style="text-align:left;line-height:1.45">' + esc(rulesText(x.rules)).replace(/ · /g, '<br>') + '</p><p class="sub">Seats: ' + x.names.map((n, i) => esc(n || 'open') + ' (' + x.seats[i] + ')').join(', ') + '</p>', [['‹ Lobby', 'btn ghost', () => setTimeout(publicLobby, 50)], ['Join', 'btn green', () => { if (NET.code) netLeave(); netJoin(x.code); }]]), 50); }; };
-    dialog('<h3>🌍 Public lobby</h3><p class="sub">Everybody playing right now shows here. Bid Whist and Spades tables have a seat for you: take a computer’s seat, even mid-game. Full tables: 👀 Watch. Tap ➕ on a name to send a friend request.</p><div id="lbList" style="max-height:50vh;overflow:auto"></div>',
+    dialog('<h3>🌍 Public lobby</h3>' + (isOwner() && ONLINE.n !== null ? '<p style="margin:0 0 4px;font-weight:800;color:#7cff9a">🟢 ' + ONLINE.n + ' playing right now <small style="opacity:.7">(only you see this)</small></p>' : '') + '<p class="sub">Everybody playing right now shows here. Bid Whist and Spades tables have a seat for you: take a computer’s seat, even mid-game. Full tables: 👀 Watch. Tap ➕ on a name to send a friend request.</p><div id="lbList" style="max-height:50vh;overflow:auto"></div>',
       [['⚡ Quick join', 'btn green', () => setTimeout(quickJoin, 50)], ['↻ Refresh', 'btn blue', () => setTimeout(publicLobby, 50)], ['Close', 'btn ghost']]);
     draw();
     try { await lobbyScan(x => { L.push(x); L.sort((a, b) => (!!a.presence - !!b.presence) || (b.live - a.live) || (b.bots + b.open) - (a.bots + a.open)); draw(); }, 8000); } catch (e) { toast(esc(e.message)); }
@@ -1579,6 +1590,9 @@
     buy: (c, v, l, d) => buy(c, v, l, d), buyAt: (c, v, l, p, d) => buyAt(c, v, l, p, d), inGame: () => mode === 'game', mode: () => mode, net: () => ({ on: !!NET.on, seat: NET.seat }), send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
     local: g => lc(g), seatXY: l => seatXY(l), outside: () => !!(window.HOOD && ['street', 'curb', 'lot'].includes((PLACES.byId(HOOD.roomFor(S, 'game')) || {}).hood)), catalog: () => fullCatalog(), rebuild: () => { rebuildScene(); }, paintCoins: () => paintCoins(),
     freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
+  if (window.THEATER) THEATER.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
+    toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
+    enter: () => { endTry(false); closeDialog(); mode = 'theater'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'theater') rebuildScene(); } });
   if (window.HANG) HANG.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), petPack: () => window.PETS ? PETS.pack(S.pet) : {}, toast, dialog, goHome: () => goHome(), enterHang: () => { endTry(false); closeDialog(); mode = 'hang'; show('hangScr'); rebuildScene(); setCam('hang'); }, inHang: () => mode === 'hang', rebuild: () => { if (mode === 'hang') rebuildScene(); } });
   if (window.DJ) DJ.attach({ state: () => S, net: () => window.HANG && HANG.active() ? { on: true, code: 'H' + HANG.code(), seat: HANG.seat() } : ({ on: !!NET.on, code: NET.code, seat: NET.seat }), inGame: () => mode === 'game' || mode === 'hang', send: txt => { if (window.HANG && HANG.active()) { HANG.send(txt); return; } if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
     toast, dialog, close: () => closeDialog(), garage: () => { goHome(); setTimeout(() => openEditor('garage'), 60); }, owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm), buy: (c, v, l, d) => buy(c, v, l, d) });

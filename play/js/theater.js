@@ -1,0 +1,237 @@
+/* The hood theaters: two busted indoor movie houses and two drive-ins. Up to 100 people a room, text chat only (no mic, no camera).
+   The owner puts a YouTube link (or a YouTube live stream) on the screen and everybody watches the same spot at the same time.
+   At the drive-in everybody is in their own car, the way they built it, with their name on the driver window.
+   Drag to look around, pinch to zoom, tap a car or a seat to see who it is and send them a friend request.
+   The room runs through the fast server over one websocket per person, so it holds 100 people. */
+(function (root) {
+  'use strict';
+  let A = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const SITE = 'https://allmodsakakrooklyn.github.io/traphousecasino/';
+  const ROOMS = [
+    ['in1', '🎬 The Rialto', 'inside', 'Old movie house on the avenue. Half the seats are busted, the floor’s sticky, the exit sign flickers.'],
+    ['in2', '🎬 Uptown Twin', 'inside', 'Two-screen joint that’s down to one screen. Bring your own snacks.'],
+    ['dr1', '🚗 Lot 41 Drive-In', 'drive', 'Big lot, bedsheet screen, crooked light poles. Pull up in your car.'],
+    ['dr2', '🚗 Eastside Drive-In', 'drive', 'Behind the old plant. Chain-link, potholes and a snack shack that’s always out of everything.']];
+  const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
+  const roomOf = id => ROOMS.find(r => r[0] === id);
+  const isDrive = () => T.room && T.room[2] === 'drive';
+  const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
+
+  // ---------- picking a theater ----------
+  async function menu() {
+    if (root.DEV && root.DEV.banned && root.DEV.banned()) { A.toast(root.DEV.why(), 4000); return; }
+    let counts = {}; try { const r = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'thCount' }) }).then(r => r.json()); counts = r.rooms || {}; } catch (e) {}
+    try { const j = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'bcGet' }) }).then(r => r.json()); if (j.lob) T.lob = j.lob; } catch (e) {}
+    const playing = T.lob.movie && T.lob.movie.yt ? '▶️ Now showing: <b>' + esc(T.lob.movie.title || 'something good') + '</b>' : '⬛ Nothing on the screen yet. Hang out and chat till it starts.';
+    A.dialog('<h3>🎬 Movies</h3><p class="sub">No mics, no cameras, just the movie and the chat. Up to 100 people in each one. Tap anybody to see who they are and add them.</p><p>' + playing + '</p>',
+      ROOMS.map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
+        .concat(A.isOwner() ? [['📺 Put something on the screen', 'btn purple', () => setTimeout(ownerScreen, 40)]] : []).concat([['Close', 'btn ghost']]));
+  }
+  function ownerScreen() {
+    if (!A.isOwner()) return;
+    const cur = T.lob.movie && T.lob.movie.yt ? 'Now showing: <b>' + esc(T.lob.movie.title || T.lob.movie.yt) + '</b>' : 'The screen is off.';
+    A.dialog('<h3>📺 The theater screen</h3><p class="sub">' + cur + '</p><p class="sub">Paste a YouTube link (a video or a live stream). Every theater and drive-in plays it, everybody at the same spot.</p>' +
+      '<input id="thUrl" placeholder="https://youtube.com/watch?v=…" style="font:inherit;width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff">' +
+      '<input id="thTitle" maxlength="60" placeholder="What is it? (shows on the marquee)" style="font:inherit;width:100%;box-sizing:border-box;margin-top:6px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff">',
+      [['▶️ Play it', 'btn green', async () => { const id = ytId((document.getElementById('thUrl') || {}).value), title = ((document.getElementById('thTitle') || {}).value || '').trim(); if (!id) { A.toast('That doesn’t look like a YouTube link.'); return; } await setMovie(id, title); }],
+       ['⏹️ Turn the screen off', 'btn', () => setMovie('', '')], ['Close', 'btn ghost']]);
+  }
+  async function setMovie(id, title) {
+    try { const j = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'lobSet', tok: A.tok(), movie: id, title }) }).then(r => r.json()); if (!j.ok) throw new Error(j.error); lob(j.lob); A.toast(id ? '📺 It’s on in every theater.' : '📺 Screen off.', 2500); }
+    catch (e) { A.toast('Couldn’t change the screen: ' + esc(e.message)); }
+  }
+
+  // ---------- joining a room ----------
+  function enter(id) {
+    const r = roomOf(id); if (!r || !A.fast()) { A.toast('Movies need the internet.'); return; }
+    leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : 0.2; T.dist = isDrive() ? 46 : 19; T.focus = isDrive() ? [0, 2, 10] : [0, 3.5, -5];
+    A.enter(); buildUI(); connect();
+  }
+  function connect() {
+    if (!T.on) return; const u = A.fast().replace(/^http/, 'ws') + '?room=' + T.room[0];
+    let ws; try { ws = new WebSocket(u); } catch (e) { A.toast('Couldn’t get in.'); return; } T.ws = ws;
+    ws.onopen = () => { T.retry = 0; ws.send(JSON.stringify({ t: 'join', pid: A.pid(), name: A.name(), car: JSON.stringify(A.carPack()), look: A.lookJson() })); };
+    ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onMsg(m); };
+    ws.onclose = () => { if (T.ws !== ws || !T.on) return; T.ws = null; if (++T.retry > 6) { A.toast('Lost the connection to the theater.'); return; } setTimeout(connect, 1500 * T.retry); };
+    clearInterval(T.ping); T.ping = setInterval(() => { try { if (T.ws && T.ws.readyState === 1) T.ws.send('{"t":"ping"}'); } catch (e) {} }, 50000);
+  }
+  function onMsg(m) {
+    if (m.t === 'hi') { T.me = m.you; T.roster = new Map((m.roster || []).map(p => [p.i, p])); T.chat = m.chat || []; if (m.lob) lob(m.lob); A.rebuild(); paintChat(); paintInfo(); }
+    if (m.t === 'add') { T.roster.set(m.p.i, m.p); A.rebuild(); paintInfo(); }
+    if (m.t === 'del') { T.roster.delete(m.i); A.rebuild(); paintInfo(); }
+    if (m.t === 'chat') { T.chat.push(m.c); if (T.chat.length > 40) T.chat.shift(); paintChat(); }
+    if (m.t === 'lob') lob(m.lob);
+  }
+  function leave(quiet) {
+    const was = T.on; T.on = false; clearInterval(T.ping); if (T.ws) { const w = T.ws; T.ws = null; try { w.close(); } catch (e) {} }
+    const ui = document.getElementById('thUI'); if (ui) ui.remove(); killScreen(); T.nodes = []; T.picks = []; try { const R = A.R(); if (R) { delete R.cam.far; delete R.cam.near; } } catch (e) {}
+    if (was && !quiet) A.goHome();
+  }
+  // the owner changed what's on: everybody's screen follows
+  function lob(L) { if (!L || typeof L !== 'object') return; const old = T.lob.movie && T.lob.movie.yt + T.lob.movie.at, now2 = L.movie && L.movie.yt + L.movie.at; T.lob = L; if (T.on && old !== now2) { killScreen(); paintInfo(); } }
+
+  // ---------- the 3D rooms ----------
+  function build(W3) {
+    const m = W3.m, G = root.G3, scene = W3.group([0, 0, 0], [0, 0, 0], []), toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 0.3, shin: 30, outline: 0.01 }, o || {}));
+    const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s), cy = (mat, p, s, r) => add(m('cyl', G.cylinder(1, 1, 1, 16)), mat, p, r, s);
+    const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
+    T.nodes = []; T.picks = [];
+    if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
+    W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
+    return scene;
+  }
+  // name on the driver's window (or over a seat): a little plate with their name
+  function namePlate(W3, name, mine) {
+    const key = 'thName_' + (mine ? '!' : '') + name;
+    return W3.canvasTex(key, 256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = mine ? 'rgba(255,204,51,.92)' : 'rgba(0,0,0,.72)'; x.fillRect(0, 0, w, h); x.font = '800 38px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = mine ? '#1a1000' : '#ffe08a'; x.fillText(String(name).slice(0, 14), w / 2, h / 2 + 2); });
+  }
+  const SCREEN_DRIVE = { c: [0, 11, -34], w: 34, h: 15 }, SCREEN_IN = { c: [0, 6.2, -14.5], w: 19, h: 8.6 };
+  function driveIn(W3, scene, m, G, toon, add, bx, cy, rnd) {
+    const asphalt = W3.canvasTex('thAsphalt', 512, 512, (x, w, h) => { x.fillStyle = '#3a3b3e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.07 + ')'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      x.strokeStyle = 'rgba(15,15,15,.6)'; x.lineWidth = 2; for (let i = 0; i < 26; i++) { x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (Math.random() - 0.5) * 50; py += (Math.random() - 0.5) * 50; x.lineTo(px, py); } x.stroke(); }
+      for (let i = 0; i < 8; i++) { x.fillStyle = 'rgba(10,10,10,.45)'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 14 + Math.random() * 22, 8 + Math.random() * 14, Math.random() * 3, 0, 7); x.fill(); } });
+    add(m('thPlane', G.plane(140, 140)), W3.mat([1, 1, 1], { tex: asphalt, spec: 0.1, shin: 10 }), [0, 0, 0]);
+    // the screen: a tall frame on rusty legs, the sheet a little dirty; the movie shows over it
+    const S = SCREEN_DRIVE, rust = toon('#6b3a1e', { spec: 0.2 }), steel = toon('#3d4148', { spec: 0.6 });
+    T.screen = bx(toon('#4b4f56', { spec: 0.2 }), [S.c[0], S.c[1], S.c[2] - 0.4], [S.w + 1.6, S.h + 1.6, 0.6]); // the movie sits on top of this
+    for (const sx of [-1, -0.33, 0.33, 1]) bx(rust, [sx * S.w * 0.45, (S.c[1] - S.h / 2) / 2, S.c[2] - 0.6], [0.5, S.c[1] - S.h / 2, 0.5], [0, 0, sx * 0.02]);
+    bx(rust, [0, S.c[1] - S.h / 2 - 0.8, S.c[2] - 0.6], [S.w * 0.95, 0.3, 0.3]);
+    // the marquee sign by the gate with busted letters
+    const sign = W3.canvasTex('thSign_' + T.room[0], 512, 192, (x, w, h) => { x.fillStyle = '#1a1206'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffcc33'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.font = '900 52px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ffe08a';
+      const t = T.room[1].replace(/^\S+\s/, '').toUpperCase(); x.fillText(t, w / 2, 76); x.font = '800 30px Impact, sans-serif'; x.fillStyle = '#ff5a3c'; x.fillText('NO REFUNDS · NO FIGHTING', w / 2, 140); x.fillStyle = 'rgba(0,0,0,.65)'; for (let i = 0; i < 4; i++) x.fillRect(60 + Math.random() * 380, 40 + Math.random() * 100, 26, 30); });
+    const sg = W3.group([-30, 0, 26], [0, 0.5, 0]); sg.kids.push(W3.node(m('box', G.box(1, 1, 1)), steel, [0, 3, 0], [0, 0, 0], [0.4, 6, 0.4])); sg.kids.push(W3.node(m('box', G.box(1, 1, 1)), W3.mat([1, 1, 1], { tex: sign, unlit: true }), [0, 7, 0.25], [0, 0, 0], [8, 3, 0.2])); scene.kids.push(sg);
+    // chain-link fence (a box of mesh), light poles (some out), the snack shack
+    const fence = W3.mat('#8a9099', { alpha: 0.35, blend: true, spec: 0.4 });
+    for (const [x, z, w, d] of [[0, 44, 120, 0.1], [-60, 5, 0.1, 80], [60, 5, 0.1, 80]]) bx(fence, [x, 1.6, z], [w, 3.2, d]);
+    for (let i = 0; i < 6; i++) { const x = (i < 3 ? -1 : 1) * (52 + (i % 3) * 0), z = -20 + (i % 3) * 22, out = rnd() < 0.35; bx(steel, [x, 5, z], [0.3, 10, 0.3]); bx(steel, [x, 10, z - 0.6], [0.3, 0.3, 1.4]); bx(W3.mat(out ? '#2a2a2a' : '#fff2c0', { unlit: true }), [x, 9.85, z - 1.2], [0.9, 0.12, 0.6]); }
+    const shack = W3.group([42, 0, 30], [0, -0.4, 0]), sk = (mt, p, s) => shack.kids.push(W3.node(m('box', G.box(1, 1, 1)), mt, p, [0, 0, 0], s));
+    sk(toon('#7a6a52'), [0, 1.8, 0], [8, 3.6, 5]); sk(toon('#3b2e22'), [0, 3.75, 0], [8.6, 0.3, 5.6]); sk(W3.mat('#ffe08a', { unlit: true }), [0, 2.1, 2.52], [4, 1.1, 0.05]); sk(toon('#c81e1e'), [0, 3.1, 2.55], [5, 0.6, 0.1]); scene.kids.push(shack);
+    // trash: cups, a shopping cart, tires, a sofa somebody dumped
+    for (let i = 0; i < 40; i++) { const x = (rnd() - 0.5) * 100, z = (rnd() - 0.2) * 60; if (Math.abs(z - 8) < 22 && Math.abs(x) < 42) continue; const k = rnd();
+      if (k < 0.5) cy(toon(['#e11d48', '#f8fafc', '#facc15'][i % 3]), [x, 0.15, z], [0.12, 0.3, 0.12], [1.57 * (rnd() < 0.5 ? 1 : 0), rnd() * 3, 0]); else if (k < 0.75) add(m('thTire', G.torus(1, 0.35, 14, 6)), toon('#141414'), [x, 0.3, z], [1.57, 0, 0], [0.7, 0.7, 0.7]); else bx(toon('#e5e7eb', { alpha: 0.9 }), [x, 0.03, z], [0.5, 0.02, 0.4], [0, rnd() * 3, 0]); }
+    bx(toon('#4a2a1e'), [-48, 0.6, 34], [4, 1.2, 1.6], [0, 0.3, 0]); bx(toon('#4a2a1e'), [-48, 1.3, 34.6], [4, 1.2, 0.4], [0, 0.3, 0]);
+    // the cars: 5 rows of 20, everybody in their own whip, facing the screen
+    const people = [...T.roster.values()].sort((a, b) => a.i - b.i);
+    people.forEach((p, k) => {
+      const row = Math.floor(k / 20), col = k % 20, x = (col - 9.5) * 4.4 * (1 + row * 0.02), z = -4 + row * 9.5, ry = Math.PI / 2 + Math.atan2(x, z - S.c[2]) * -0.0;
+      let cfg = null; try { cfg = root.CARS.unpack(JSON.parse(p.car)); } catch (e) {} let car; try { car = root.CARS.build(W3, cfg || root.CARS.DEFAULT); } catch (e) { return; }
+      const turn = Math.atan2(x - S.c[0], z - S.c[2]); // aim the nose at the screen
+      const g = W3.group([x, 0, z], [0, (T.carRy !== undefined ? T.carRy : -Math.PI / 2) - turn * 0.25 + Math.PI * 0.25 * 0, 0]); g.kids.push(car); scene.kids.push(g);
+      // the name on the driver window (driver side is the car's left)
+      const L = car.L || 4, Wd = car.W || 1.8, mine = p.i === T.me;
+      const wn = car.win || { x: 0, l: L * 0.4, y: 1.9, h: 0.6 }, py = wn.open ? wn.y + 0.5 : wn.y, ph = Math.min(0.42, (wn.h || 0.6) * 0.62), pw = Math.min(wn.l * 0.62, ph * 4);
+      if (!wn.open) { const sk = toon('#16161a', { outline: 0 }); car.kids.push(W3.node(m('sph', G.sphere(10)), sk, [wn.x + wn.l * 0.1, wn.y + 0.05, -Wd * 0.22], [0, 0, 0], [0.24, 0.28, 0.24])); car.kids.push(W3.node(m('box', G.box(1, 1, 1)), sk, [wn.x + wn.l * 0.05, wn.y - 0.3, -Wd * 0.22], [0, 0, 0], [0.4, 0.4, 0.6])); } // somebody's in there
+      for (const sd of [-1, 1]) car.kids.push(W3.node(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: namePlate(W3, p.name, mine), unlit: true, twoSide: true }), [wn.x + wn.l * 0.12, py, sd * (Wd * 0.46 + 0.07)], [sd * Math.PI / 2, 0, 0], [pw * sd, 1, ph * sd]));
+      T.nodes.push({ p, g, car, anchor: [x, 1.6, z] }); T.picks.push({ p, at: [x, 1.4, z], r: 1 });
+    });
+  }
+  function cinema(W3, scene, m, G, toon, add, bx, cy, rnd) {
+    const carpet = W3.canvasTex('thCarpet', 256, 256, (x, w, h) => { x.fillStyle = '#4a1020'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,200,80,.12)'; x.lineWidth = 3; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 10 + Math.random() * 20, 0, 7); x.stroke(); }
+      for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.15 + Math.random() * 0.3) + ')'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 4 + Math.random() * 16, 3 + Math.random() * 9, Math.random() * 3, 0, 7); x.fill(); } });
+    add(m('thFloor', G.plane(44, 44)), W3.mat([1, 1, 1], { tex: carpet, spec: 0.05 }), [0, 0, 0]);
+    const wallT = W3.canvasTex('thWall', 512, 256, (x, w, h) => { x.fillStyle = '#5b2a2a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 3, h);
+      for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(210,190,150,' + (0.2 + Math.random() * 0.3) + ')'; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 30, 6 + Math.random() * 20, 0, 0, 7); x.fill(); }
+      x.fillStyle = 'rgba(70,50,20,.35)'; x.beginPath(); x.ellipse(w * 0.7, 30, 60, 90, 0, 0, 7); x.fill(); x.font = '900 34px Impact, sans-serif'; x.fillStyle = 'rgba(40,220,120,.55)'; x.fillText('EASTSIDE 4 LIFE', 30, h - 40); });
+    const wall = W3.mat([1, 1, 1], { tex: wallT, spec: 0.05 });
+    bx(wall, [-20, 6, 0], [0.4, 12, 40]); bx(wall, [20, 6, 0], [0.4, 12, 40]); bx(wall, [0, 6, 18], [40, 12, 0.4]); bx(toon('#1a0d0d'), [0, 6, -16], [40, 12, 0.4]); bx(toon('#141014'), [0, 12, 0], [40, 0.4, 40]);
+    // the screen with its stage and a torn curtain
+    const S = SCREEN_IN; T.screen = bx(toon('#2a2a2e', { spec: 0.2 }), [S.c[0], S.c[1], S.c[2] - 0.2], [S.w + 1.2, S.h + 1.2, 0.2]);
+    bx(toon('#3a2016'), [0, 0.6, -13.4], [26, 1.2, 3]); for (const sx of [-1, 1]) bx(toon('#7a0f1e', { spec: 0.2 }), [sx * 11.4, 6, -13.8], [2.4, 11, 0.4], [0, 0, sx * 0.04]); bx(toon('#7a0f1e', { spec: 0.2 }), [9.4, 9.6, -13.7], [1.4, 3, 0.3], [0, 0, 0.5]);
+    // the exit sign (flickers), a water bucket under a leak, popcorn everywhere
+    T.exit = bx(W3.mat('#ff3030', { unlit: true }), [16, 9, 17.7], [2.2, 0.8, 0.1]); cy(toon('#6b7280', { spec: 0.8 }), [-15, 0.4, 9], [0.5, 0.8, 0.5]);
+    for (let i = 0; i < 160; i++) add(m('sph', G.sphere(5)), toon('#fff3c4'), [(rnd() - 0.5) * 34, 0.05, (rnd() - 0.6) * 28], [0, 0, 0], [0.07, 0.05, 0.07]);
+    // 10 rows of 10 seats going up toward the back; a few are busted (no back, or tipped over)
+    const seatM = toon('#7a1020', { spec: 0.15 }), seatD = toon('#3b0a12'), metal = toon('#2a2d33', { spec: 0.6 });
+    const people = [...T.roster.values()].sort((a, b) => a.i - b.i), bySeat = new Map(); people.forEach((p, k) => bySeat.set(k, p));
+    let showFull = 0; const meIdx = people.findIndex(p => p.i === T.me);
+    for (let row = 0; row < 10; row++) { const z = -6 + row * 2.2, y = row * 0.45; bx(toon('#2a1616'), [0, y / 2, z + 0.7], [34, y, 2.2]);
+      for (let c = 0; c < 10; c++) { const x = (c - 4.5) * 2.1 + (c >= 5 ? 1.6 : -1.6), k = row * 10 + c, busted = rnd() < 0.12, p = bySeat.get(k);
+        const g = W3.group([x, y, z], [0, Math.PI, 0]); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), seatM, [0, 0.55, 0], [0, 0, 0], [1.5, 0.3, 1.3])); if (!busted || p) g.kids.push(W3.node(m('box', G.box(1, 1, 1)), seatM, [0, 1.25, -0.6], [busted ? -0.4 : -0.1, 0, 0], [1.5, 1.4, 0.25]));
+        g.kids.push(W3.node(m('box', G.box(1, 1, 1)), metal, [0, 0.2, 0], [0, 0, 0], [0.2, 0.4, 0.8])); if (busted && !p) g.kids.push(W3.node(m('box', G.box(1, 1, 1)), seatD, [0.3, 0.75, 0.1], [0, 0.4, 0.3], [0.8, 0.12, 0.6]));
+        scene.kids.push(g);
+        if (p) { const near = Math.abs(k - Math.max(0, meIdx)) < 12 || p.i === T.me; let body;
+          if (near && showFull < 18) { showFull++; let look = null; try { look = JSON.parse(p.look); } catch (e) {} try { body = W3.buildPlayer(look); body.scl = [0.62, 0.62, 0.62]; body.pos = [0, 0.18, -0.05]; g.kids.push(body); } catch (e) {} }
+          if (!body) { const sk = toon('#2a2320', { outline: 0.006 }); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, 1.95, -0.1], [0, 0, 0], [0.26, 0.3, 0.26])); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, 1.25, -0.2], [0, 0, 0], [0.5, 0.55, 0.3])); }
+          g.kids.push(W3.node(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: namePlate(W3, p.name, p.i === T.me), unlit: true, twoSide: true }), [0, 2.7, 0], [Math.PI / 2, 0, 0], [-1.6, 1, 0.4]));
+          T.picks.push({ p, at: [x, y + 1.6, z], r: 0.8 }); }
+      } }
+  }
+
+  // ---------- every frame: the camera, the screen, the flicker ----------
+  function frame(dt, R) {
+    if (!T.on) return; const t = performance.now() / 1000;
+    if (T.exit) T.exit.hidden = Math.sin(t * 7) + Math.sin(t * 13.3) > 1.5;
+    const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
+    if (!isDrive()) { pos[0] = Math.max(-19, Math.min(19, pos[0])); pos[1] = Math.max(1, Math.min(11.4, pos[1])); pos[2] = Math.max(-13, Math.min(17.4, pos[2])); } // stay inside the building
+    R.cam.far = 220; R.cam.near = 0.2; A.camTo(pos, T.focus, isDrive() ? 50 : 54);
+    placeScreen(R);
+  }
+  function proj(R, v) { const q = R.project(v), c = R.cam, f = [c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]], d = [v[0] - c.pos[0], v[1] - c.pos[1], v[2] - c.pos[2]];
+    return [q[0], T.flipY ? innerHeight - q[1] : q[1], f[0] * d[0] + f[1] * d[1] + f[2] * d[2] > 0.5]; }
+  // the movie: a YouTube player (on our website, so it plays inside the app) laid over the screen
+  function killScreen() { if (T.frame) { T.frame.remove(); T.frame = null; } }
+  function placeScreen(R) {
+    const mv = T.lob.movie; if (!T.screen || !T.screen.world) return;
+    const S = isDrive() ? SCREEN_DRIVE : SCREEN_IN, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => proj(R, [S.c[0] + a * S.w / 2, S.c[1] + b * S.h / 2, S.c[2] + 0.1]));
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), tp = Math.min(...ys), b = Math.max(...ys), W = innerWidth, H = innerHeight;
+    const show = mv && mv.yt && r - l > 60 && r > 0 && l < W && b > 0 && tp < H && pts.every(p => p[2] && isFinite(p[0]) && isFinite(p[1]));
+    if (!show) { if (T.frame) T.frame.style.visibility = 'hidden'; return; }
+    if (!T.frame || T.frame.dataset.key !== mv.yt + mv.at) {
+      killScreen(); const f = document.createElement('iframe'); f.dataset.key = mv.yt + mv.at; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', '');
+      f.src = SITE + 'yt.html?v=' + encodeURIComponent(mv.yt) + '&s=' + Math.max(0, Math.floor((Date.now() - (mv.at || Date.now())) / 1000));
+      f.style.cssText = 'position:fixed;z-index:15;border:0;background:#000;box-shadow:0 0 40px rgba(255,255,230,.25)'; document.body.appendChild(f); T.frame = f; }
+    const f = T.frame; f.style.visibility = 'visible'; f.style.left = Math.round(l) + 'px'; f.style.top = Math.round(tp) + 'px'; f.style.width = Math.round(r - l) + 'px'; f.style.height = Math.round(b - tp) + 'px';
+  }
+
+  // ---------- the screen on top: leave, chat, who's here, touch to look around ----------
+  function buildUI() {
+    let ui = document.getElementById('thUI'); if (ui) ui.remove(); ui = document.createElement('div'); ui.id = 'thUI';
+    ui.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
+    ui.innerHTML = '<div id="thTouch" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' +
+      '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;align-items:center"><button class="btn ghost" id="thLeave" style="padding:6px 12px">‹ Leave</button><span id="thInfo" style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px"></span></div>' +
+      '<div style="position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto">' + (A.isOwner() ? '<button class="btn purple" id="thOwner" style="padding:6px 10px">📺</button>' : '') + '<button class="btn ghost" id="thWho" style="padding:6px 10px">👥</button><button class="btn ghost" id="thHide" style="padding:6px 10px">💬</button></div>' +
+      '<div id="thChatBox" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(380px,58vw);pointer-events:none"><div style="display:inline-block;background:rgba(255,204,51,.95);color:#1a1000;font:800 12px system-ui;border-radius:10px 10px 0 0;padding:3px 10px">🎬 Theater chat</div>' +
+      '<div id="thChat" style="background:rgba(0,0,0,.5);border-radius:0 12px 0 0;padding:6px 8px;max-height:26vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000;min-height:40px"></div>' +
+      '<form id="thForm" style="display:flex;gap:6px;pointer-events:auto;margin-top:4px"><input id="thText" maxlength="200" placeholder="Say something (no mics in here)…" style="flex:1;font:inherit;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff"><button class="btn green" style="padding:6px 14px">Send</button></form></div>';
+    document.body.appendChild(ui);
+    document.getElementById('thLeave').onclick = () => leave();
+    document.getElementById('thWho').onclick = () => whoList();
+    document.getElementById('thHide').onclick = () => { const c = document.getElementById('thChatBox'); c.style.display = c.style.display === 'none' ? '' : 'none'; };
+    if (A.isOwner()) document.getElementById('thOwner').onclick = () => ownerScreen();
+    document.getElementById('thForm').onsubmit = e => { e.preventDefault(); const i = document.getElementById('thText'), t = i.value.trim(); if (!t) return;
+      if (root.DEV && root.DEV.muted && root.DEV.muted()) { A.toast(root.DEV.why(), 4000); return; } i.value = ''; try { T.ws && T.ws.send(JSON.stringify({ t: 'say', text: t })); } catch (x) {} };
+    touch(document.getElementById('thTouch')); paintInfo(); paintChat();
+  }
+  function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/100' + (mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
+  function paintChat() { const c = document.getElementById('thChat'); if (!c) return; c.innerHTML = T.chat.slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
+  function whoList() {
+    const L = [...T.roster.values()].sort((a, b) => a.name.localeCompare(b.name));
+    A.dialog('<h3>👥 In here (' + L.length + ')</h3><div style="max-height:52vh;overflow:auto;text-align:left">' + L.map(p => '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)"><b style="flex:1">' + esc(p.name) + (p.i === T.me ? ' (you)' : '') + '</b>' + (p.i === T.me ? '' : '<button class="btn ghost" data-look="' + p.i + '" style="padding:5px 9px">👀</button><button class="btn green" data-add="' + p.i + '" style="padding:5px 9px">➕</button>') + '</div>').join('') + '</div>', [['Close', 'btn ghost']]);
+    for (const b of document.querySelectorAll('#dlgBox [data-add]')) b.onclick = () => { const p = T.roster.get(+b.dataset.add); if (p) A.friendRequest(p.pid, p.name); };
+    for (const b of document.querySelectorAll('#dlgBox [data-look]')) b.onclick = () => { A.closeDialog(); lookAt(+b.dataset.look); };
+  }
+  function lookAt(i) { const k = T.picks.find(x => x.p.i === i); if (!k) return; T.focus = k.at.slice(); T.dist = isDrive() ? 9 : 6; }
+  function card(p) {
+    if (!p) return; const mine = p.i === T.me;
+    A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : 'Watching the movie.') + '</p>',
+      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['Close', 'btn ghost']]));
+  }
+  // one finger drags the view around, two fingers (or the mouse wheel) zoom, a tap picks whoever is under your finger
+  function touch(el) {
+    const pts = new Map(); let down = null, pinch = 0;
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) down = { x: e.clientX, y: e.clientY, t: Date.now(), moved: 0 }; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    el.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { if (down) down.moved += Math.abs(dx) + Math.abs(dy); T.yaw -= dx * 0.006; T.pitch = Math.max(0.05, Math.min(1.2, T.pitch + dy * 0.004)); }
+      else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } });
+    const up = e => { pts.delete(e.pointerId); if (down && pts.size === 0 && down.moved < 12 && Date.now() - down.t < 400) pick(e.clientX, e.clientY); if (pts.size === 0) down = null; pinch = 0; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+  }
+  function zoom(k) { T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 16)) T.focus = T.focus.map((v, i) => v + ((isDrive() ? [0, 2, 10] : [0, 3.5, -5])[i] - v) * 0.15); }
+  function pick(x, y) { const R = A.R(); if (!R) return; let best = null, bd = 1e9;
+    for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
+    if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
+
+  root.THEATER = { attach(a) { A = a; }, menu, enter, leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+})(window);

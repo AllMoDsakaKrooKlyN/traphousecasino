@@ -178,7 +178,7 @@ void main(){
     }
     viewProj() {
       const c = this.cam, asp = this.canvas.width / Math.max(1, this.canvas.height);
-      return M.mul(M.persp(c.fov, asp, 0.1, 80), M.lookAt(c.pos, c.at, [0, 1, 0]));
+      return M.mul(M.persp(c.fov, asp, c.near || 0.1, c.far || 80), M.lookAt(c.pos, c.at, [0, 1, 0]));
     }
     // world position → screen pixels (CSS px)
     project(v) {
