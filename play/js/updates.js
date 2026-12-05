@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [111, 'Update check & hustle menu at the table', ['⬆️ Hit Play on an older version and the game offers the newest update first (it keeps all your stuff). If the files alone can’t update, it offers the app download.', '💼 New hustle button at the table: tap it for a drop-down of everything you can do right there (collect, call somebody over, cheat, hire, sell a brick, drop a tape, VIP), with your heat, packs and bricks.']],
     [110, 'Ready for the faster server', ['⚡ Saved progress can run on the new faster server, with Google kept as a full backup. Nothing changes for you: same account, same stuff, same links.']],
     [109, 'Top tier, hustles, pets & the car stereo', [
       '💼 Suspicious Bags: a new money you can only buy. The top-tier stuff in every category only takes bags.',

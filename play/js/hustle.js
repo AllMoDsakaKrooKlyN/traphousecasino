@@ -79,10 +79,43 @@
     }
   }
   try { makeSets(); } catch (e) { console.log('sets', e); }
+  // ---------- the owner's developer fit (one of one: gives every hustle, iced out, plus cheating) ----------
+  const DEV = 'leather~devfit';
+  function makeDev() {
+    if (!AN || !WR || !WR.addLegs) return;
+    const GOLD = [1, 0.79, 0.24], GOLD2 = [0.8, 0.58, 0.12], PLAT = [0.9, 0.91, 0.93], PLAT2 = [0.78, 0.8, 0.84], JADE = [0, 0.66, 0.42], JADE2 = [0.02, 0.45, 0.3], ICE = [0.93, 0.98, 1], WHT = [0.97, 0.97, 0.98];
+    const spark = (X, Y, Z, d) => { const v = Math.sin(X * 1271.3 + Y * 3117.7 + Z * 733.1) * 43758.5453; return v - Math.floor(v) > 1 - d; };
+    const fr = v => v - Math.floor(v), quilt = (a, b, n) => fr((a + b) * n) < 0.06 || fr((a - b) * n) < 0.06; // a clean diamond quilt
+    const shine = (c, X, Y) => c.map(v => Math.min(1, v * (0.9 + 0.12 * Math.sin(X * 90 + Y * 55))));
+    WR.addLux('devfit', (X, Y, Z, arm) => {
+      const ax = Math.abs(X);
+      if (arm) {
+        if (ax > 0.405) return null;                                                     // hands stay bare
+        if (ax > 0.372) return spark(X, Y, Z, 0.14) ? ICE : GOLD;                       // gold cuffs, iced
+        const zz = Math.abs(Z); if (zz < 0.008) return JADE; if (zz < 0.012) return GOLD; // jade stripe with gold edges down the sleeve
+        if (spark(X, Y, Z, 0.02)) return ICE; return quilt(Y, Z, 26) ? GOLD2 : PLAT;
+      }
+      const front = Z > 0, open = 0.018 + Math.max(0, Y - 0.85) * 0.07;
+      if (front && Y > 0.82 && ax < open) return Y > 1.075 ? GOLD2 : shine(GOLD, X, Y); // the gold tee under the open jacket
+      if (front && Y > 0.82 && ax < open + 0.004) return GOLD;                           // gold edge
+      if (front && Y > 0.9 && ax < open + 0.02) return spark(X, Y, Z, 0.08) ? ICE : JADE; // jade lapels with stones
+      if (Y < 0.81) return spark(X, Y, Z, 0.1) ? ICE : GOLD;                             // gold hem
+      if (!front && Math.abs(ax - Math.abs(Y - 0.98) * 0.9) < 0.007 && Y > 0.88 && Y < 1.08) return JADE; // jade diamond on the back
+      if (spark(X, Y, Z, 0.018)) return ICE; return quilt(X, Y, 26) ? GOLD2 : PLAT;
+    });
+    WR.addLegs('devfit', { full: true,
+      pants: (X, Y, Z) => { if (Y < 0.11) return spark(X, Y, Z, 0.12) ? ICE : GOLD; const zz = Math.abs(Z); if (zz < 0.005) return JADE; if (zz < 0.011) return GOLD; return spark(X, Y, Z, 0.01) ? ICE : PLAT2; },
+      shoe: (X, Y, Z) => { if (Y < 0.018) return GOLD; if (Y < 0.024) return GOLD2; const sw = Y - (0.03 + Math.max(-0.04, Math.min(0.06, Z - 0.02)) * 0.45); if (Math.abs(Z) < 0.11 && Math.abs(sw) < 0.006) return GOLD; return spark(X, Y, Z, 0.18) ? ICE : WHT; } });
+    AN.OUTFITS.push([DEV, 'Developer fit (one of one)']); if (BL.hide) BL.hide('outfit', DEV);
+  }
+  const DEV_READY = false; // the owner is picking his own 3D model for this fit; until then it stays off
+  if (DEV_READY) try { makeDev(); } catch (e) { console.log('dev fit', e); }
+  const isBoss = () => !!(A && A.isOwner && A.isOwner());
+  const devOn = () => isBoss() && (A.state().look || {}).outfit === DEV;
   const setsFor = hu => SETS.filter(s => s[2] === hu).flatMap(s => [s[0], s[0] + 'i']);
   const ownsSet = id => (SETP[id] || []).every(([c, v]) => A.owned(c, v));
   const wearsSet = id => { const L = A.state().look || {}; return (SETP[id] || []).slice(0, 4).every(([c, v]) => L[c] === v); };
-  const unlocked = hu => setsFor(hu).some(ownsSet), iced = hu => setsFor(hu).filter(x => /i$/.test(x)).some(ownsSet);
+  const unlocked = hu => devOn() || setsFor(hu).some(ownsSet), iced = hu => devOn() || setsFor(hu).filter(x => /i$/.test(x)).some(ownsSet);
   const hood = () => !A || A.state().set.hood !== false;
   // ---------- saved hustle state ----------
   const H = () => { const S = A.state(); S.hx = S.hx || { bank: {}, last: now(), heat: 0, packs: 0, hoes: 0, bricks: 0, brickAt: now(), cheat: { xp: 0, sus: 0 }, mix: null, loans: [], vip: false }; return S.hx; };
@@ -166,11 +199,11 @@
   }
   // ---------- cheating (wear the full Card Shark set) ----------
   const cheatLvl = () => 1 + Math.floor(Math.sqrt((H().cheat.xp || 0) / 3));
-  const cheating = () => hood() && A.inGame() && (wearsSet('shark2') || wearsSet('shark2i'));
+  const cheating = () => hood() && A.inGame() && (devOn() || wearsSet('shark2') || wearsSet('shark2i'));
   let loaded = 0;
   function cheat(kind) {
     const h = H(), lv = cheatLvl(), c = h.cheat; if (!cheating()) return;
-    const catchP = Math.max(0.04, 0.32 - lv * 0.03 + c.sus / 250) * (wearsSet('shark2i') ? 0.7 : 1);
+    const catchP = Math.max(0.04, 0.32 - lv * 0.03 + c.sus / 250) * (devOn() ? 0.5 : wearsSet('shark2i') ? 0.7 : 1);
     c.sus = Math.min(100, c.sus + 18); if (A.net().on) A.send('hx.cheat|' + A.net().seat + '|' + (now() + Math.max(2500, 6000 - lv * 400)));
     if (Math.random() < catchP) { caught('The table caught you cheating'); return; }
     c.xp++; if (kind === 'palm') { const g = Math.round(rnd(800, 2500) * (1 + lv * 0.25)); A.addCoins(g); A.sfx('coin'); A.toast('🃏 Palmed ' + money(g) + ' off the table. Smooth. (Cheat level ' + cheatLvl() + ')', 3500); }
@@ -220,7 +253,7 @@
   function deals() {
     const S = A.state(), day = new Date().toDateString(); if (S.bmDeals && S.bmDeals.day === day) return S.bmDeals.list;
     const cats = A.catalog(), list = [];
-    for (let i = 0; i < 14; i++) { const c = cats[Math.floor(Math.random() * cats.length)], it = c[2][Math.floor(Math.random() * c[2].length)]; if (!it) continue; const p = A.price(c[0], it[0]); if (!p || A.owned(c[0], it[0]) || list.some(x => x.cat === c[0] && x.id === it[0])) continue; list.push({ cat: c[0], id: it[0], name: it[1], cname: c[1], p, off: p < 0 ? 0 : Math.round(rnd(35, 65)) }); }
+    for (let i = 0; i < 14; i++) { const c = cats[Math.floor(Math.random() * cats.length)], it = c[2][Math.floor(Math.random() * c[2].length)]; if (!it || (BL.isSecret && BL.isSecret(c[0], it[0]))) continue; const p = A.price(c[0], it[0]); if (!p || A.owned(c[0], it[0]) || list.some(x => x.cat === c[0] && x.id === it[0])) continue; list.push({ cat: c[0], id: it[0], name: it[1], cname: c[1], p, off: p < 0 ? 0 : Math.round(rnd(35, 65)) }); }
     S.bmDeals = { day, list }; A.save(); return list;
   }
   function shop(tab) {
@@ -240,7 +273,7 @@
     q('[data-sb]').forEach(b => b.onclick = () => { A.close(); buySet(b.dataset.sb); });
   }
   function hisList(cat) {
-    const c = A.catalog().find(x => x[0] === cat); if (!c) return; const L = c[2].filter(it => BL.is(cat, it[0]));
+    const c = A.catalog().find(x => x[0] === cat); if (!c) return; const L = c[2].filter(it => BL.is(cat, it[0]) && !(BL.isSecret && BL.isSecret(cat, it[0])));
     A.dialog('<h3>📦 ' + esc(c[1]) + '</h3><div style="max-height:52vh;overflow:auto;text-align:left">' + L.map((it, i) => '<div class="hxRow"><span><b>' + esc(it[1]) + '</b></span>' + (A.owned(cat, it[0]) ? '<b>✅</b>' : '<button class="btn green" data-hi="' + i + '">' + A.costHtml(A.price(cat, it[0]), 1) + '</button>') + '</div>').join('') + '</div>', [['‹ Back', 'btn ghost', () => setTimeout(() => shop('his'), 30)]]);
     document.querySelectorAll('#dlgBox [data-hi]').forEach(b => b.onclick = () => { const it = L[+b.dataset.hi]; A.close(); A.buy(cat, it[0], it[1], () => setTimeout(() => hisList(cat), 80)); });
   }
@@ -253,6 +286,15 @@
     if (S.coins < coins || S.bags < bags) { A.dialog('<h3>Not enough</h3><p>The rest of this set costs ' + (coins ? A.costHtml(coins, 1) : '') + (bags ? ' ' + A.costHtml(-bags, 1) : '') + '.</p>', bags ? [['Get bags', 'btn green', () => setTimeout(() => root.PAY && PAY.bagShop(), 60)], ['OK', 'btn ghost']] : [['OK', 'btn']]); return; }
     A.dialog('<h3>Buy the whole set?</h3><p>' + left.length + ' pieces for ' + (coins ? A.costHtml(coins, 1) : '') + (bags ? ' ' + A.costHtml(-bags, 1) : '') + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.coins -= coins; S.bags -= bags; for (const [c, v] of left) S.own[c + ':' + v] = 1; A.save(); A.sfx('win'); A.paintCoins(); wear(id); const S0 = SETS.find(s => s[0] === id.replace(/i$/, '')); A.dialog('<h3>🔓 ' + esc(HUSTLES[S0[2]][0]) + ' unlocked</h3><p>' + esc(HUSTLES[S0[2]][1]) + '</p><p class="sub">Open 💼 My hustles on the main screen.</p>'); paint(); }]]);
   }
+  // the hustle buttons (used by My hustles and the in-game quick menu)
+  function doAct(k) { const h = H(), S2 = A.state();
+      if (k === 'hire') { const cap = iced('pimp') ? 16 : 8; if (h.hoes >= cap) A.toast('You got ' + cap + ' working. That’s the max.'); else if (S2.coins < 10000) A.toast('Not enough money.'); else { A.addCoins(-10000); h.hoes++; suspicious(4); A.toast('🧥 Hired one. ' + h.hoes + ' working now.'); } }
+      if (k === 'reup') { if (A.inGame()) A.toast('You can’t re-up at a table.'); else if (S2.coins < 8000) A.toast('Not enough money.'); else { A.addCoins(-8000); h.packs += 10; suspicious(7); A.toast('💊 Re-upped: ' + h.packs + ' packs on you.'); } }
+      if (k === 'brick') { if (h.bricks < 1) A.toast('No bricks right now. They come in on the timer.'); else { h.bricks--; A.addCoins(25000 * (iced('supplier') ? 1.4 : 1)); suspicious(12); A.toast('🧱 Sold a brick to the computer (cheap, but fast).'); } }
+      if (k === 'break') { if (h.bricks < 1) A.toast('No bricks right now.'); else { h.bricks--; h.packs += 20; suspicious(5); A.toast('🧱 Broke it down: ' + h.packs + ' packs on you.'); } }
+      if (k === 'mix') { if (S2.coins < 5000) A.toast('Not enough money.'); else { A.addCoins(-5000); h.mix = { until: now() + 3 * 86400e3, hot: Math.random() < 0.2 }; A.toast(h.mix.hot ? '🔥 Your tape went HOT!' : '🎤 Tape’s out. Streams pay for three days.'); } }
+      if (k === 'vip') { h.vip = !h.vip; }
+      A.save(); paint(); }
   // ---------- My hustles (main screen) ----------
   function hub() {
     const h = H(), on = Object.keys(HUSTLES).filter(unlocked), S = A.state();
@@ -264,16 +306,9 @@
       rapper: () => h.mix && now() < h.mix.until ? '' : '<button class="btn green" data-hx="mix">Drop a tape (' + money(5000) + ')</button>',
       roller: () => '<button class="btn" data-hx="vip">VIP stakes: ' + (h.vip ? 'ON' : 'off') + '</button>' };
     const inner = { pimp: h.hoes + ' working · ' + money(h.hoes * (iced('pimp') ? 600 : 300)) + '/hr', dope: h.packs + ' packs on you', supplier: h.bricks + ' bricks (' + (iced('supplier') ? 10 : 5) + ' max, one every ' + (iced('supplier') ? '1' : '2') + ' hr)', loan: (h.loans || []).length + ' loans out', og: 'Runners move ~3 packs an hour for you', rapper: h.mix && now() < h.mix.until ? (h.mix.hot ? '🔥 Your tape is HOT' : 'Your tape is streaming') : 'No tape out', bodega: 'Making money on its own', lawyer: 'You beat busts', enforcer: 'Nobody can rob you', cheater: 'Wear the full set in a game · level ' + cheatLvl(), roller: 'Wins pay more with VIP on' };
-    A.dialog('<h3>💼 My hustles</h3><p class="sub">🌡️ Heat: <b>' + heat() + '%</b> · the hotter you are, the more the cops roll by and the bigger the chance you get busted. It cools off over time.</p><div style="max-height:46vh;overflow:auto;text-align:left">' + (on.length ? on.map(k => row(k, inner[k] || HUSTLES[k][1])).join('') : '<p>No hustles yet. Catch the bootleg man on the main screen and get a full set: each one unlocks a hustle. Tap ❓ for the full rundown.</p>') + '</div>', [['🧥 Bootleg man’s sets', 'btn', () => setTimeout(() => shop('sets'), 40)], ['Close', 'btn ghost']]);
+    A.dialog('<h3>💼 My hustles</h3><p class="sub">🌡️ Heat: <b>' + heat() + '%</b> · the hotter you are, the more the cops roll by and the bigger the chance you get busted. It cools off over time.</p><div style="max-height:46vh;overflow:auto;text-align:left">' + (on.length ? on.map(k => row(k, inner[k] || HUSTLES[k][1])).join('') : '<p>No hustles yet. Catch the bootleg man on the main screen and get a full set: each one unlocks a hustle. Tap ❓ for the full rundown.</p>') + '</div>', (DEV_READY && isBoss() ? [[devOn() ? '👑 Dev fit is on' : '👑 Wear my dev fit', 'btn green', () => { if (!devOn()) { A.state().look.outfit = DEV; A.save(); A.rebuild(); A.toast('👑 Developer fit on. Everything’s unlocked and iced out.', 3500); } }]] : []).concat([['🧥 Bootleg man’s sets', 'btn', () => setTimeout(() => shop('sets'), 40)], ['Close', 'btn ghost']]));
     const q = s => document.querySelectorAll('#dlgBox ' + s);
-    q('[data-hx]').forEach(b => b.onclick = () => { const k = b.dataset.hx, S2 = A.state(); A.close();
-      if (k === 'hire') { const cap = iced('pimp') ? 16 : 8; if (h.hoes >= cap) A.toast('You got ' + cap + ' working. That’s the max.'); else if (S2.coins < 10000) A.toast('Not enough money.'); else { A.addCoins(-10000); h.hoes++; suspicious(4); A.toast('🧥 Hired one. ' + h.hoes + ' working now.'); } }
-      if (k === 'reup') { if (A.inGame()) A.toast('You can’t re-up at a table.'); else if (S2.coins < 8000) A.toast('Not enough money.'); else { A.addCoins(-8000); h.packs += 10; suspicious(7); A.toast('💊 Re-upped: ' + h.packs + ' packs on you.'); } }
-      if (k === 'brick') { if (h.bricks < 1) A.toast('No bricks right now. They come in on the timer.'); else { h.bricks--; A.addCoins(25000 * (iced('supplier') ? 1.4 : 1)); suspicious(12); A.toast('🧱 Sold a brick to the computer (cheap, but fast).'); } }
-      if (k === 'break') { if (h.bricks < 1) A.toast('No bricks right now.'); else { h.bricks--; h.packs += 20; suspicious(5); A.toast('🧱 Broke it down: ' + h.packs + ' packs on you.'); } }
-      if (k === 'mix') { if (S2.coins < 5000) A.toast('Not enough money.'); else { A.addCoins(-5000); h.mix = { until: now() + 3 * 86400e3, hot: Math.random() < 0.2 }; A.toast(h.mix.hot ? '🔥 Your tape went HOT!' : '🎤 Tape’s out. Streams pay for three days.'); } }
-      if (k === 'vip') { h.vip = !h.vip; }
-      A.save(); paint(); setTimeout(hub, 300); });
+    q('[data-hx]').forEach(b => b.onclick = () => { A.close(); doAct(b.dataset.hx); setTimeout(hub, 300); });
   }
   // ---------- the main-menu spot: switch, ❓, My hustles ----------
   function paintHub() {
@@ -307,8 +342,44 @@
     document.querySelectorAll('#dlgBox [data-ss]').forEach(b => b.onclick = () => { const i = +b.dataset.ss; A.close(); setTimeout(() => { A.dialog('<h3>Save to slot ' + (i + 1) + '</h3><input id="hxSlotNm" maxlength="24" value="' + esc((S.slots[i] && S.slots[i].name) || 'Fit ' + (i + 1)) + '" style="font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;width:100%;box-sizing:border-box">', [['Cancel', 'btn ghost'], ['💾 Save', 'btn green', () => { const nm = (document.getElementById('hxSlotNm') || {}).value || ''; S.slots[i] = { name: String(nm).slice(0, 24) || 'Fit ' + (i + 1), at: now(), look: Object.fromEntries(SLOT_KEYS.map(k => [k, S.look[k]])), car: Object.assign({}, S.car || {}), pet: Object.assign({}, S.pet || {}) }; A.save(); A.toast('👕 Saved.'); setTimeout(slots, 100); }]]); }, 60); });
   }
   function buySlot() { const S = A.state(); S.bags = S.bags || 0; if (S.bags < 1) { A.dialog('<h3>Needs a Suspicious Bag</h3><p>A new outfit slot costs ' + A.costHtml(-1, 1) + '.</p>', [['Get bags', 'btn green', () => setTimeout(() => root.PAY && PAY.bagShop(), 60)], ['OK', 'btn ghost']]); return; } A.dialog('<h3>New outfit slot?</h3><p>Costs ' + A.costHtml(-1, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => { S.bags -= 1; S.slotsExtra = (S.slotsExtra || 0) + 1; A.save(); A.paintCoins(); setTimeout(slots, 80); }]]); }
+
+  // ---------- the in-game quick menu: a 💼 button at the table that drops down what you can do right here ----------
+  let callT = 0;
+  function walkOpts() { const h = H(), o = []; if (unlocked('dope') && h.packs > 0) o.push('dope'); if (unlocked('loan')) o.push('loan'); if (unlocked('barber')) o.push('barber'); if (unlocked('bodega')) o.push('bodega'); if (unlocked('chop') && A.outside()) o.push('chop'); if (unlocked('repo') && A.outside()) o.push('repo'); return o; }
+  function paintQuick() {
+    let b = $('hxQuick'); const show = A && hood() && A.inGame() && (isBoss() || Object.keys(HUSTLES).some(unlocked));
+    if (!show) { if (b) b.remove(); const p = $('hxQuickP'); if (p) p.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'hxQuick'; b.className = 'btn'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 64px);z-index:41;padding:7px 11px;font-weight:900;background:rgba(20,12,30,.92);border:1px solid rgba(255,211,90,.6);color:#ffe08a'; b.onclick = () => { A.sfx('click'); const p = $('hxQuickP'); if (p) p.remove(); else quick(); }; document.body.appendChild(b); }
+    b.innerHTML = '💼 ▾<small style="display:block;font-weight:700;font-size:10px">heat ' + heat() + '%</small>';
+  }
+  function quick() {
+    const h = H(), tot = Object.values(h.bank).reduce((a, v) => a + v, 0), out = A.outside(), rows = [];
+    const r = (k, label, note) => rows.push('<button class="btn' + (k ? '' : ' ghost') + '" ' + (k ? 'data-q="' + k + '"' : 'disabled') + ' style="display:block;width:100%;text-align:left;margin:3px 0;padding:6px 9px;font-size:13px">' + label + (note ? '<small style="display:block;opacity:.75;font-weight:600">' + note + '</small>' : '') + '</button>');
+    if (DEV_READY && isBoss() && !devOn()) r('dev', '👑 Put on my developer fit', 'Every hustle, iced out, plus cheating');
+    if (tot >= 50) r('collect', '💰 Collect ' + money(tot));
+    const wo = walkOpts(); if (wo.length) r(now() < callT ? '' : 'call', '🤝 Call somebody over', wo.map(k => HUSTLES[k][0].split(' ')[0]).join(' ') + (now() < callT ? ' · wait ' + Math.ceil((callT - now()) / 1000) + 's' : ''));
+    if (cheating()) r('cheat', '🃏 Cheat · level ' + cheatLvl(), 'Table is watching ' + Math.round(h.cheat.sus) + '%');
+    if (unlocked('pimp')) r('hire', '🧥 Hire one (' + money(10000) + ')', h.hoes + ' working');
+    if (unlocked('supplier')) { r(h.bricks ? 'brick' : '', '🧱 Sell a brick', h.bricks + ' bricks'); if (unlocked('dope')) r(h.bricks ? 'break' : '', '🧱 Break a brick into 20 packs'); }
+    if (unlocked('dope')) r('', '💊 Re-up', 'Main screen only · ' + h.packs + ' packs on you');
+    if (unlocked('rapper') && !(h.mix && now() < h.mix.until)) r('mix', '🎤 Drop a tape (' + money(5000) + ')');
+    if (unlocked('roller')) r('vip', '🎰 VIP stakes: ' + (h.vip ? 'ON' : 'off'));
+    if (unlocked('chop') || unlocked('repo')) r('', out ? '🔧 Outside: cars roll up for chop & repo' : '🔧 Chop & repo work at outside tables');
+    const p = document.createElement('div'); p.id = 'hxQuickP';
+    p.style.cssText = 'position:fixed;left:14px;top:calc(40% - 14px);z-index:42;width:min(250px,70vw);max-height:52vh;overflow:auto;background:rgba(12,8,22,.96);border:1px solid rgba(255,211,90,.55);border-radius:14px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+    p.innerHTML = '<div style="font:800 12px system-ui;color:#ffe08a;margin:0 2px 4px">🌡️ Heat ' + heat() + '% · 💊 ' + h.packs + ' · 🧱 ' + h.bricks + '</div>' + (rows.join('') || '<small>No hustles here yet.</small>');
+    document.body.appendChild(p);
+    p.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const k = b.dataset.q; p.remove(); A.sfx('click');
+      if (k === 'dev') { const S = A.state(); S.look.outfit = DEV; A.save(); A.rebuild(); A.toast('👑 Developer fit on. Everything’s unlocked and iced out.', 3500); }
+      else if (k === 'collect') collect();
+      else if (k === 'call') { callT = now() + 25000; const o = walkOpts(); if (!$('hxWalk') && o.length) walkUp(o[Math.floor(Math.random() * o.length)]); }
+      else if (k === 'cheat') cheatMenu();
+      else doAct(k);
+      paintQuick(); });
+    setTimeout(() => { const off = e => { if (!p.contains(e.target) && e.target.id !== 'hxQuick') { p.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 50);
+  }
   // ---------- hooks the game calls ----------
-  setInterval(() => { try { if (A) { tick(); gameTick(); bootlegMaybe(); paintCheat(); if (hood() && heat() > 30 && Math.random() < heat() / 900) copsRoll(); } } catch (e) { console.log('hustle', e); } }, 5000);
+  setInterval(() => { try { if (A) { tick(); gameTick(); bootlegMaybe(); paintCheat(); paintQuick(); if (hood() && heat() > 30 && Math.random() < heat() / 900) copsRoll(); } } catch (e) { console.log('hustle', e); } }, 5000);
   root.HUSTLE = {
     attach(a) { A = a; setTimeout(() => { tick(); paint(); }, 800); }, heat, paint, hub, info, slots, shop, onMsg, onCashOut, suspicious,
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },

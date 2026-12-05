@@ -532,5 +532,6 @@
   if (P.buildAnime) { const b0 = P.buildAnime; P.buildAnime = function (L) { const r = b0.call(this, L ? Object.assign({}, L, { outfit: cutOf(L.outfit) }) : L); return r; }; }
   if (P.outfitTex) { const t0 = P.outfitTex; P.outfitTex = function (L, ...r) { return t0.call(this, Object.assign({}, L, { outfit: cutOf(L.outfit) }), ...r); }; }
 
-  root.WARDROBE = { addLux: (k, f) => { LUXF[k] = f; }, WR_BUILDS, EAR_BUILDS, WRIST, eyeCanvas, patternColor, cutOf, HATS, EARRINGS, NECKLACES, OUTFITS, OUT_PRICE, EYES, PUPILS, EYE_COLS, EYE_SIZES, FACE, PATTERNS, CUTS };
+  const LEGS = {}; // custom pants/shoes for a one-of-one fit: pattern -> { pants(X,Y,Z), shoe(X,Y,Z), full: no cut extras }
+  root.WARDROBE = { addLux: (k, f) => { LUXF[k] = f; }, addLegs: (k, o) => { LEGS[k] = o; }, legsOf: id => LEGS[String(id || '').split('~')[1]] || null, WR_BUILDS, EAR_BUILDS, WRIST, eyeCanvas, patternColor, cutOf, HATS, EARRINGS, NECKLACES, OUTFITS, OUT_PRICE, EYES, PUPILS, EYE_COLS, EYE_SIZES, FACE, PATTERNS, CUTS };
 })(window);

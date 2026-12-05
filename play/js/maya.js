@@ -70,16 +70,17 @@
     const WR = root.WARDROBE, o = WR ? WR.cutOf(L.outfit) : L.outfit, C1 = hex(o === 'suit' ? '#20232d' : o === 'leather' ? '#17171b' : (A.OUTC[L.color] || A.OUTC[0])), C2 = hex(A.OUTC[L.color2] || A.OUTC[1]);
     const WHITE = [0.96, 0.96, 0.97], PANTS = hex(girl ? '#24283a' : '#2b3550'), SHOE = hex('#1d1d24'), TIE = hex('#b91c3c');
     const sleeve = o === 'tee' ? 0.25 : o === 'armor' ? 0.4 : 0.47;
+    const LG = WR && WR.legsOf ? WR.legsOf(L.outfit) : null, FULL = !!(LG && LG.full);
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
       const mi = ((yy * MW / H | 0) * MW + (xx * MW / W | 0)) * 4; if (md[mi + 3] < 128) continue;
       const X = lo[0] + md[mi] / 255 * (hi[0] - lo[0]), Y = lo[1] + md[mi + 1] / 255 * (hi[1] - lo[1]), Z = lo[2] + md[mi + 2] / 255 * (hi[2] - lo[2]);
       const ax = Math.abs(X), arm = ax > 0.13 && Y > 0.98, front = Z > 0.0;
       let col = null;
-      if (Y < 0.085) col = SHOE;
-      else if (!arm && Y < (girl ? 0.8 : 0.78)) { col = PANTS; if (girl && Y > 0.48) { col = C2; if (((X * 60 | 0) & 1) === 0) col = col.map(v => v * 0.9); } } // jeans, or a pleated skirt over tights
+      if (Y < 0.085) col = LG && LG.shoe ? LG.shoe(X, Y, Z) : SHOE;
+      else if (!arm && Y < (girl ? 0.8 : 0.78)) { col = LG && LG.pants ? LG.pants(X, Y, Z) : PANTS; if (girl && Y > 0.48 && !LG) { col = C2; if (((X * 60 | 0) & 1) === 0) col = col.map(v => v * 0.9); } } // jeans, or a pleated skirt over tights
       else if (arm ? ax < sleeve : Y < 1.115 - (front ? 0.0 : -0.01)) {
         col = WR ? WR.patternColor(L.outfit, X, Y, Z, arm, C1, C2) : C1;
-        if (!arm && front) {
+        if (!arm && front && !FULL) {
           const v = (o === 'school' || o === 'suit' || o === 'sailor') && ax < (1.115 - Y) * 0.3 && Y > 0.93;
           if (v) col = o === 'sailor' ? WHITE : WHITE;
           if ((o === 'school' || o === 'suit') && ax < 0.011 && Y > 0.86 && Y < 1.09) col = o === 'suit' ? TIE : C2;
@@ -91,9 +92,9 @@
           if (o === 'tee' && Math.hypot(X, Y - 0.98) < 0.035) col = C2;
           if (o === 'armor') { if (Math.hypot(X, Y - 1.0) < 0.022) col = [0.5, 0.92, 1]; else if (ax < 0.07 && Y > 0.9 && Y < 1.08) col = C1.map(v => Math.min(1, v * 1.25)); }
         }
-        if (!arm && !front && o === 'sailor' && Y > 0.98) col = C2;
-        if (o === 'track' && (arm ? Math.abs(Z) < 0.008 : Math.abs(ax - 0.12) < 0.006)) col = C2;
-        if (o === 'armor' && arm && ax > 0.3) col = C2;
+        if (!FULL) if (!arm && !front && o === 'sailor' && Y > 0.98) col = C2;
+        if (!FULL && o === 'track' && (arm ? Math.abs(Z) < 0.008 : Math.abs(ax - 0.12) < 0.006)) col = C2;
+        if (!FULL) if (o === 'armor' && arm && ax > 0.3) col = C2;
       }
       if (!col) continue;
       const i = (yy * W + xx) * 4, l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 225, f = girl ? 0.94 + 0.06 * Math.min(1.2, l) : 0.98 + 0.02 * Math.min(1.2, l);

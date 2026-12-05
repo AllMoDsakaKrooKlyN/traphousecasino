@@ -23,6 +23,8 @@
   BL.add = (cat, id, coins) => { (BL.list[cat] = BL.list[cat] || new Set()).add(String(id)); if (coins) (BL.coin[cat] = BL.coin[cat] || {})[String(id)] = coins; };
   BL.is = (cat, id) => !!(BL.list[cat] && BL.list[cat].has(String(id)));
   BL.price = (cat, id) => (BL.coin[cat] && BL.coin[cat][String(id)]) || 0;
+  // one-of-one things (the owner's developer fit): never sold, never shown to anybody else
+  BL.secret = new Set(); BL.hide = (cat, id) => { BL.secret.add(cat + ':' + id); BL.add(cat, id, 999999999); }; BL.isSecret = (cat, id) => BL.secret.has(cat + ':' + id);
   root.BOOTLEG = BL;
   root.BAGS = { COST, LUXE, tier, add, cost, is, SVG, html };
 })(window);

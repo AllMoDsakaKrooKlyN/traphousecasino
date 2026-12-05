@@ -63,7 +63,7 @@
     : cat === 'hairColor' ? (v < 6 ? 0 : 150) : cat === 'eyes' ? (v < 4 ? 0 : 120)
     : cat === 'items' && /^x:/.test(String(v)) ? ((window.ITEM_PRICES || {})[v] || 300)
     : (typeof PRICES[cat] === 'function' ? PRICES[cat](v) : (PRICES[cat] && PRICES[cat][v]) || 0);
-  const owned = (cat, v) => isOwner() || !!S.vip || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
+  const owned = (cat, v) => (window.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(cat, v)) ? isOwner() : isOwner() || !!S.vip || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
   function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
@@ -333,7 +333,7 @@
       last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]);
     const m = (last === 'regular' ? ['regular', 'hood'] : ['hood', 'regular'])[i] || last; S.set['rules_' + S.game] = m; Object.assign(S.set, R.set[m]); save();
   }
-  $('hPlay').onclick = async () => { sfx('click'); if (isTableGame()) startTableGame(); else { await pickCardRules(); if (!(await soloHosted())) startGame(); } };
+  $('hPlay').onclick = async () => { sfx('click'); if (!(await updateGate())) return; if (isTableGame()) startTableGame(); else { await pickCardRules(); if (!(await soloHosted())) startGame(); } };
   // A solo Bid Whist / Spades game runs as an open table on your phone: people in the public lobby can take a computer's seat.
   async function soloHosted() {
     if (S.set.openSolo === false || !window.P2P || !(S.game === 'whist' || S.game === 'spades')) return false;
@@ -382,7 +382,7 @@
     for (const b of $('eTabs').querySelectorAll('[data-t]')) b.onclick = () => { sfx('click'); edTab = b.dataset.t; openEditor(kind); };
     paintGrid();
   }
-  function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
+  function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && BOOTLEG.isSecret && !isOwner()) { const ms = /data-v="([^"]*)"/.exec(data || ''); if (ms && BOOTLEG.isSecret(gridCat, ms[1].replace(/&amp;/g, '&'))) return ''; } if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
   let gridCat = '';
   function paintGrid() {
     gridCat = edKind === 'decks' ? 'deck' : edKind === 'closet' || edKind === 'garage' ? edTab : edKind === 'pets' ? edTab : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
@@ -806,6 +806,22 @@
   const HOT = { v: 0 };
   function tryHot() { if (!HOT.v) return; const busy = mode !== 'home' || NET.code || $('dlg').classList.contains('on') || ($('bgp') && $('bgp').style.display === 'flex'); if (busy) return; HOT.v = 0; toast('⬆️ Got the newest version. Loading it…', 2500); setTimeout(() => location.reload(), 1200); }
   window.__hotReady = v => { HOT.v = v; tryHot(); }; setInterval(tryHot, 3000);
+  // Older game files? Before you play, check what's online and offer the update (with a download of the app if the files alone can't do it).
+  const NEWEST = { at: 0, v: 0, minApp: 0, asked: 0 };
+  async function newestFiles() { if (Date.now() - NEWEST.at < 60000) return NEWEST; try { const j = await (await fetch('https://allmodsakakrooklyn.github.io/traphousecasino/www.json?t=' + Date.now(), { cache: 'no-store' })).json(); NEWEST.v = +j.v || 0; NEWEST.minApp = +j.minApp || 0; NEWEST.at = Date.now(); } catch (e) {} return NEWEST; }
+  async function appDownload() { try { const j = await (await fetch(NET_URL + '?get=appver')).json(); if (j && j.url) { if (window.BWApp && BWApp.installApk) { toast('Downloading the update…', 4000); BWApp.installApk(j.url); } else if (window.BWApp && BWApp.openUrl) BWApp.openUrl(j.url); else window.open(j.url, '_blank'); return; } } catch (e) {} toast('Couldn’t reach the update. Try again in a minute.'); }
+  async function updateGate() { // true = go ahead and play
+    const mine = parseInt(RUNV, 10) || 0, N = await newestFiles(); if (!N.v || !mine || N.v <= mine) return true;
+    const app = window.BWApp && BWApp.versionCode ? (+BWApp.versionCode() || 0) : 0, needApp = !!app && N.minApp > app;
+    const i = await dialog('<h3>⬆️ Update ' + N.v + ' is out</h3><p class="sub">You’re on ' + mine + '. Get the newest stuff before you play? It only takes a few seconds and you keep all your coins and stuff.</p>', [['⬆️ Update now', 'btn green'], ['Play anyway', 'btn ghost']]);
+    if (i !== 0) return true;
+    if (!window.BWApp) { location.replace(location.pathname + '?v=' + N.v); return false; } // browser: just load the newest files
+    if (needApp || !BWApp.checkFiles) { appDownload(); return false; }
+    toast('⬆️ Getting update ' + N.v + '…', 4000); BWApp.checkFiles();
+    setTimeout(async () => { if ((parseInt(RUNV, 10) || 0) >= N.v) return; const k = await dialog('<h3>Update is taking a while</h3><p class="sub">Download the whole app instead? It installs right over this one and keeps everything.</p>', [['Download the app', 'btn green'], ['Wait', 'btn ghost']]); if (k === 0) appDownload(); }, 45000);
+    return false;
+  }
+  setTimeout(async () => { const N = await newestFiles(), mine = parseInt(RUNV, 10) || 0; if (N.v > mine && mine && mode === 'home' && !$('dlg').classList.contains('on')) updateGate(); }, 6000);
   window.__apkProg = p => toast('Downloading the update… ' + p + '%', 2500);
   window.__apkNeedAllow = () => dialog('<h3>One-time setting</h3><p>Android needs your OK for the game to update itself. Turn on <b>Allow from this source</b>, come back, and tap Update again.</p>');
   window.__apkFail = m => dialog('<h3>Update didn’t finish</h3><p>' + esc(m || 'Try again in a minute.') + '</p>');
@@ -1523,7 +1539,7 @@
   for (const id of ['gMusic', 'hMusic']) if ($(id)) $(id).onclick = () => { sfx('click'); musicMenu(); };
   let RUNV = window.UPDATES ? UPDATES[0][0] : ''; fetch('wv.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { const v = parseInt(t, 10); if (v) { RUNV = v; if (window.HUSTLE) HUSTLE.paint(); } }).catch(() => {});
   function updatesMenu() { const U = window.UPDATES || []; dialog('<h3>📝 Updates</h3><p class="sub">You’re on update <b>' + RUNV + '</b>.</p><div style="max-height:56vh;overflow:auto;text-align:left">' + U.map(([v, t, L]) => '<div style="margin:6px 0 12px"><b style="color:#ffe08a">Update ' + v + (v === +RUNV ? ' (this one)' : '') + ' · ' + esc(t) + '</b><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.45">' + L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>', [['Close', 'btn']]); }
-  if (window.HUSTLE) HUSTLE.attach({ version: () => RUNV, updates: () => updatesMenu(), state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, sfx, toast, dialog, close: () => closeDialog(), owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm),
+  if (window.HUSTLE) HUSTLE.attach({ isOwner: () => isOwner(), version: () => RUNV, updates: () => updatesMenu(), state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, sfx, toast, dialog, close: () => closeDialog(), owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm),
     buy: (c, v, l, d) => buy(c, v, l, d), buyAt: (c, v, l, p, d) => buyAt(c, v, l, p, d), inGame: () => mode === 'game', mode: () => mode, net: () => ({ on: !!NET.on, seat: NET.seat }), send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
     local: g => lc(g), seatXY: l => seatXY(l), outside: () => !!(window.HOOD && ['street', 'curb', 'lot'].includes((PLACES.byId(HOOD.roomFor(S, 'game')) || {}).hood)), catalog: () => fullCatalog(), rebuild: () => { rebuildScene(); }, paintCoins: () => paintCoins(),
     freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
