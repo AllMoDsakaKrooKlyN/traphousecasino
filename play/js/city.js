@@ -13,7 +13,7 @@
   const hood = () => { try { return A.state().set.hood !== false; } catch (e) { return true; } };
 
   // ---------- who runs what (from the server; anybody can look) ----------
-  async function refresh() { try { const j = await A.call('blkGet', {}); if (j && j.ok) { C.blocks = j.blocks; C.at = Date.now(); await pics(); } } catch (e) {} paintHome(); if (C.on) paintUI(); return C.blocks; }
+  async function refresh() { try { const j = await A.call('blkGet', {}); if (j && j.ok && Array.isArray(j.blocks)) { C.blocks = j.blocks; C.at = Date.now(); await pics(); } } catch (e) {} paintHome(); if (C.on) paintUI(); return C.blocks; }
   async function pics() { const ids = C.blocks.filter(Boolean).map(b => b.id).filter(id => !(id in C.pics)); if (!ids.length) return;
     try { const j = await A.call('crewPicGet', { ids: ids.join(',') }); ids.forEach(id => C.pics[id] = (j && j.pics && j.pics[id]) || ''); } catch (e) {}
     await Promise.all(ids.filter(id => C.pics[id]).map(id => new Promise(res => { const im = new Image(); im.onload = () => { C.imgs[id] = im; res(); }; im.onerror = res; im.src = C.pics[id]; }))); }
@@ -51,7 +51,7 @@
     const v = root.LVL ? root.LVL.st() : { l: 1 }, ok = await A.dialog('<h3>⚔️ ' + (b ? 'Run up on [' + esc(b.tag) + '] ' + esc(b.name) : 'Take ' + esc(c.name)) + '</h3><p>' + (b ? 'Your whole crew’s ⚔️ Attack, ❤️ Heart, 🧠 Street smarts and levels go up against their 🛡️ Defense, Heart, Street smarts and levels. They get a little home-block edge. Win, and ' + esc(c.name) + ' is yours.' : 'Nobody’s holding it. Plant your crew’s flag.') + '</p><p class="sub">You’re level ' + v.l + '. After a fight your crew has to wait 5 minutes before the next one.</p>', [['⚔️ Let’s go', 'btn', null], ['‹ Back', 'btn ghost']]);
     if (ok !== 0) return; C.busy = true; A.toast('⚔️ Rolling up…');
     try { const j = await A.call('blkHit', { slot: C.i }); C.busy = false; if (!j.ok) return A.dialog('<h3>Hold up</h3><p>' + esc(j.error || 'That didn’t work.') + '</p>');
-      C.blocks = j.blocks; delete C.pics[S.crew.id]; await pics(); paintHome(); paintUI(); A.rebuild();
+      if (Array.isArray(j.blocks)) C.blocks = j.blocks; delete C.pics[S.crew.id]; await pics(); paintHome(); paintUI(); A.rebuild();
       if (j.won) { A.sfx('win'); try { if (root.LVL) root.LVL.xp(80); } catch (e) {} A.dialog('<h3>👑 ' + esc(c.name) + ' is yours</h3><p>' + (j.empty || !b ? 'Your crew planted its flag. Your banner is up and your names are on the walls.' : 'Your crew (' + j.att + ' power) ran [' + esc(b.tag) + '] off the block (' + j.def + ' power). Your banner is up and your names are on the walls.') + '</p>'); }
       else { A.sfx('lose'); try { if (root.LVL) root.LVL.xp(20); } catch (e) {} A.dialog('<h3>😤 They held it down</h3><p>Your crew brought ' + j.att + ' power. ' + esc(j.them) + ' had ' + j.def + '. Level up, put points in ⚔️ Attack, and get more of your crew in.</p>'); } }
     catch (e) { C.busy = false; A.toast(esc(e.message || 'No connection.')); } }
