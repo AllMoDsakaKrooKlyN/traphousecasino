@@ -81,7 +81,7 @@
   };
 
   // ---------- glasses & face tattoos ----------
-  const GL_SHAPES = [['cartier', 'Cartier-style buffs'], ['aviator', 'Aviators'], ['round', 'Round shades'], ['square', 'Square shades'], ['wrap', 'Wraparounds'], ['shield', 'Shield visor'], ['catEye', 'Cat-eye', 'girl'], ['oversize', 'Oversized', 'girl'], ['nerd', 'Thick frames'], ['rimless', 'Rimless'], ['heart', 'Heart shades', 'girl'], ['star', 'Star shades']];
+  const GL_SHAPES = [['cartier', 'Buffalo-horn buffs'], ['aviator', 'Aviators'], ['round', 'Round shades'], ['square', 'Square shades'], ['wrap', 'Wraparounds'], ['shield', 'Shield visor'], ['catEye', 'Cat-eye', 'girl'], ['oversize', 'Oversized', 'girl'], ['nerd', 'Thick frames'], ['rimless', 'Rimless'], ['heart', 'Heart shades', 'girl'], ['star', 'Star shades']];
   const GL_BUILDS = [['Black', '#111111', '#0b0b10', 0.85], ['Gold', '#d4af37', '#2a1a05', 0.8], ['Gold, clear', '#d4af37', '#c8e6ff', 0.25], ['Wood & gold', '#6b3d1f', '#3a2410', 0.8], ['Silver, blue lens', '#c0c0c0', '#1e40af', 0.75], ['Red lens', '#111111', '#b91c1c', 0.75], ['Pink lens', '#f9a8d4', '#be185d', 0.7], ['Iced-out', '#e0f2fe', '#111827', 0.85]];
   const GLASSES = [['none', 'None', 'none', '', '', 0]];
   for (let b = 0; b < GL_BUILDS.length; b++) for (let i = 0; i < GL_SHAPES.length; i++) GLASSES.push(['g' + i + '_' + b, GL_BUILDS[b][0] + ' ' + GL_SHAPES[i][1].toLowerCase(), 'w:' + GL_SHAPES[i][0] + ':' + b, GL_BUILDS[b][1], GL_BUILDS[b][2], 250 + b * 60 + i * 15, GL_SHAPES[i][2] || 0]);

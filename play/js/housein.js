@@ -1,0 +1,59 @@
+/* Going inside your house: the outside shows on the Your stuff side, tap Enter and you're in it, looking down from up high so you see
+   three walls and most of the fourth. Decorate from in there. Play a video from your own phone on your TV (it plays on your phone only,
+   nothing goes through our server). */
+(function (root) {
+  'use strict';
+  let A = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const H = { on: false, video: null, url: '' };
+  const START = 'hs_crack0';
+  const myHouse = () => { const S = A.state(), p = root.PLACES && root.PLACES.byId(S.room); return p && p.home ? p : null; };
+  // ---------- the outside of the house (drawn, for the Your stuff side) ----------
+  function outside(p) {
+    const c = document.createElement('canvas'); c.width = 520; c.height = 300; const x = c.getContext('2d'), k = p ? p.home : 'crack', w = c.width, h = c.height;
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, k === 'lord' || k === 'king' ? '#1a2a5a' : '#0b0d1a'); g.addColorStop(1, '#3a2a4a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.7 + ')'; x.fillRect(Math.random() * w, Math.random() * h * 0.4, 1.5, 1.5); }
+    x.fillStyle = '#23262b'; x.fillRect(0, h * 0.8, w, h * 0.2);
+    const win = (wx, wy, ww, wh, lit, boarded) => { x.fillStyle = boarded ? '#7a5a3a' : lit ? '#ffe08a' : '#2a3a5a'; x.fillRect(wx, wy, ww, wh); if (boarded) { x.fillStyle = '#5a3a1a'; x.fillRect(wx - 4, wy + wh * 0.2, ww + 8, 6); x.fillRect(wx - 4, wy + wh * 0.65, ww + 8, 6); } x.strokeStyle = '#111'; x.lineWidth = 3; x.strokeRect(wx, wy, ww, wh); };
+    if (k === 'crack' || k === 'corner') { x.fillStyle = k === 'crack' ? '#5a5048' : '#7a6a52'; x.fillRect(130, 110, 260, 130); x.fillStyle = '#3a2a1a'; x.beginPath(); x.moveTo(110, 115); x.lineTo(260, 50); x.lineTo(410, 115); x.fill(); win(160, 140, 60, 50, 0, k === 'crack'); win(300, 140, 60, 50, k !== 'crack', 0); x.fillStyle = '#2a1a0a'; x.fillRect(235, 170, 50, 70); if (k === 'crack') { x.fillStyle = '#e11d48'; x.font = '900 18px Impact'; x.fillText('CONDEMNED', 210, 105); } }
+    else if (k === 'dope' || k === 'supplier') { x.fillStyle = k === 'dope' ? '#8a7a6a' : '#5a5a60'; x.fillRect(110, 70, 300, 170); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) win(130 + i * 70, 85 + r * 50, 40, 32, Math.random() < 0.6, 0); x.fillStyle = '#1a1a1a'; x.fillRect(235, 195, 50, 45); if (k === 'supplier') { x.fillStyle = '#3a3a3a'; x.fillRect(410, 160, 80, 80); x.fillStyle = '#6b7280'; for (let i = 0; i < 6; i++) x.fillRect(415, 165 + i * 12, 70, 4); } }
+    else if (k === 'plug') { x.fillStyle = '#e8e4da'; x.fillRect(80, 100, 360, 140); x.fillStyle = '#3a3a3a'; x.beginPath(); x.moveTo(60, 105); x.lineTo(260, 40); x.lineTo(460, 105); x.fill(); for (let i = 0; i < 5; i++) win(100 + i * 70, 130, 45, 45, 1, 0); x.fillStyle = '#4a2a10'; x.fillRect(235, 185, 50, 55); x.fillStyle = '#2a2d33'; x.fillRect(440, 170, 70, 70); }
+    else { x.fillStyle = k === 'lord' ? '#f0ece0' : '#e8dcc0'; x.fillRect(40, 80, 440, 160); x.fillRect(180, 40, 160, 60); for (let i = 0; i < 7; i++) { win(60 + i * 60, 110, 36, 50, 1, 0); win(60 + i * 60, 180, 36, 40, 1, 0); } x.fillStyle = '#c9a227'; x.fillRect(40, 76, 440, 6); for (let i = 0; i < 6; i++) x.fillRect(200 + i * 25, 100, 8, 140); x.fillStyle = '#3a2a10'; x.fillRect(240, 190, 40, 50);
+      if (k === 'lord') { x.fillStyle = '#0ea5e9'; x.fillRect(0, h * 0.86, w, h * 0.14); } x.fillStyle = '#ffcc33'; x.font = '900 16px Impact'; x.fillText(k === 'lord' ? 'WORLDWIDE' : 'KINGPIN', 225, 62); }
+    return c.toDataURL('image/png');
+  }
+  function paintCard() {
+    const box = document.getElementById('hHouseCard'); if (!box || !A) return; const p = myHouse();
+    box.innerHTML = '<img src="' + outside(p) + '" style="width:100%;height:min(19vh,120px);object-fit:cover;border-radius:12px;display:block;border:2px solid rgba(255,204,51,.6)"><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div style="flex:1;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000">' + (p ? '🏠 ' + esc(p.name) : '🏠 No house yet · the starter spot is on us') + '</div><button class="btn green" id="hEnter" style="padding:8px 14px;font-size:15px;width:auto">🚪 Enter</button></div>';
+    document.getElementById('hEnter').onclick = () => { A.sfx('click'); enter(); };
+  }
+  // ---------- inside ----------
+  function enter() { const S = A.state(); if (!myHouse()) { S.room = START; S.own = S.own || {}; S.own['room:' + START] = 1; A.save(); A.toast('🏠 Here go your first spot. Buy a better one under House.', 3500); }
+    H.on = true; A.enterHouse(); ui(); }
+  function leave(quiet) { const was = H.on; H.on = false; stopVideo(); const u = document.getElementById('hiUI'); if (u) u.remove(); try { const R = A.R(); if (R) delete R.cam.far; } catch (e) {} if (was && !quiet) A.goHome(); }
+  function cam() { const p = myHouse(), R0 = root.HOUSE3D && root.HOUSE3D.RUNG[p ? p.home : 'crack'] || { w: 15, d: 9, h: 7 }; const D = R0.d + 1, back = -D;
+    return { pos: [0, R0.h * 1.7 + R0.w * 0.3, 9.5 + R0.w * 0.3], at: [0, 0.6, back * 0.4], fov: 56 }; }
+  function frame() { if (!H.on) return; const R = A.R(); if (R) { R.cam.far = 160; } const c = cam(); A.camTo(c.pos, c.at, c.fov); placeVideo(R); }
+  function ui() {
+    let u = document.getElementById('hiUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'hiUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui';
+    const p = myHouse();
+    u.innerHTML = '<div style="position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:auto"><button class="btn ghost" id="hiOut" style="padding:6px 12px">‹ Outside</button><span style="background:rgba(0,0,0,.6);border-radius:14px;padding:6px 10px;color:#ffe08a;font-weight:800;font-size:13px">🏠 ' + esc(p ? p.name : '') + ' · 👥 fits ' + (p ? p.cap : 4) + '</span></div>' +
+      '<div style="position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;pointer-events:auto;width:min(230px,40vw)"><button class="btn purple" id="hiDeco">🛋️ Decorate</button><button class="btn blue" id="hiVid">📺 Play a video from my phone</button><button class="btn ghost" id="hiStop" style="display:none">⏹️ Stop the video</button><button class="btn ghost" id="hiHouse">🏠 Change house</button></div>' +
+      '<input type="file" id="hiFile" accept="video/*" style="display:none">';
+    document.body.appendChild(u);
+    document.getElementById('hiOut').onclick = () => leave();
+    document.getElementById('hiDeco').onclick = () => { A.sfx('click'); A.openEditor('decor'); };
+    document.getElementById('hiHouse').onclick = () => { A.sfx('click'); leave(); setTimeout(() => A.openEditor('house'), 60); };
+    const f = document.getElementById('hiFile'); document.getElementById('hiVid').onclick = () => { if (!(root.HOUSE3D && root.HOUSE3D.screen())) { A.toast('Get a TV first (🛋️ Decorate → 📺 TVs).', 3500); return; } f.click(); };
+    f.onchange = () => { const file = f.files && f.files[0]; if (file) playVideo(file); f.value = ''; };
+    document.getElementById('hiStop').onclick = stopVideo;
+  }
+  function playVideo(file) { stopVideo(); H.url = URL.createObjectURL(file); const v = document.createElement('video'); v.src = H.url; v.playsInline = true; v.loop = true; v.controls = false; v.setAttribute('playsinline', '');
+    v.style.cssText = 'position:fixed;z-index:15;object-fit:cover;background:#000;pointer-events:none;box-shadow:0 0 30px rgba(255,255,230,.25)'; document.body.appendChild(v); H.video = v; v.play().catch(() => {});
+    const s = document.getElementById('hiStop'); if (s) s.style.display = ''; A.toast('📺 Playing on your TV. It’s just on your phone.', 3000); }
+  function stopVideo() { if (H.video) { try { H.video.pause(); } catch (e) {} H.video.remove(); H.video = null; } if (H.url) { URL.revokeObjectURL(H.url); H.url = ''; } const s = document.getElementById('hiStop'); if (s) s.style.display = 'none'; }
+  function placeVideo(R) { const v = H.video, S2 = root.HOUSE3D && root.HOUSE3D.screen(); if (!v) return; if (!S2 || !R) { v.style.visibility = 'hidden'; return; }
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.project([S2.c[0] + a * S2.w / 2, S2.c[1] + b * S2.h / 2, S2.c[2]])), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys); if (!(r - l > 20) || !isFinite(l)) { v.style.visibility = 'hidden'; return; }
+    Object.assign(v.style, { visibility: document.getElementById('dlg') && document.getElementById('dlg').classList.contains('on') ? 'hidden' : 'visible', left: Math.round(l) + 'px', top: Math.round(t) + 'px', width: Math.round(r - l) + 'px', height: Math.round(b - t) + 'px' }); }
+  root.HOUSEIN = { attach(a) { A = a; paintCard(); }, paintCard, enter, leave, frame, active: () => H.on, cam, hideUI: on => { const u = document.getElementById('hiUI'); if (u) u.style.display = on ? 'none' : ''; } };
+})(window);

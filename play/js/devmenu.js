@@ -205,7 +205,7 @@
     if (op === 'w') { ring(); walkBy('📱', pick(['“I KNOW you see me calling. Where my child support at?”', '“Don’t be acting brand new. You know who this is.”', '“So you just gonna sit at that table all night?”'])); }
   }
   const GIBBERISH = ['“Bloop-a-doop, the eagle flies at noon, cuzzo!”', '“Skrrrt… mama said the moon owe me five dollars!”', '“That’s for what you did in 2009!”', '“Snickerdoodle! SNICKERDOODLE!”', '“Wrong one. My bad. Still deserved it.”', '“Ya’ll got any more of them Tuesdays?”'];
-  const JUNK = [['a toaster that only works on one side', 20], ['half a PlayStation controller', 35], ['a VCR with a tape still stuck in it', 40], ['one Jordan, left foot', 50], ['a flat screen with a crack down the middle', 120], ['a cable box, “all the channels, trust me”', 60], ['a microwave with no door', 25], ['a bike with no seat', 75]];
+  const JUNK = [['a toaster that only works on one side', 20], ['half a game controller', 35], ['a VCR with a tape still stuck in it', 40], ['one sneaker, left foot', 50], ['a flat screen with a crack down the middle', 120], ['a cable box, “all the channels, trust me”', 60], ['a microwave with no door', 25], ['a bike with no seat', 75]];
   function crackhead() {
     const [what, p] = pick(JUNK), d = slide('🧟', '“Ay, ay… I got ' + what + '. It work, it work. ' + money(p) + ', that’s it.”', [['💵 Buy it', () => { if (A.state().coins < p) { A.toast('You ain’t even got it.'); return; } A.addCoins(-p); A.sfx('coin'); setTimeout(() => big('🧟', pick(['It did not work.', 'It caught on fire. He was already gone.', 'Turns out it was yours. He took it out your car earlier.', 'It actually works. Somehow.'])), 900); }], ['Nah', null]]);
     return d;

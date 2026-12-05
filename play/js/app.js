@@ -46,7 +46,7 @@
   // everything in the shop costs 10x the base price (players start with $20,000)
   // game payouts: win pays well, a loss pays a little, an instant win (Boston) takes the whole pot
   const WIN_PAY = 250, LOSE_PAY = 50, TABLE_POT = 2500;
-  const PRICE_X = 10, price = (cat, v) => { const bg = window.BAGS ? BAGS.cost(cat, v) : 0; if (bg) return -bg; if (window.BOOTLEG && BOOTLEG.is(cat, v)) { const bp = BOOTLEG.price(cat, v); if (bp) return bp; let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 20000 + (h % 13) * 5000; } if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; if (/^c_/.test(cat)) return window.CARS ? CARS.price(cat, v) : 0; if (/^p_/.test(cat)) return window.PETS ? PETS.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; if (cat === 'room' && window.PLACES && (PLACES.byId(v) || {}).home) return p; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
+  const PRICE_X = 10, price = (cat, v) => { const bg = window.BAGS ? BAGS.cost(cat, v) : 0; if (bg) return -bg; if (/^d_/.test(cat)) return v === 'none' ? 0 : window.HOUSE3D ? HOUSE3D.price(cat, v) : 0; if (window.BOOTLEG && BOOTLEG.is(cat, v)) { const bp = BOOTLEG.price(cat, v); if (bp) return bp; let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 20000 + (h % 13) * 5000; } if (/^g_/.test(cat)) return window.GEAR ? GEAR.price(cat, v) : 0; if (/^c_/.test(cat)) return window.CARS ? CARS.price(cat, v) : 0; if (/^p_/.test(cat)) return window.PETS ? PETS.price(cat, v) : 0; const p = price0(cat, v); if (!p) return 0; if (cat === 'room' && window.PLACES && (PLACES.byId(v) || {}).home) return p; return hoodPriced(cat, v) ? Math.max(25000, Math.round((25000 + p * 30) / 500) * 500) : Math.round(p * PRICE_X / 50) * 50; };
   // hood stuff (drugs, alcohol, money, jewelry, grills, piercings, watches, hood hangouts) costs $25,000 and up; simple stuff stays cheap
   const CHEAP_ITEMS = { mug: 1, soda: 1, water: 1, lemonade: 1, chips: 1, pizza: 1, wings: 1, donuts: 1, plant: 1, candle: 1, headphones: 1, speaker: 1, dice: 1, pokerchips: 1, phone: 1, trophy: 1, wineglass: 1, redcup: 1, lighter: 1 };
   const LIGHT_BUSTERS = { rock: 1, slingshot: 1, bbgun: 1 };
@@ -81,7 +81,7 @@
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
   const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).catch(() => {}); } catch (e) {} };
   setTimeout(herePing, 2500); setInterval(herePing, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
-  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} return JSON.stringify(o); }
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
     for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none';
@@ -186,6 +186,9 @@
     PETNODES = [];
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'housein') { scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); scene.kids = scene.kids.filter(k => k !== W3.table); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = [];
+      try { const P = W3.buildPlayer(S.look); if (P.parts && P.parts.legs) { P.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); } P.pos = [0, 2.62, 0]; const g = W3.group([0, 0, 1.2], [0, 0, 0]); g.kids.push(P); scene.kids.push(g); } catch (e) {}
+      if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'profile' && window.PROFILE) { scene = PROFILE.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
@@ -249,9 +252,10 @@
     if (mode === 'hang' && window.HANG) HANG.frame(dt, R);
     if (mode === 'theater' && window.THEATER) THEATER.frame(dt, R);
     if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
+    if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
-    else if (window.HOOD && mode !== 'theater' && mode !== 'profile') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
+    else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -287,6 +291,7 @@
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
     if (window.PROFILE && PROFILE.active()) PROFILE.close();
+    if (window.HOUSEIN && HOUSEIN.active()) HOUSEIN.leave(true);
     presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); try { homePage(HPAGE); } catch (e) {} show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
@@ -397,6 +402,8 @@
   if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
   if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
   for (const b of document.querySelectorAll('#hPageL [data-spot]')) b.onclick = () => { sfx('click'); if (window.THEATER) THEATER.enter(b.dataset.spot); };
+  if (window.HOUSEIN) HOUSEIN.attach({ state: () => S, save: () => save(), toast, sfx, R: () => R, goHome: () => goHome(), openEditor: k => openEditor(k), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
+    enterHouse: () => { endTry(false); closeDialog(); mode = 'housein'; show('hangScr'); rebuildScene(); } });
   if ($('hHouse')) $('hHouse').onclick = () => { sfx('click'); openEditor('house'); };
   if ($('hCast2')) $('hCast2').onclick = () => { if ($('hCast')) $('hCast').click(); };
   { let sx = null; const h = $('home'); if (h) { h.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); h.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 90) homePage(Math.max(-1, Math.min(1, HPAGE + (dx > 0 ? -1 : 1)))); }, { passive: true }); } }
@@ -426,12 +433,12 @@
     c.innerHTML = '<div style="font-weight:900;color:#ffd35a;margin-bottom:4px">' + esc(it[1]) + '</div><div style="opacity:.8;font-size:12px;margin-bottom:6px">' + esc(cls) + '</div><div style="font-weight:800">What it does</div><div>🧳 Trunk holds <b>' + coinHtml(CARS.trunkOf({ c_car: v }), 1) + '</b></div><div style="opacity:.75;font-size:11px;margin-top:4px">Money in the trunk is safe from stickup kids.</div>';
   }
   function openEditor(kind) {
-    endTry(false); edKind = kind; mode = kind === 'house' ? 'closet' : kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet';
+    endTry(false); edKind = kind; if (kind === 'decor' && window.HOUSEIN) HOUSEIN.hideUI(true); mode = kind === 'decor' ? 'housein' : kind === 'house' ? 'closet' : kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet';
     if (kind === 'garage') setTimeout(() => carCard(CARS.cfgOf(S.car).c_car), 50);
     rebuildScene(); setCam(kind === 'table' ? 'table' : kind === 'garage' ? 'garage' : kind === 'pets' ? 'pets' : 'closet');
     show('edit'); paintCoins();
-    $('eTitle').textContent = { house: '🏠 Houses', closet: 'Closet', table: 'Your table', decks: 'Card decks', garage: '🚗 Garage', pets: '🐶 Pets' }[kind];
-    const tabs = kind === 'house' ? HOUSE_TABS : kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : kind === 'pets' ? PET_TABS : [];
+    $('eTitle').textContent = { decor: '🛋️ Decorate', house: '🏠 Houses', closet: 'Closet', table: 'Your table', decks: 'Card decks', garage: '🚗 Garage', pets: '🐶 Pets' }[kind];
+    const tabs = kind === 'decor' ? (window.HOUSE3D ? HOUSE3D.KINDS.map(k => [k[0], k[1]]) : []) : kind === 'house' ? HOUSE_TABS : kind === 'closet' ? CLOSET_TABS : kind === 'table' ? TABLE_TABS : kind === 'garage' ? GARAGE_TABS : kind === 'pets' ? PET_TABS : [];
     if (!tabs.some(t => t[0] === edTab)) edTab = tabs.length ? tabs[0][0] : '';
     $('eTabs').style.display = tabs.length ? '' : 'none';
     const GR = ED_GROUPS[kind]; let shown = tabs;
@@ -446,7 +453,7 @@
   function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && BOOTLEG.isSecret && !isOwner()) { const ms = /data-v="([^"]*)"/.exec(data || ''); if (ms && BOOTLEG.isSecret(gridCat, ms[1].replace(/&amp;/g, '&'))) return ''; } if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
   let gridCat = '';
   function paintGrid() {
-    gridCat = edKind === 'house' ? 'room' : edKind === 'decks' ? 'deck' : edKind === 'garage' ? gKey(edTab) : edKind === 'closet' ? edTab : edKind === 'pets' ? edTab : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
+    gridCat = edKind === 'decor' ? edTab : edKind === 'house' ? 'room' : edKind === 'decks' ? 'deck' : edKind === 'garage' ? gKey(edTab) : edKind === 'closet' ? edTab : edKind === 'pets' ? edTab : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
     const g = $('eGrid'); g.className = 'grid' + (edKind === 'decks' ? ' deckGrid' : '');
     let html = '';
     if (edKind === 'decks') {
@@ -487,9 +494,12 @@
     } else {
       if (edTab === 'item1' || edTab === 'item2') { const k = edTab === 'item1' ? 0 : 1; html = [['none', 'Nothing']].concat(CAT.items).map(([v, nm]) => optHtml(S.items[k] === v, !owned('items', v), esc(nm), price('items', v), 'data-v="' + v + '"')).join(''); }
       if (edTab === 'felt') html = CAT.felt.map(([v, nm]) => optHtml(S.felt === v, !owned('felt', v), '<span class="sw" style="background:' + v.split('~')[0] + (v.includes('~') ? ';border:3px solid #ffcc33;box-shadow:0 0 8px #ffe08a' : '') + '"></span>' + esc(nm), price('felt', v), 'data-v="' + v + '"')).join('');
-      if (edKind === 'house') { const rk = String(edTab).split(':')[1], L = PLACES.PLACES.filter(p => p.home === rk), cur = PLACES.byId(S.room);
+      if (edKind === 'decor') { const cur = (S.decor || {})[edTab], hp = PLACES.byId(S.room) || {}, big = HOUSE3D.BIG[hp.home];
+        html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">Tap to try it in your house. Your stuff stays where you put it.</p>' + optHtml(!cur, false, '✖ Nothing', 0, 'data-v="none"') +
+          HOUSE3D.ITEMS[edTab].map(it => it[0] === 'd_tvmega' && !big ? '' : optHtml(cur === it[0], !owned(edTab, it[0]), esc(it[1]) + '<br><span class="sw" style="background:' + it[3] + ';display:inline-block;width:18px;height:18px;border-radius:5px;border:2px solid ' + it[4] + '"></span>', price(edTab, it[0]), 'data-v="' + it[0] + '"')).join('') + (big ? '' : '<p class="sub" style="grid-column:1/-1">👑 The MEGA wall TV only fits The plug houses and up.</p>'); }
+      else if (edKind === 'house') { const rk = String(edTab).split(':')[1], L = PLACES.PLACES.filter(p => p.home === rk), cur = PLACES.byId(S.room);
         html = '<p class="sub" style="grid-column:1/-1;margin:2px 0 6px">Where your spot is. The main menu sits right in it. The bigger the house, the more people fit when you hang out at your place.' + (cur && cur.home ? ' Now: <b>' + esc(cur.name) + '</b>.' : '') + '</p>' + L.map(p => optHtml(S.room === p.id, !owned('room', p.id), esc(p.name) + '<br><small style="opacity:.75">👥 fits ' + p.cap + '</small>', price('room', p.id), 'data-v="' + p.id + '"')).join(''); }
-      else if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood && !['curb', 'prison', 'cell', 'lot'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🚗 Parking lots & car meets · everybody’s whip is parked out there') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood === 'lot').map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => !PLACES.byId(v).home && ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood === 'curb').map(one).join('') + hd('💎 Top tier spots · mansions, the penthouse, the yacht (real casino table)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).lux).map(one).join('') + hd('🌌 Other places (Uno, casino games)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && !isH(v) && !PLACES.byId(v).lux).map(one).join(''); }
+      else if (edTab === 'room') { const one = ([v, nm]) => optHtml(S.room === v, !owned('room', v), esc(nm), price('room', v), 'data-v="' + v + '"'), hd = t => '<p class="sub" style="grid-column:1/-1;margin:8px 0 2px;font-weight:800;color:#ffd35a">' + t + '</p>', isH = v => !!PLACES.byId(v).hood; html = hd('🏚️ Hood shit · card houses & stoops') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood && !['curb', 'prison', 'cell', 'lot'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🚗 Parking lots & car meets · everybody’s whip is parked out there') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood === 'lot').map(one).join('') + hd('🔒 Locked up · prison day rooms & the cell') + CAT.room.filter(([v]) => !PLACES.byId(v).home && ['prison', 'cell'].includes(PLACES.byId(v).hood)).map(one).join('') + hd('🎲 The curb (dice games get shot here)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).hood === 'curb').map(one).join('') + hd('💎 Top tier spots · mansions, the penthouse, the yacht (real casino table)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && PLACES.byId(v).lux).map(one).join('') + hd('🌌 Other places (card & casino games)') + CAT.room.filter(([v]) => !PLACES.byId(v).home && !isH(v) && !PLACES.byId(v).lux).map(one).join(''); }
       if (edTab === 'extras') html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Extras: you can buy these over and over.</p>' + optHtml(false, true, '<span style="font-size:24px">🪪</span> Name Change Card' + (S.nameCards ? ' (you have ' + S.nameCards + ')' : ''), NAME_CARD_PRICE, 'data-v="namecard"');
       if (/^g_/.test(edTab) && window.GEAR) { const cur = (S.gear || {})[edTab] || GEAR.G[edTab].list[0][0];
         const prev = (L) => { const k = edTab; if (k === 'g_dice' || k === 'g_dom') return '<span class="sw" style="background:' + L.bg + ';border:2px solid ' + L.edge + ';border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:' + L.pip + ';font-weight:900">⁙</span>';
@@ -510,7 +520,8 @@
     sfx('click');
     if (edTab === 'extras' && edKind === 'table') { dialog('<h3>🪪 Name Change Card</h3><p>Lets you change your display name one more time. Costs ' + coinHtml(NAME_CARD_PRICE, 1) + '.</p>', [['Cancel', 'btn ghost'], ['Buy', 'btn green', () => buyNameCard(() => { paintGrid(); setTimeout(() => changeName(), 80); })]]); return; }
     const apply = (trial) => {
-      if (edKind === 'house') S.room = v;
+      if (edKind === 'decor') { S.decor = S.decor || {}; if (v === 'none') delete S.decor[edTab]; else S.decor[edTab] = v; }
+      else if (edKind === 'house') S.room = v;
       else if (edKind === 'decks') { S.deck = +v; for (const k in texCache) delete texCache[k]; }
       else if (edKind === 'closet') { const num = ['skin', 'eyes', 'hairColor', 'color', 'color2', 'eyeStyle', 'mouth'].includes(edTab); S.look[edTab] = num ? +v : v; if (edTab === 'g') { S.look.hair = v === 'boy' ? 'spiky' : 'bob'; ANIME.fixLook(S.look); } }
       else if (edTab === 'gad1') S.gad[0] = v; else if (edTab === 'gad2') S.gad[1] = v;
@@ -521,7 +532,7 @@
       if (!trial) save(); rebuildScene(); paintGrid();
     };
     if (edKind === 'garage' && edTab === 'mods') { const [mk, mv] = String(v).split('|'); if (!owned(mk, mv)) { const it = CARS.byId(mk, mv); tryOn(mk, mv, it ? it[1] : 'this mod', () => { S.car = S.car || {}; S.car[mk] = mv; rebuildScene(); paintGrid(); }); return; } S.car = S.car || {}; S.car[mk] = CARS.cfgOf(S.car)[mk] === mv ? 'none' : mv; save(); rebuildScene(); paintGrid(); return; }
-    const cat = edKind === 'house' ? 'room' : edKind === 'decks' ? 'deck' : edKind === 'closet' ? edTab : edKind === 'garage' ? gKey(edTab) : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
+    const cat = edKind === 'decor' ? edTab : edKind === 'house' ? 'room' : edKind === 'decks' ? 'deck' : edKind === 'closet' ? edTab : edKind === 'garage' ? gKey(edTab) : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
     const val = cat === 'deck' || cat === 'hairColor' || cat === 'eyes' ? +v : v;
     if (!owned(cat, val)) { tryOn(cat, val, edKind === 'decks' ? DECKS.DECKS[+v].name + ' deck' : label.replace(/👥.*$/, '').replace(/[$\s\d,]+$/, '').trim() || 'this', apply); return; }
     endTry(true); apply();
@@ -543,7 +554,7 @@
     $('tryOff').onclick = () => { sfx('click'); endTry(false); };
     $('tryBuy').onclick = () => { if (p < 0) { buy(cat, val, label, () => { endTry(true); paintGrid(); }); return; } if (S.coins < p) { buy(cat, val, label); return; } S.coins -= p; S.own[cat + ':' + val] = 1; endTry(true); save(); sfx('coin'); toast('Bought ' + esc(label) + '!'); paintCoins(); paintGrid(); };
   }
-  $('eBack').onclick = () => { sfx('click'); endTry(false); goHome(); };
+  $('eBack').onclick = () => { sfx('click'); endTry(false); if (edKind === 'decor' && window.HOUSEIN && HOUSEIN.active()) { mode = 'housein'; show('hangScr'); HOUSEIN.hideUI(false); rebuildScene(); return; } goHome(); };
 
   // ---------- SETTINGS ----------
   const SETTINGS = [
