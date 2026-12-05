@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [138, 'New names', ['🏷️ Every car now has its own made-up name, the property board game is now called Run the Block, and the sneakers got new names. Same stuff, nothing you own changed.', '📜 New: Settings → Credits & legal.']],
     [137, 'Sneakers & the closet in front of your house', ['👟 New: Shoes in the closet (Clothes → Shoes). 100 pairs of basketball high-tops and retros in all kinds of colorways. Suspicious Bags only.', '🏠 The closet and the Your stuff side now show you standing in front of your house, with your car at the curb and your pet next to you. The camera zooms to whatever you’re changing: hair goes to your head, chains to your chest, watches to your hands, shoes to your feet.']],
     [136, 'Your house is your main menu', ['🏠 The main menu now sits inside your actual house, with the stuff you decorated with. The picture on the Your stuff side is a real snapshot of your place too.']],
     [135, 'Your room on the block', ['🏠 Your room is one corner of your house now: the rest of the house is closed up next to it, and the street runs down the other side. Corner store, carry-out, cars at the curb, streetlights (some busted), trash, tags on the bricks and people posted up out front. The big money spots get the iron fence, the pit, the whips lined up, and the lord’s compound gets the wall, the lights and the helipad.']],
@@ -56,6 +57,6 @@
       '🃏 Hood Triple Draw (6 cards, low or high), 2-7 Triple Draw, Dookie (hood Badugi) and Badugi.', '🁫 Domino 21 (prison style).', '🔒 Prison maps: four day rooms with steel tables, and the cell (bunks and the toilet).',
       '🗑️ Trash lands somewhere new every time you load a map. Nobody walks through walls inside.', '👑 Flying kings in hood checkers.', '🏀 Bird’s-eye basketball; the same button shoots or steals.',
       '👀 Watch full tables.', '👥 Friends list on the main screen, add friends, tap a name in a game to send a request.', '🖥️ Room for more game servers.']],
-    [102, 'Hoodopoly & the block', ['🎲 Hoodopoly bigger, zoom, thrown dice.', '🏀 Thumb controls for hoops.', '🚓 Cars and cops drive the curved street.', '🌿 A real leaf. Fiends with their own looks, pushing carts, selling junk.']]
+    [102, 'Run the Block & the block', ['🎲 Run the Block bigger, zoom, thrown dice.', '🏀 Thumb controls for hoops.', '🚓 Cars and cops drive the curved street.', '🌿 A real leaf. Fiends with their own looks, pushing carts, selling junk.']]
   ];
 })(window);

@@ -3,7 +3,7 @@
    a song file they own from their phone. Songs 1–12 are free; the rest are bought with coins. */
 (function (root) {
   const STYLES = ['Boom bap', 'Trap', 'Lo-fi', 'R&B', 'Jazz lounge', 'G-funk', 'Drill', 'Soul', 'Afrobeat', 'House', 'Go-go', 'Chill'];
-  const W1 = ['Midnight', 'Smoke', 'Velvet', 'Corner', 'Gold', 'Neon', 'Back Porch', 'Spades', 'Boston', 'Liquor Store', 'Late Night', 'Summer', 'Cookout', 'Block', 'Uptown', 'Downtown', 'Kitty', 'Joker', 'Cognac', 'Purple', 'Caddy', 'Brownstone', 'Ice', 'Paper', 'Hazy', 'Southside', 'Eastside', 'Westside', 'Northside', 'Velour'];
+  const W1 = ['Midnight', 'Smoke', 'Velvet', 'Corner', 'Gold', 'Neon', 'Back Porch', 'Spades', 'Boston', 'Liquor Store', 'Late Night', 'Summer', 'Cookout', 'Block', 'Uptown', 'Downtown', 'Kitty', 'Joker', 'Cognac', 'Purple', 'Big Body', 'Brownstone', 'Ice', 'Paper', 'Hazy', 'Southside', 'Eastside', 'Westside', 'Northside', 'Velour'];
   const W2 = ['Shuffle', 'Groove', 'Bounce', 'Ride', 'Dreams', 'Hustle', 'Vibes', 'Session', 'Blues', 'Run', 'Slide', 'Cruise', 'Glow', 'Fade', 'Talk', 'Steppers', 'Smoke Break', 'Last Hand', 'Renege', 'Table Talk'];
   const SONGS = [];
   for (let i = 0; i < 200; i++) { const st = STYLES[i % STYLES.length]; SONGS.push({ id: i, name: W1[(i * 7) % W1.length] + ' ' + W2[(i * 11 + Math.floor(i / 20)) % W2.length], style: st, price: i < 12 ? 0 : 1500 + (i % 5) * 500 }); }
@@ -14,7 +14,7 @@
     ['Crunk', 'Crunk', 76, 'minor', 'crunk'], ['Screwed', 'Chopped & screwed', 62, 'minor', 'trap'], ['Jersey', 'Jersey club', 140, 'minor', 'jersey'], ['Phonk', 'Phonk', 130, 'minor', 'phonk'], ['Detroit', 'Detroit', 100, 'minor', 'detroit'],
     ['Bay', 'Bay slaps', 102, 'mixo', 'funk'], ['Memphis', 'Memphis', 70, 'minor', 'phonk'], ['Lo-fi', 'Lo-fi', 76, 'dorian', 'lofi'], ['Slow jams', 'R&B slow jams', 66, 'dorian', 'rnb'], ['Go-go', 'Go-go', 100, 'mixo', 'gogo']];
   STEREO.forEach(c => { FEEL['Stereo ' + c[0]] = [c[2], c[4] === 'bap' || c[4] === 'lofi' ? 0.58 : 0.5, c[3], c[4]]; });
-  const SW1 = ['Trunk', 'Block', 'Midnight', 'Slab', 'Candy', 'Knock', 'Rattle', 'Big Body', 'Corner', 'Swang', 'Cutlas', 'Boulevard', 'Hood', 'Late Night', 'Southside'], SW2 = ['Rattle', 'Knock', 'Ride', 'Bounce', 'Smoke', 'Creep', 'Cruise', 'Slide', 'Thump', 'Wave'];
+  const SW1 = ['Trunk', 'Block', 'Midnight', 'Slab', 'Candy', 'Knock', 'Rattle', 'Big Body', 'Corner', 'Swang', 'Supreme', 'Boulevard', 'Hood', 'Late Night', 'Southside'], SW2 = ['Rattle', 'Knock', 'Ride', 'Bounce', 'Smoke', 'Creep', 'Cruise', 'Slide', 'Thump', 'Wave'];
   const STEREO_SONGS = {};
   STEREO.forEach((c, ci) => { STEREO_SONGS[c[0]] = []; for (let k = 0; k < 30; k++) { const id = SONGS.length, sg = { id, name: SW1[(k * 7 + ci) % 15] + ' ' + SW2[(k * 3 + ci) % 10] + (k >= 20 ? ' (top tier)' : ''), style: 'Stereo ' + c[0], cat: c[0], price: k < 20 ? 1500 + k * 150 : 0, stereo: 1 }; SONGS.push(sg); STEREO_SONGS[c[0]].push(sg); if (k >= 20 && root.BAGS) BAGS.add('song', String(id), BAGS.tier(k - 20 + (k >= 28 ? 30 : 0))); } });
   const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10] };

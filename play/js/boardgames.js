@@ -1,5 +1,5 @@
 /* Board games at the table: Hood Chess (the cops or the CIA arrest captured pieces and take them to a jail cell you can see),
-   Hood Checkers, Hoodopoly (a ghetto Monopoly-style board) and Hood Scrabble (slang counts). Every one has Hood rules and Regular rules. */
+   Hood Checkers, Run the Block (our own property-trading board) and Hood Scrabble (slang counts). Every one has Hood rules and Regular rules. */
 (function (root) {
   'use strict';
   const TG = root.TABLEGAMES; if (!TG) return;
@@ -281,7 +281,7 @@
   }
 
 
-  /* ---------------- Hoodopoly (ghetto Monopoly-style) ---------------- */
+  /* ---------------- Run the Block (our own property-trading style) ---------------- */
   // building levels: 1–3 boarded-up trap houses, 4 the dope boy's house, 5 the supplier's house
   const GRP = { br: ['#6d4c2e', 50], lb: ['#7fc8e8', 50], pk: ['#d94c8c', 100], or: ['#ef8a1e', 100], rd: ['#d32f2f', 150], ye: ['#f2d024', 150], gr: ['#2e8b57', 200], db: ['#1e3a8a', 200] };
   const P = (n, g, price, r) => ({ k: 'p', n, g, price, r }), BUS = n => ({ k: 'bus', n, price: 200 }), UT = n => ({ k: 'ut', n, price: 150 });
@@ -312,8 +312,8 @@
   const TOK0 = ['🧢', '💰', '🐕', '🛒'], TNAME = ['You', 'Big Mike', 'Pooh', 'Lil Ray'];
   // the pieces you pick from: all hood
   const PIECES = [['🥾', 'Work boots'], ['🛒', 'Shopping cart'], ['💳', 'EBT card'], ['🎫', 'Bus pass'], ['🚲', 'Stolen bike'], ['🍺', 'Forty in a bag'], ['🐕', 'Pit bull'], ['🧢', 'Fitted cap'], ['👟', 'J’s'], ['📻', 'Boombox'],
-    ['🍗', 'Chicken box'], ['🎲', 'Dice'], ['⛓️', 'Gold chain'], ['💵', 'Knot of cash'], ['📱', 'Burner phone'], ['🚗', 'Old-school cutlas'], ['🧃', 'Quarter water'], ['🌶️', 'Hot chips'], ['💈', 'Barber pole'], ['🍬', 'Candy lady bag']];
-  // Hoodopoly's own mascot "Big Homie": fitted cap, gold grill, Cuban link, fan of cash, Timbs
+    ['🍗', 'Chicken box'], ['🎲', 'Dice'], ['⛓️', 'Gold chain'], ['💵', 'Knot of cash'], ['📱', 'Burner phone'], ['🚗', 'Old-school coupe'], ['🧃', 'Quarter water'], ['🌶️', 'Hot chips'], ['💈', 'Barber pole'], ['🍬', 'Candy lady bag']];
+  // Run the Block's own mascot "Big Homie": fitted cap, gold grill, Cuban link, fan of cash, Timbs
   function bigHomie(h) { return '<svg viewBox="0 0 120 200" style="height:' + h + 'px;width:auto;filter:drop-shadow(3px 4px 0 #000)">' +
     '<ellipse cx="60" cy="194" rx="40" ry="5" fill="rgba(0,0,0,.45)"/>' +
     '<path d="M38 150 L36 186 H54 L57 150 Z M63 150 L66 186 H84 L82 150 Z" fill="#3b5ba8"/>' +            // baggy jeans
@@ -351,7 +351,7 @@
     const HSKIN = gear('g_house'), TOK = TOK0.slice(), shopTok = gear('g_tok').e;
     { // pick your piece
       const opts = (shopTok && shopTok !== '🧢' ? [[shopTok, 'Your shop piece']] : []).concat(PIECES); let prev = ''; try { prev = localStorage.getItem('hp_piece') || ''; } catch (e) {}
-      panel('<div style="max-width:min(92vw,760px);text-align:center"><div style="font:900 22px system-ui;color:#ffd35a;margin-bottom:8px">Pick your Hoodopoly piece</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">' +
+      panel('<div style="max-width:min(92vw,760px);text-align:center"><div style="font:900 22px system-ui;color:#ffd35a;margin-bottom:8px">Pick your Run the Block piece</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">' +
         opts.map(([e, n], i) => '<button class="bb' + (e === prev ? '' : ' g') + '" data-pc="' + i + '" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:12px"><span style="font-size:28px;line-height:1">' + e + '</span>' + esc(n) + '</button>').join('') + '</div></div>');
       const k = await new Promise(res => { for (const b of $('bgp').querySelectorAll('[data-pc]')) b.onclick = () => res(+b.dataset.pc); }); H.alive(run); A().sfx('click');
       TOK[0] = (opts[k] || opts.find(o => o[0] === prev) || PIECES[7])[0]; try { localStorage.setItem('hp_piece', TOK[0]); } catch (e) {}
@@ -625,7 +625,7 @@
   TG.GAMES.push(
     { id: 'chess', cat: 'board', name: 'Hood Chess', icon: '♟️', run: chess, rules: { hood: 'Hood pieces: crackheads are the pawns, trap houses are the rooks, pit bulls are the knights, dope boys are the bishops, the trap queen and the trap house owner are the queen and king (each one has its chess symbol on it). When a piece gets taken, the police come lock it up — or the CIA if it’s a big piece — and walk it to the county jail cell on the side, where it stays all game. A crackhead that makes it across gets clean and becomes a Trap Queen.', regular: 'Classic chess pieces and board. Taken pieces just go to the side.' }, how: 'Regular chess rules: move your pieces, take theirs, and checkmate their king. Castling, en passant and promotion all work. You’re the bottom side and you move first.' },
     { id: 'checkers', cat: 'board', name: 'Hood Checkers', icon: '⛀', run: checkers, rules: { hood: 'Cognac caps vs beer caps. Flying kings: once you get crowned, your king slides as far as it wants on its diagonal, all the way across the board, and can jump a piece from far away and land on any open square behind it. You don’t have to jump, but if you skip a jump, they huff you: the piece that should’ve jumped gets taken. You can stop a jump chain whenever you want.', regular: 'Regular checkers: if you can jump, you must, and you keep jumping while you can.' }, how: 'Move forward on the dark squares. Jump over their piece to take it. Reach the far side to get crowned: kings move both ways. Take all their pieces (or leave them no moves) to win.' },
-    { id: 'hoodopoly', cat: 'board', name: 'Hoodopoly', icon: '🏚️', run: hoodopoly, rules: { hood: 'Every tax, bail and fine goes in the pot on The Corner: land there and it’s yours. Land right on Payday and get $400 instead of $200.', regular: 'Taxes and fines go to the bank. The Corner is just a free spot. Payday is $200 every time you pass it.' }, how: 'Roll and go around the block. Buy the streets you land on and charge rent. Own a whole color and the rent doubles, then build: 1–3 boarded-up trap houses, then the dope boy’s house, then the supplier’s house. The Trap House and The Plug’s House are the top spots. Doubles roll again; three doubles and you get knocked. Last one with money (or the richest when you end it) runs the block.' },
+    { id: 'hoodopoly', cat: 'board', name: 'Run the Block', icon: '🏚️', run: hoodopoly, rules: { hood: 'Every tax, bail and fine goes in the pot on The Corner: land there and it’s yours. Land right on Payday and get $400 instead of $200.', regular: 'Taxes and fines go to the bank. The Corner is just a free spot. Payday is $200 every time you pass it.' }, how: 'Roll and go around the block. Buy the streets you land on and charge rent. Own a whole color and the rent doubles, then build: 1–3 boarded-up trap houses, then the dope boy’s house, then the supplier’s house. The Trap House and The Plug’s House are the top spots. Doubles roll again; three doubles and you get knocked. Last one with money (or the richest when you end it) runs the block.' },
     { id: 'scrabble', cat: 'board', name: 'Hood Word Up', icon: '🔤', run: scrabble, rules: { hood: 'Every hood slang word counts, from all over: finna, bussin, deadass, jawn, hella, yerr, drip, opp… Slang words get +10 points.', regular: 'Dictionary words only.' }, how: 'Make words on the board with your 7 tiles, crossword style. The first word covers the star. Colored squares double or triple a letter or the whole word. Use all 7 tiles for +50. Most points when the tiles run out wins.' });
 
   root.BOARDGAMES = { panel, closePanel, flash, rulesPick, pieceSVG, chess, checkers, hoodopoly, scrabble, css, wait, esc, rnd, pick, shuffle, boardPx };

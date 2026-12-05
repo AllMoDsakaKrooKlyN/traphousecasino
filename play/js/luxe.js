@@ -80,7 +80,7 @@
   // ---------- gadgets ----------
   const GD = [['diamondrain', 'Diamond rain', '💎', 'rain'], ['goldconfetti', 'Gold confetti cannon', '✨', 'burst'], ['makeitrain', 'Make it rain (hundreds)', '💵', 'rain'], ['aceshower', 'Champagne shower', '🍾', 'squirt'], ['crowndrop', 'Crown ’em', '👑', 'float'],
     ['goldbar', 'Toss a gold bar', '🥇', 'throw'], ['rolex', 'Flash the wrist', '⌚', 'pop'], ['ringflash', 'Flash the rock', '💍', 'pop'], ['jet', 'Private jet flyover', '🛩️', 'fly'], ['yacht', 'Yacht horn', '🛥️', 'shake'],
-    ['lambo', 'Lambo burnout', '🏎️', 'drive'], ['moneygun', 'Money gun', '💸', 'squirt'], ['vault', 'Vault opens', '🏦', 'burst'], ['goldlaser', 'Gold laser', '🟡', 'laser'], ['halo', 'Iced halo', '😇', 'orbit'],
+    ['lambo', 'Supercar burnout', '🏎️', 'drive'], ['moneygun', 'Money gun', '💸', 'squirt'], ['vault', 'Vault opens', '🏦', 'burst'], ['goldlaser', 'Gold laser', '🟡', 'laser'], ['halo', 'Iced halo', '😇', 'orbit'],
     ['fireworks', 'Gold fireworks', '🎆', 'burst'], ['trophy', 'Hand them a trophy', '🏆', 'throw'], ['bling', 'Bling blinding', '🌟', 'pop'], ['bands', 'Throw bands', '💰', 'throw'], ['tiara', 'Tiara toss', '👸', 'throw']];
   function addGadgets(GA) {
     if (!GA) return; const C = ['#ffcc33', '#eaf8ff', '#ffb3d6', '#7cc8ff', '#c4102b', '#08965a', '#8b46d6', '#e5e4e2'];
@@ -104,12 +104,12 @@
   // ---------- songs (all beats, no words) ----------
   function addSongs(M) {
     if (!M || !M.SONGS) return; const S = M.SONGS, ST = M.STYLES;
-    const N1 = ['Diamond', 'Platinum', 'Gold Room', 'Bust Down', 'VVS', 'Ice Cold', 'Kingpin', 'Penthouse', 'Big Body', 'Bentley', 'Yacht', 'Crown', 'Vault', 'Bands', 'Plug'], N2 = ['Anthem', 'Wave', 'Season', 'Theme', 'Flex', 'Drip', 'Talk', 'Motion', 'Ride', 'Glow'];
+    const N1 = ['Diamond', 'Platinum', 'Gold Room', 'Bust Down', 'VVS', 'Ice Cold', 'Kingpin', 'Penthouse', 'Big Body', 'Royale', 'Yacht', 'Crown', 'Vault', 'Bands', 'Plug'], N2 = ['Anthem', 'Wave', 'Season', 'Theme', 'Flex', 'Drip', 'Talk', 'Motion', 'Ride', 'Glow'];
     for (let i = 0; i < 40; i++) { const id = S.length; S.push({ id, name: N1[i % 15] + ' ' + N2[(i * 7) % 10], style: ST[i % ST.length], price: 0 }); bag('song', id, i); }
     for (let i = 0; i < 100; i++) { const id = S.length, isBag = i >= 50; S.push({ id, name: (isBag ? N1[(i * 3) % 15] + ' ' + N2[i % 10] : 'Bootleg Tape #' + (i + 1)), style: ST[(i * 5) % ST.length], price: isBag ? 0 : 2500 }); BL.add('song', String(id), isBag ? 0 : 2500 + (i % 10) * 250); if (isBag) bag('song', String(id), i - 50); }
   }
 
-  // ---------- game gear (dice, dominoes, chess, caps, Hoodopoly pieces & houses, tiles, balls, crates, coins) ----------
+  // ---------- game gear (dice, dominoes, chess, caps, Run the Block pieces & houses, tiles, balls, crates, coins) ----------
   function addGear(GE) {
     if (!GE) return;
     const recolor = (tmpl, L, k) => { const o = {}; let n = 0; const pal = [L[1], L[2], k % 2 ? '#0b0b0f' : L[1]]; for (const key in tmpl) { const v = tmpl[key]; o[key] = typeof v === 'string' && /^#/.test(v) ? pal[n++ % 3] : typeof v === 'string' && /gradient/.test(v) ? 'linear-gradient(135deg,' + L[1] + ',' + L[2] + ')' : v; } o.shine = 1; o.ice = 1; return o; };

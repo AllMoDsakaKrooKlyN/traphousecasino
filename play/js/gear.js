@@ -1,4 +1,4 @@
-/* Game gear in the shop: dice, domino sets, chess sets, checker caps, Hoodopoly pieces and houses, Scrabble tiles, basketballs and crates.
+/* Game gear in the shop: dice, domino sets, chess sets, checker caps, Run the Block pieces and houses, Scrabble tiles, basketballs and crates.
    The more ghetto (and the more it shines) the more it costs. Each entry: [id, name, price, look]. */
 (function (root) {
   'use strict';
@@ -34,10 +34,10 @@
       ['crown', 'Purple bag caps', 18000, { bg: 'radial-gradient(circle,#f2c94c 0 30%,#5e35b1 31% 60%,#311b92 61%)', txt: 'CROWN', col: '#fff' }],
       ['chip', 'Poker chips', 26000, { bg: 'repeating-conic-gradient(#111 0 20deg,#fff 20deg 40deg)', txt: '$', col: '#d32f2f' }],
       ['gold', 'Gold coins', 65000, { bg: 'radial-gradient(circle,#fff3b0 0 25%,#f2c94c 26% 60%,#a37b00 61%)', txt: '$100', col: '#5a3d00' }]] },
-    g_tok: { name: '🏚️ Hoodopoly piece', list: [
+    g_tok: { name: '🏚️ Run the Block piece', list: [
       ['cap', 'Fitted cap', 0, { e: '🧢' }], ['cart', 'Shopping cart', 2500, { e: '🛒' }], ['dog', 'Pit bull', 6000, { e: '🐕' }], ['forty', 'Forty in a bag', 9000, { e: '🍺' }],
-      ['shoe', 'J’s', 14000, { e: '👟' }], ['car', 'Old school cutlas', 25000, { e: '🚗' }], ['bag', 'Money bag', 40000, { e: '💰' }], ['crown', 'Crown', 75000, { e: '👑' }], ['gem', 'Diamond', 120000, { e: '💎' }]] },
-    g_house: { name: '🏚️ Hoodopoly houses', list: [
+      ['shoe', 'J’s', 14000, { e: '👟' }], ['car', 'Old school coupe', 25000, { e: '🚗' }], ['bag', 'Money bag', 40000, { e: '💰' }], ['crown', 'Crown', 75000, { e: '👑' }], ['gem', 'Diamond', 120000, { e: '💎' }]] },
+    g_house: { name: '🏚️ Run the Block houses', list: [
       ['plain', 'Boarded-up (plain)', 0, { roof: '#4a3a2a', wall: '#8a7a66', board: '#c9a46a', car: '#5dade2', mansion: '#b8860b' }],
       ['graffiti', 'Spray-painted trap spots', 10000, { roof: '#222', wall: '#6d6d6d', board: '#ff2e7e', car: '#00e676', mansion: '#ff2e7e', tag: 1 }],
       ['burnt', 'Burnt-out crack houses', 16000, { roof: '#1a1a1a', wall: '#3b2f28', board: '#6b4a2b', car: '#ff7043', mansion: '#555', soot: 1 }],

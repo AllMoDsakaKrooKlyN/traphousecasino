@@ -7,12 +7,12 @@
   const STYLES = [['hightop', 'Hi-top'], ['cement', 'Cracked-print'], ['patent', 'Patent shine'], ['colorblock', 'Color-block'], ['blacktoe', 'Dark-toe'], ['shatter', 'Shattered'], ['suede', 'Suede'], ['elephant', 'Crackle-print'], ['retro', 'Retro low'], ['gradient', 'Fade']];
   // colorways: [name, base, accent, sole]
   const CW = [['Block Bred', '#111111', '#c8102e', '#f2f2f2'], ['Hometown', '#f4f4f4', '#c8102e', '#f4f4f4'], ['Royal Hood', '#111111', '#1d4ed8', '#f4f4f4'], ['Grape Juice', '#f4f4f4', '#6b21a8', '#16a34a'], ['Carolina Sky', '#f4f4f4', '#7cb9e8', '#f4f4f4'],
-    ['Smoke Gray', '#9ca3af', '#f4f4f4', '#f4f4f4'], ['Wheat Timb-tone', '#c08a3e', '#5a3a1a', '#3a2a1a'], ['Blackout', '#0b0b0b', '#1f1f1f', '#0b0b0b'], ['Snow White', '#f8fafc', '#e5e7eb', '#f8fafc'], ['Fire Red', '#f4f4f4', '#ef4444', '#111111'],
+    ['Smoke Gray', '#9ca3af', '#f4f4f4', '#f4f4f4'], ['Wheat Work-boot', '#c08a3e', '#5a3a1a', '#3a2a1a'], ['Blackout', '#0b0b0b', '#1f1f1f', '#0b0b0b'], ['Snow White', '#f8fafc', '#e5e7eb', '#f8fafc'], ['Fire Red', '#f4f4f4', '#ef4444', '#111111'],
     ['Mint Money', '#f4f4f4', '#2ecc71', '#f4f4f4'], ['Gold Rush', '#111111', '#ffcc33', '#ffcc33'], ['Taxi Cab', '#111111', '#facc15', '#f4f4f4'], ['Sunset', '#f97316', '#ec4899', '#f4f4f4'], ['Cool Gray Cement', '#cbd5e1', '#475569', '#f4f4f4'],
     ['Pine Block', '#14532d', '#f4f4f4', '#f4f4f4'], ['Infra Heat', '#111111', '#fb7185', '#f4f4f4'], ['Navy Night', '#0f172a', '#e2e8f0', '#f4f4f4'], ['Pink Smoke', '#f9a8d4', '#f4f4f4', '#f4f4f4'], ['Ice Blue Sole', '#f4f4f4', '#111111', '#9ad8ff']];
   const SHOES = [['none', 'Plain black kicks', '', '#1d1d24', '#1d1d24', '#1d1d24']];
   for (let i = 0; i < 100; i++) { const st = STYLES[i % 10], cw = CW[(i * 7 + Math.floor(i / 10)) % CW.length], id = 'sk' + i;
-    SHOES.push([id, cw[0] + ' ' + st[1] + ' ' + (i % 3 === 0 ? 'XI' : i % 3 === 1 ? 'IV' : 'I'), st[0], cw[1], cw[2], cw[3]]); if (BG) BG.add('shoes', id, 2 + (i % 10 < 3 ? 0 : i % 10 < 7 ? 1 : 3) + Math.floor(i / 25)); }
+    SHOES.push([id, cw[0] + ' ' + st[1] + ' ' + (i % 3 === 0 ? 'Hi' : i % 3 === 1 ? 'Mid' : 'OG'), st[0], cw[1], cw[2], cw[3]]); if (BG) BG.add('shoes', id, 2 + (i % 10 < 3 ? 0 : i % 10 < 7 ? 1 : 3) + Math.floor(i / 25)); }
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
   // X: across the body (feet sit around ±0.08), Y: height (the shoe is Y < 0.085), Z: front (+) and back (-)
   function color(id, X, Y, Z) {
