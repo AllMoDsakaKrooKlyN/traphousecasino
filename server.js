@@ -194,6 +194,7 @@ function appApk_() {
     fresh.forEach(function (f) { let inDir = false; const ps = f.getParents(); while (ps.hasNext()) if (ps.next().getId() === dirId) inDir = true; if (!inDir) { try { f.makeCopy(f.getName(), dir); } catch (e) {} } done.push(f.getId()); });
     props.setProperty('APP_COPIED', JSON.stringify(done.slice(-200)));
   } catch (e) {}
+  try { appFromGithub_(dir); } catch (e) {}
   const all = [], it = dir.getFiles(); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && /\.apk$/i.test(f.getName())) all.push(f); }
   all.sort(function (x, y) { return y.getDateCreated() - x.getDateCreated(); });
   let out = { id: '' };
@@ -661,3 +662,14 @@ function blkHit_(p) { const i = Math.floor(+p.slot); if (!(i >= 0 && i < 3)) ret
     const A = crewPow_(mine, 'a'), D = Math.round(crewPow_(b.mem || [], 'd') * 1.1), ch = Math.pow(A, 1.5) / (Math.pow(A, 1.5) + Math.pow(D, 1.5)), won = Math.random() < ch;
     if (won) B[i] = fresh; else { b.wins = (b.wins || 0) + 1; }
     blkSave_(B); return { ok: true, won: won, att: A, def: D, them: b.name, chance: Math.round(ch * 100), blocks: blkPub_(B) }; }); }
+
+// New app builds are posted next to the game files (traphousecasino/app.json + the APK), so nothing needs a PC.
+// Checked at most every 10 minutes; a newer build gets copied into the app folder and becomes the update everybody sees.
+function appFromGithub_(dir) { const C = CacheService.getScriptCache(); if (C.get('APP_GH')) return; C.put('APP_GH', '1', 600);
+  const r = UrlFetchApp.fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app.json?t=' + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) return;
+  const a = JSON.parse(r.getContentText()); if (!a || !/^BidWhist-update-\d+\.apk$/.test(a.file || '')) return;
+  const n = +a.file.match(/(\d+)\.apk$/)[1]; let have = 0; const it = dir.getFiles(); while (it.hasNext()) { const f = it.next(); const m = f.isTrashed() ? null : f.getName().match(/(\d+)\.apk$/i); if (m) have = Math.max(have, +m[1]); }
+  if (n <= have) return;
+  const b = UrlFetchApp.fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app/' + a.file, { muteHttpExceptions: true }); const bytes = b.getResponseCode() === 200 ? b.getBlob().getBytes() : [];
+  if (bytes.length < 500000) return; if (a.sha256) { const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); if (h !== a.sha256) return; }
+  dir.createFile(Utilities.newBlob(bytes, 'application/vnd.android.package-archive', a.file)); C.remove('APP_APK'); }
