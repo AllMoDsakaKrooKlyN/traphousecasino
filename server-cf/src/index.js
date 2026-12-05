@@ -13,7 +13,7 @@ const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subt
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
 const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet']);
-const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1'];
+const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1'], TH_CAP = { pl1: 40 };
 
 export default {
   async fetch(req, env) {
@@ -51,7 +51,12 @@ export class Hub {
       let ni = (await this.state.storage.get('thn_' + room)) || 0; ni++; await this.state.storage.put('thn_' + room, ni);
       const x = { room, i: ni, pid, name: clean(m.name, 14) || 'Player', car: String(m.car || '').slice(0, 1500), look: String(m.look || '').slice(0, 2600), at: now }; ws.serializeAttachment(x);
       this.thChat = this.thChat || {}; ws.send(JSON.stringify({ t: 'hi', you: x.i, roster: this.thRoster(room), chat: (this.thChat[room] || []).slice(-25), lob: this.lob || (await this.state.storage.get('lob')) || {} }));
-      this.thBroadcast(room, { t: 'add', p: { i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look } }, ws); return; }
+      this.thBroadcast(room, { t: 'add', p: { i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look } }, ws);
+      // the cops: in the casino lot, only when the game is busy (200+ on), and only once every 2 to 3 days
+      if (room === 'pl1') { const online = [...this.on.values()].filter(v => now - v.at < 4 * 60000).length, nextCop = (await this.state.storage.get('copNext')) || 0;
+        if (online >= 200 && now >= nextCop) { const W = this.state.getWebSockets('pl1').map(w => w.deserializeAttachment()).filter(a => a && a.pid); if (W.length >= 3) { const v = W[Math.floor(Math.random() * W.length)], c = { pid: v.pid, name: v.name, at: now };
+          await this.state.storage.put('copNext', now + (48 + Math.random() * 24) * 3600e3); this.thBroadcast('pl1', { t: 'cop', c }); } } }
+      return; }
     if (!me.pid) return;
     if (m.t === 'say') { if (now - (me.last || 0) < 700) return; me.last = now; ws.serializeAttachment(me); const text = clean(m.text, 200); if (!text) return;
       this.thChat = this.thChat || {}; const L = this.thChat[room] || (this.thChat[room] = []); const c = { i: me.i, name: me.name, text, at: now }; L.push(c); if (L.length > 40) L.shift(); this.thBroadcast(room, { t: 'chat', c }); return; }
@@ -61,7 +66,7 @@ export class Hub {
   async webSocketError(ws) { return this.webSocketClose(ws); }
   async fetch(req) {
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') { const room = new URL(req.url).searchParams.get('room') || '';
-      if (!TH_ROOMS.includes(room)) return new Response('no such room', { status: 400 }); if (this.state.getWebSockets(room).length >= 100) return new Response('full', { status: 429 });
+      if (!TH_ROOMS.includes(room)) return new Response('no such room', { status: 400 }); if (this.state.getWebSockets(room).length >= (TH_CAP[room] || 100)) { const pair = new WebSocketPair(); pair[1].accept(); pair[1].close(1013, 'full'); return new Response(null, { status: 101, webSocket: pair[0] }); }
       const pair = new WebSocketPair(); this.state.acceptWebSocket(pair[1], [room]); pair[1].serializeAttachment({ room }); return new Response(null, { status: 101, webSocket: pair[0] }); }
     const p = await req.json().catch(() => ({})), op = String(p.op || ''), now = Date.now(), d = new Date().toISOString().slice(0, 10);
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;

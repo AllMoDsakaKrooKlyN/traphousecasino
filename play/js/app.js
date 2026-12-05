@@ -148,7 +148,7 @@
       if (id === 'eCoins') b.style.left = (c.offsetLeft + c.offsetWidth + 8) + 'px'; b.innerHTML = bagHtml(isOwner() ? '∞' : (S.bags || 0)) + ' <span style="font-size:12px;opacity:.85;margin-left:2px">＋</span>'; } }
 
   // ---------- 3D ----------
-  let YARD = 0, HPAGE = 0, R, W3, scene, seats = [], players = [], itemNodes = [], camTarget = null, mode = 'home', lastT = 0;
+  let FRONTON = 0, YARD = 0, HPAGE = 0, R, W3, scene, seats = [], players = [], itemNodes = [], camTarget = null, mode = 'home', lastT = 0;
   const SEAT = [ // seat position and the way it faces (players face the middle of the table)
     { pos: [0, 0, 4.25], ry: Math.PI }, { pos: [-5.9, 0, 0.15], ry: Math.PI / 2 }, { pos: [0, 0, -4.3], ry: 0 }, { pos: [5.9, 0, 0.15], ry: -Math.PI / 2 }
   ];
@@ -195,7 +195,8 @@
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
-    if (window.HOUSEIN) HOUSEIN.yardOff();
+    if (window.HOUSEIN) HOUSEIN.yardOff(); FRONTON = 0;
+    if (window.FRONT && mode === 'home' && (HPAGE !== 1 || !(window.HOUSEIN && HOUSEIN.yardOn()))) { scene = FRONT.build(W3, HPAGE); players = []; CARINFO = null; FRONTON = 1; YARD = 0; if (window.PARTY) PARTY.reset(scene); return; } // the main menu: out front of the casino, the lot on the left
     if (window.HOUSEIN && HOUSEIN.yardOn() && ((mode === 'home' && HPAGE === 1) || (mode === 'closet' && edKind === 'closet'))) { // your stuff: the whole house from out front, you, your car, your pet
       scene = W3.buildRoom({ felt: S.felt, room: S.room, house3d: S.decor || {} }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HOUSEIN.yard(W3, scene); if (window.PARTY) PARTY.reset(scene); YARD = 1; return; }
     YARD = 0;
@@ -260,10 +261,11 @@
     if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
     if (mode === 'housein' && window.HOUSEIN) HOUSEIN.frame();
     try { bootFrame(dt); } catch (e) {}
+    if (FRONTON && window.FRONT) { FRONT.frame(dt, R, HPAGE); const c = FRONT.cam(HPAGE === 1 ? 0 : HPAGE); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; R.cam.far = 260; } else if (R && R.cam.far === 260) delete R.cam.far;
     if (YARD && window.HOUSEIN) { HOUSEIN.yardFrame(dt); const c = HOUSEIN.yardCam(mode === 'closet', edTab); if (c) camTarget = { pos: c.pos, at: c.at, fov: c.fov * Math.PI / 180 }; }
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
-    else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein' && !YARD && !(scene && scene.house3d)) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
+    else if (window.HOOD && mode !== 'theater' && mode !== 'profile' && mode !== 'housein' && !YARD && !FRONTON && !(scene && scene.house3d)) HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -407,10 +409,15 @@
     const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
     if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
     for (const sel of ['#home .lvl', '#home .logo', '#hFr']) { const e = document.querySelector(sel); if (e) e.style.display = n === 0 ? '' : 'none'; } // the friends box, the logo and the stats only live on the middle page
+    if (window.FRONT) FRONT.lotOn(mode === 'home' && n === -1);
+    if (n === 1 && window.HOUSEIN && !HOUSEIN.yardOn()) { S.room = 'hs_crack0'; S.own = S.own || {}; S.own['room:hs_crack0'] = 1; save(); YARD = 0; } // everybody starts with a spot
     if (mode === 'home') { const was = YARD; if ((n === 1) !== !!was && window.HOUSEIN && HOUSEIN.yardOn()) rebuildScene(); if (n === 1 && window.HOUSEIN) HOUSEIN.paintCard(); setCam(n === -1 ? 'homeL' : n === 1 ? 'homeR' : 'home'); } }
   if ($('hArrL')) $('hArrL').onclick = () => { sfx('click'); homePage(Math.max(-1, HPAGE - 1)); };
   if ($('hArrR')) $('hArrR').onclick = () => { sfx('click'); homePage(Math.min(1, HPAGE + 1)); };
   for (const b of document.querySelectorAll('#hPageL [data-spot]')) b.onclick = () => { sfx('click'); NEED(() => { if (window.THEATER) THEATER.enter(b.dataset.spot); }); };
+  if (window.FRONT) FRONT.attach({ state: () => S, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, signedIn: () => !!(S.acct && S.acct.tok), rebuild: () => { if (FRONTON) rebuildScene(); } });
+  // tap somebody in the lot: their card (record, add friend, mute, block, report)
+  { const cv = document; if (cv) { let dn = null; cv.addEventListener('pointerdown', e => { dn = e.target && (e.target.id === 'gl' || e.target.id === 'home') ? [e.clientX, e.clientY] : null; }); cv.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 10 || !FRONTON || HPAGE !== -1 || !window.FRONT) return; const p = FRONT.picks(e.clientX, e.clientY, R); if (p && window.PROFILE) PROFILE.mini({ pid: p.pid, name: p.name, look: (() => { try { return JSON.parse(p.look); } catch (x) { return null; } })(), game: S.game }); }); } }
   if (window.HOUSEIN) HOUSEIN.attach({ state: () => S, save: () => save(), toast, sfx, R: () => R, goHome: () => goHome(), openEditor: k => openEditor(k), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
     enterHouse: () => { endTry(false); closeDialog(); mode = 'housein'; show('hangScr'); rebuildScene(); } });
   if ($('hHouse')) $('hHouse').onclick = () => { sfx('click'); openEditor('house'); };
@@ -1696,11 +1703,11 @@
     send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); }, bubble: (seat, t, ms) => bubble(lc(seat), esc(t), ms), sfx, toast, state: () => S, save: () => save(), addCoins: n => { S.coins = Math.max(0, S.coins + n); save(); paintCoins(); }, paintCoins: () => paintCoins(), catalog: () => fullCatalog(), price: (c, v) => price(c, v), owned: (c, v) => owned(c, v) });
   // the bootleg man in 3D: walks across the back of the room, behind you, stops a minute, walks off. Tap him to shop.
   const BOOT = { g: null, t: 0, onTap: null };
-  function bootleg3d(onTap) { if (!W3 || !scene || mode !== 'home' || BOOT.g) return false;
+  function bootleg3d(onTap) { if (!W3 || !scene || mode !== 'home' || BOOT.g) return false; const zFront = FRONTON;
     const L = Object.assign(ANIME.randomLook(), { g: 'boy', outfit: 'jacket~plain', color: 9, color2: 0, hat: 'none', glasses: 'none' });
     let P; try { P = W3.buildPlayer(L); } catch (e) { return false; } if (P.parts && P.parts.legs) P.parts.legs.forEach(l2 => { l2[0].rot = [0, 0, 0]; l2[1].rot = [0, 0, 0]; }); P.pos = [0, 2.62, 0];
     const back = window.HOUSE3D && HOUSE3D.size(S.room) ? -(HOUSE3D.size(S.room).d) + 0.6 : -8.2, z = Math.min(-8.2, Math.max(back + 0.8, -12));
-    const g = W3.group([-9, 0, z], [0, Math.PI / 2, 0]); g.kids.push(P); const bag = W3.node(W3.m('box', G3.box(1, 1, 1)), W3.mat('#23262d', { toon: 2 }), [0.55, 1.4, 0], [0, 0, 0], [0.4, 0.5, 0.25]); g.kids.push(bag);
+    const g = W3.group([-9, 0, zFront ? -1.4 : z], [0, Math.PI / 2, 0]); g.kids.push(P); const bag = W3.node(W3.m('box', G3.box(1, 1, 1)), W3.mat('#23262d', { toon: 2 }), [0.55, 1.4, 0], [0, 0, 0], [0.4, 0.5, 0.25]); g.kids.push(bag);
     scene.kids.push(g); BOOT.g = g; BOOT.t = 0; BOOT.scene = scene; BOOT.onTap = onTap;
     let b = $('bootTalk'); if (!b) { b = document.createElement('div'); b.id = 'bootTalk'; b.style.cssText = 'position:fixed;z-index:12;transform:translate(-50%,-100%);background:#fff;color:#111;font:800 12px system-ui;border-radius:12px;padding:4px 8px;white-space:nowrap;cursor:pointer'; b.textContent = 'Psst… deals! Tap me'; b.onclick = () => { if (BOOT.onTap) { sfx('click'); BOOT.onTap(); BOOT.t = Math.max(BOOT.t, 16); } }; document.body.appendChild(b); }
     return true; }
@@ -1751,5 +1758,5 @@
   if (window.MAYA && S.set.quality !== 'low') setTimeout(() => MAYA.whenReady(() => { try { upgradePlayers(); } catch (e) { console.log('model', e); } }), 0);
   try { init3D(); } catch (e) { $('err3d').style.display = 'flex'; $('err3d').innerHTML = '<div><h2>3D isn’t available</h2><p class="sub">' + esc(e.message) + '</p></div>'; }
   setTimeout(() => { $('loading').style.display = 'none'; goHome(); paintHomeGame(); paintAcct(); }, 400);
-  window.__BW = { _online: n => { ONLINE.n = n; paintOnline(); }, headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
+  window.__BW = { _scene: () => ({ n: scene && scene.kids.length, h3: !!(scene && scene.house3d), mode, YARD, FRONTON, HPAGE }), _online: n => { ONLINE.n = n; paintOnline(); }, headWorld: () => { const P = players.find(x => x.P); const h = P && P.P.parts && P.P.parts.head && P.P.parts.head.world; return h ? [h[12], h[13], h[14]] : null; }, openEditor: k => openEditor(k), carInfo: () => CARINFO, publicLobby: () => publicLobby(), quickJoin: () => quickJoin(), soloHosted: () => soloHosted(), price: (c, v) => price(c, v), fireGadget: (id, to, from) => fireGadget(id, to, from), bubble: (i, t, ms) => bubble(i, t, ms), trashLine: () => trashLine(), friendsTick, friendsList, startTableGame: () => startTableGame(), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, S, startGame, goHome, openEditor, get G() { return G; }, tapCard, R: () => R, NET, netCreate, netJoin, friendsMenu };
 })();
