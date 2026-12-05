@@ -622,12 +622,13 @@ function crewPicGet_(p) { const ids = String(p.ids || '').toUpperCase().split(',
   ids.forEach(function (id) { let v = C.get('cpic_' + id); if (v === null) { dir = dir || crewPicDir_(); const it = dir.getFilesByName(id + '.txt'); v = it.hasNext() ? it.next().getBlob().getDataAsString() : ''; try { C.put('cpic_' + id, v, 21600); } catch (e) {} } if (v) out[id] = v; });
   return { ok: true, pics: out }; }
 function crewPicPut_(p) { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return { ok: false, error: 'Sign in first.' };
-  const img = String(p.img || ''); if (img && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > 90000)) return { ok: false, error: 'That picture is too big.' };
+  const okImg = function (v) { return !v || (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length <= 90000); }, crop = String(p.img || ''), full = String(p.full || '');
+  if (!okImg(crop) || !okImg(full)) return { ok: false, error: 'That picture is too big.' }; const img = crop && full ? crop + '|' + full : crop; /* the banner part | the whole picture */
   const fast = (srvList_().servers || []).filter(function (u) { return !/script\.google\.com/.test(u); })[0]; if (!fast) return { ok: false, error: 'Try again in a minute.' };
   let c = null; try { const j = JSON.parse(UrlFetchApp.fetch(fast, { method: 'post', payload: JSON.stringify({ op: 'crewMine', tok: tok }), contentType: 'text/plain', muteHttpExceptions: true }).getContentText()); c = j && j.crew; } catch (e) {}
   if (!c || !c.leader) return { ok: false, error: 'Only the crew leader can change the banner.' };
   const id = String(c.code || c.id).toUpperCase(); return lock_(function () { const dir = crewPicDir_(), it = dir.getFilesByName(id + '.txt'); while (it.hasNext()) it.next().setTrashed(true);
-    if (img) dir.createFile(id + '.txt', img, 'text/plain'); CacheService.getScriptCache().put('cpic_' + id, img, 21600); return { ok: true, id: id, img: img }; }); }
+    if (img) dir.createFile(id + '.txt', img, 'text/plain'); try { CacheService.getScriptCache().put('cpic_' + id, img, 21600); } catch (e) { CacheService.getScriptCache().remove('cpic_' + id); } return { ok: true, id: id, img: img }; }); }
 
 // ---------- player levels (1-999) and skills. Every level gives 3 points. Kept per player so crew fights can add them up.
 // st: a attack, d defense, h heart, u hustle, s street smarts

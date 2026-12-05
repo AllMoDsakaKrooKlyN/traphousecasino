@@ -15,7 +15,7 @@
   // ---------- who runs what (from the server; anybody can look) ----------
   async function refresh() { try { const j = await A.call('blkGet', {}); if (j && j.ok && Array.isArray(j.blocks)) { C.blocks = j.blocks; C.at = Date.now(); await pics(); } } catch (e) {} paintHome(); if (C.on) paintUI(); return C.blocks; }
   async function pics() { const ids = C.blocks.filter(Boolean).map(b => b.id).filter(id => !(id in C.pics)); if (!ids.length) return;
-    try { const j = await A.call('crewPicGet', { ids: ids.join(',') }); ids.forEach(id => C.pics[id] = (j && j.pics && j.pics[id]) || ''); } catch (e) {}
+    try { const j = await A.call('crewPicGet', { ids: ids.join(',') }); ids.forEach(id => { const v = (j && j.pics && j.pics[id]) || ''; C.pics[id] = v.split('|')[1] || v.split('|')[0]; }); } catch (e) {}
     await Promise.all(ids.filter(id => C.pics[id]).map(id => new Promise(res => { const im = new Image(); im.onload = () => { C.imgs[id] = im; res(); }; im.onerror = res; im.src = C.pics[id]; }))); }
   // my crew still running a block? keep its member list fresh so the defense counts everybody
   let syncAt = 0; function sync() { const S = A.state(); if (!S.crew || !C.blocks.some(b => b && b.id === S.crew.id) || Date.now() - syncAt < 30 * 60000) return; syncAt = Date.now(); A.call('blkSync', {}).catch(() => {}); }
