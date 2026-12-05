@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [122, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [121, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [120, 'Bug fixes & maintenance', ['🔧 Bug fixes and maintenance.']],
     [119, 'Bots marked & exclusives', ['🤖 Computer players now say BOT on their name plate, so you always know who’s real. Tap a real player’s name to add them as a friend.', '📢 Announcements and surprise invites can pop up while you play.', '🏆 300 exclusive rewards you can’t buy anywhere. Come back within 5 minutes after an update and you get one.', '🔞 The 18+ warning can be turned off in Settings after you’ve seen it 3 times.', '🎬 New trailer.']],

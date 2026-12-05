@@ -26,14 +26,24 @@
     A.dialog('<h3>' + bi('') + ' Suspicious Bags</h3><p class="sub">Nobody knows what’s in the bag. The top-tier stuff (diamonds, platinum, the rarest cars and beats) only takes bags. Bags only come from buying them.</p>',
       cfg.bagPacks.map((p, i) => ['<b>' + p.bags + '</b> bag' + (p.bags === 1 ? '' : 's') + ' · ' + money(p.usd), 'btn', () => setTimeout(() => pickMethod(cfg, i, 'bag'), 40)]).concat([['Cancel', 'btn ghost']]));
   }
-  function pickMethod(cfg, pack, cur) {
+  // pay methods come in two groups: ⚡ instant (the coins drop the second it's paid) and the others (confirmed after)
+  function pickMethod(cfg, pack, cur, group) {
     const bag = cur === 'bag', p = bag ? cfg.bagPacks[pack] : cfg.packs[pack], what = bag ? p.bags + ' Suspicious Bag' + (p.bags === 1 ? '' : 's') : Number(p.coins).toLocaleString() + ' coins';
-    A.dialog('<h3>Pay ' + money(p.usd) + '</h3><p class="sub">' + what + '. How do you want to pay?</p>', cfg.methods.map(m => [esc(m.label) + (m.kind === 'auto' ? ' ⚡' : ''), 'btn', () => setTimeout(() => start(cfg, pack, m, cur), 40)]).concat([['‹ Back', 'btn ghost', () => setTimeout(bag ? bagShop : shop, 40)]]));
+    const fast = cfg.methods.filter(m => m.instant), slow = cfg.methods.filter(m => !m.instant), back = () => setTimeout(bag ? bagShop : shop, 40);
+    const list = L => L.map(m => [esc(m.label) + (m.kind === 'auto' ? ' ⚡' : ''), 'btn' + (m.instant ? ' green' : ''), () => setTimeout(() => start(cfg, pack, m, cur), 40)]);
+    if (!group && fast.length && slow.length) {
+      A.dialog('<h3>Pay ' + money(p.usd) + '</h3><p class="sub">' + what + '. Pick how:</p>', [
+        ['⚡ Instant<br><small style="font-weight:600;opacity:.85">' + esc(fast.map(m => m.label.replace(/^Pay with /, '')).join(', ')) + ' · coins drop the second it’s paid</small>', 'btn green', () => setTimeout(() => pickMethod(cfg, pack, cur, 'fast'), 40)],
+        ['🕐 Other ways<br><small style="font-weight:600;opacity:.85">confirmed after you send it</small>', 'btn', () => setTimeout(() => pickMethod(cfg, pack, cur, 'slow'), 40)],
+        ['‹ Back', 'btn ghost', back]]); return;
+    }
+    const L = group === 'fast' ? fast : group === 'slow' ? slow : cfg.methods;
+    A.dialog('<h3>Pay ' + money(p.usd) + '</h3><p class="sub">' + what + '. ' + (group === 'fast' ? '⚡ Instant: your ' + (bag ? 'bags' : 'coins') + ' drop as soon as it’s paid.' : 'How do you want to pay?') + '</p>', list(L).concat([['‹ Back', 'btn ghost', () => setTimeout(() => group && fast.length && slow.length ? pickMethod(cfg, pack, cur) : back(), 40)]]));
   }
   async function start(cfg, pack, m, cur) {
     let o; try { o = await call('payStart', { who: A.who(), name: A.name(), pack, method: m.id, cur: cur || 'coins' }); } catch (e) { A.dialog('<h3>Couldn’t start</h3><p>' + esc(e.message) + '</p>'); return; }
     const S = A.state(); S.orders = (S.orders || []).filter(x => Date.now() - x.at < 864e5 * 3); S.orders.push({ id: o.order, at: Date.now(), coins: o.coins, bags: o.bags || 0, usd: o.usd, kind: o.kind }); A.save();
-    if (o.url) { A.openUrl(o.url); A.dialog('<h3>Finish paying</h3><p>Your coins show up here as soon as ' + esc(m.label.split(' (')[0]) + ' says the payment went through.</p><p class="sub">Order ' + esc(o.order) + '</p>', [['Check now', 'btn green', () => checkAll(true)], ['Close', 'btn ghost']]); return; }
+    if (o.url) { A.openUrl(o.url); if (m.instant) fastUntil = Date.now() + 15 * 6e4; A.dialog('<h3>Finish paying</h3><p>' + (m.instant ? 'Approve it in Cash App. Your ' + (o.bags ? 'bags' : 'coins') + ' drop here the second it goes through. Keep the game open.' : 'Your coins show up here as soon as ' + esc(m.label.split(' (')[0]) + ' says the payment went through.') + '</p><p class="sub">Order ' + esc(o.order) + '</p>', [['Check now', 'btn green', () => checkAll(true)], ['Close', 'btn ghost']]); return; }
     const v = String(o.value || ''), link = /^https?:\/\//.test(v) ? v : m.id === 'cashapp' ? 'https://cash.app/' + v.replace(/^\$?/, '$') : m.id === 'venmo' ? 'https://venmo.com/' + v.replace(/^@/, '') : m.id === 'paypalme' && !/^https?:/.test(v) ? 'https://paypal.me/' + v.replace(/^@/, '') : '';
     A.dialog('<h3>Pay ' + money(o.usd) + ' with ' + esc(m.label) + '</h3><p>Send <b>' + money(o.usd) + '</b> to:</p><p style="font-size:18px;font-weight:800;user-select:all;word-break:break-all">' + esc(v) + '</p><p>Put this in the note: <b style="user-select:all">' + esc(o.order) + '</b></p>' + (['cashapp', 'venmo', 'paypalme'].includes(m.id) ?
       '<div style="background:rgba(255,80,80,.14);border:1px solid rgba(255,80,80,.5);border-radius:12px;padding:10px;text-align:left;font-size:14px;margin:8px 0">⚠️ <b>Read this or you won’t get your coins.</b><br>Put the code <b>' + esc(o.order) + '</b> in the payment note (the “For” / “What’s it for?” box) and send <b>exactly ' + money(o.usd) + '</b>.<br>✅ Right: note says <b>' + esc(o.order) + '</b>, amount ' + money(o.usd) + '<br>❌ Wrong: note says “coins” or is empty, or you send a different amount.<br>If the code or amount is wrong, your money still goes through but the game can’t match it, so your coins won’t come automatically and the owner has to fix it by hand.<br>⏱️ With the right code, coins usually show up in <b>about 5–10 minutes</b> (as soon as the payment email reaches the owner). Keep the game open or check back.</div><input id="pyNote" maxlength="120" placeholder="Your name or payment ID (helps the owner find it)" style="' + input + '">'
@@ -52,7 +62,9 @@
       else if (loud) A.toast('Still waiting on order ' + esc(o.id)); } catch (e) {} } }
     finally { checking = false; }
   }
-  setInterval(() => { try { if (A && !document.hidden && (A.state().orders || []).length) checkAll(false); } catch (e) {} }, 20000);
+  let fastUntil = 0, lastChk = 0; // right after an instant payment it checks every few seconds, otherwise every 20
+  setInterval(() => { try { const t = Date.now(); if (A && !document.hidden && (A.state().orders || []).length && t - lastChk >= (t < fastUntil ? 4000 : 20000)) { lastChk = t; checkAll(false); } } catch (e) {} }, 2000);
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && A && Date.now() < fastUntil) { lastChk = Date.now(); checkAll(false); } } catch (e) {} });
 
   // ---------- the owner: Developer settings and payment notices ----------
   const usd = n => '$' + (+n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -77,6 +89,7 @@
     const manual = a.methods.filter(x => x[2] === 'manual' && !EMAIL.includes(x[0])).map(x => row(x[0], x[1], { cashapp: '$YourCashtag', venmo: '@your-venmo', zelle: 'email or phone', paypalme: 'paypal.me/you', applecash: 'phone or email', chime: '$ChimeSign', btc: 'bitcoin address', eth: '0x… address', usdt: 'address (say which network)', ltc: 'address', sol: 'address', doge: 'address' }[x[0]] || 'https://…')).join('');
     A.dialog('<h3>🛠️ Developer settings</h3><p class="sub">Only you see this. Fill in any way you take money: players only see the ones you fill in.</p><div style="max-height:58vh;overflow:auto;text-align:left;padding-right:4px">' + players(a.players) + earned(a.stats) +
       '<h4 style="margin:10px 0 2px">⚡ Checked automatically</h4><p class="sub" style="margin:0">Coins go out only when the money clears.</p>' +
+      row('squareToken', '⚡ Cash App instant: Square access token' + (a.secrets.squareToken ? ' ✓ saved' : ''), a.secrets.squareToken ? 'Saved. Type a new one to replace it.' : 'developer.squareup.com → your app → Production → Access token', 'password') +
       row('stripeSecret', 'Stripe secret key (sk_live_… or rk_live_…)' + (a.secrets.stripeSecret ? ' ✓ saved' : ''), a.secrets.stripeSecret ? 'Saved. Type a new one to replace it.' : 'Paste from dashboard.stripe.com → Developers → API keys', 'password') +
       row('paypalId', 'PayPal client ID', 'developer.paypal.com → Apps & Credentials') + row('paypalSecret', 'PayPal secret' + (a.secrets.paypalSecret ? ' ✓ saved' : ''), a.secrets.paypalSecret ? 'Saved. Type a new one to replace it.' : 'PayPal app secret', 'password') +
       '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="pyLive"' + (m.paypalLive ? ' checked' : '') + '> PayPal is live (off = test mode)</label>' +

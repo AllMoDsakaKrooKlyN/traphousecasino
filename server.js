@@ -264,13 +264,14 @@ function sig_(p) {
    person-to-person payment the game can't see, so the owner gets a notice and approves it with one tap.
    Secret keys live only in this script's private properties: they're never sent to phones or written in code. */
 const PAY_METHODS_ = [
+  ['sqcashapp', 'Pay with Cash App', 'auto'],
   ['stripe', 'Card, Apple Pay or Google Pay (Stripe)', 'auto'], ['paypal', 'PayPal (checkout)', 'auto'],
   ['cashapp', 'Cash App', 'manual', 'email'], ['venmo', 'Venmo', 'manual', 'email'], ['zelle', 'Zelle', 'manual'], ['paypalme', 'PayPal.me', 'manual', 'email'],
   ['applecash', 'Apple Cash', 'manual'], ['chime', 'Chime', 'manual'], ['square', 'Square payment link', 'manual'], ['stripelink', 'Stripe payment link', 'manual'],
   ['kofi', 'Ko-fi', 'manual'], ['bmc', 'Buy Me a Coffee', 'manual'], ['patreon', 'Patreon', 'manual'], ['gofundme', 'Other link', 'manual'],
   ['btc', 'Bitcoin', 'manual'], ['eth', 'Ethereum', 'manual'], ['usdt', 'USDT', 'manual'], ['ltc', 'Litecoin', 'manual'], ['sol', 'Solana', 'manual'], ['doge', 'Dogecoin', 'manual']
 ];
-const PAY_SECRETS_ = ['stripeSecret', 'paypalSecret'];
+const PAY_SECRETS_ = ['stripeSecret', 'paypalSecret', 'squareToken'];
 const PACKS_DEFAULT_ = [{ usd: 1, coins: 25000 }, { usd: 2.99, coins: 80000 }, { usd: 4.99, coins: 150000 }, { usd: 9.99, coins: 350000 }, { usd: 29.99, coins: 1200000 }, { usd: 49.99, coins: 2200000 }, { usd: 99, coins: 5000000 }];
 // Suspicious Bags: the second currency. Only sold for real money (never won), same number of packs as coins.
 const BAG_PACKS_DEFAULT_ = [{ usd: 1, bags: 1 }, { usd: 2.99, bags: 3 }, { usd: 4.99, bags: 5 }, { usd: 9.99, bags: 11 }, { usd: 29.99, bags: 35 }, { usd: 49.99, bags: 60 }, { usd: 99, bags: 125 }];
@@ -279,7 +280,8 @@ function paySecret_(k) { return PropertiesService.getScriptProperties().getPrope
 function payPublic_() {
   const c = payCfg_(), out = [];
   PAY_METHODS_.forEach(function (m) {
-    if (m[0] === 'stripe' && paySecret_('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto' });
+    if (m[0] === 'sqcashapp' && paySecret_('squareToken')) out.push({ id: 'sqcashapp', label: m[1], kind: 'auto', instant: 1 });
+    else if (m[0] === 'stripe' && paySecret_('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto' });
     else if (m[0] === 'paypal' && paySecret_('paypalSecret') && c.m.paypalId) out.push({ id: 'paypal', label: m[1], kind: 'auto' });
     else if (m[2] === 'manual' && (m[3] === 'email' || !c.m.manualOff) && c.m[m[0]]) out.push({ id: m[0], label: m[1], kind: 'manual', value: String(c.m[m[0]]) });
   });
@@ -297,7 +299,7 @@ function paySave_(p) {
   let bp = p.bagPacks; if (typeof bp === 'string') { try { bp = JSON.parse(bp); } catch (e) { bp = null; } }
   if (Array.isArray(bp)) c.bagPacks = bp.slice(0, 12).map(function (x) { return { usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), bags: Math.max(1, Math.floor(+x.bags)) }; });
   props.setProperty('PAY_CFG', JSON.stringify(c));
-  return { ok: true, saved: true, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, cfg: c };
+  return { ok: true, saved: true, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret'), squareToken: !!paySecret_('squareToken') }, cfg: c };
 }
 // Money made from coin packs: every order whose money came in (paid, or paid and delivered)
 function payStats_() {
@@ -307,7 +309,7 @@ function payStats_() {
     out.total += usd; out.orders++; if (d.slice(0, 7) === mon) out.month += usd; if (d === day) out.today += usd; out.byMethod[r[5]] = Math.round(((out.byMethod[r[5]] || 0) + usd) * 100) / 100; });
   out.total = Math.round(out.total * 100) / 100; out.month = Math.round(out.month * 100) / 100; out.today = Math.round(out.today * 100) / 100; return out;
 }
-function payAdmin_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const c = payCfg_(); let players = null; try { players = playerStats_(); } catch (e) {} return { ok: true, players: players, stats: payStats_(), cfg: c, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret') }, methods: PAY_METHODS_ }; }
+function payAdmin_(p) { if (!ownerOk_(p.tok)) return { ok: false, error: 'Only the owner.' }; const c = payCfg_(); let players = null; try { players = playerStats_(); } catch (e) {} return { ok: true, players: players, stats: payStats_(), cfg: c, secrets: { stripeSecret: !!paySecret_('stripeSecret'), paypalSecret: !!paySecret_('paypalSecret'), squareToken: !!paySecret_('squareToken') }, methods: PAY_METHODS_ }; }
 function orderSheet_() { const ss = book_().getParent(); let sh = ss.getSheetByName('Coin orders'); if (!sh) { sh = ss.insertSheet('Coin orders', ss.getNumSheets()); sh.getRange(1, 1, 1, 11).setValues([['Order', 'Player', 'Name', 'USD', 'Coins', 'Method', 'Status', 'Their note', 'Made', 'Payment ID', 'Seen by owner']]); } return sh; }
 function orderFind_(id) { const sh = orderSheet_(), last = sh.getLastRow(); if (last < 2) return null; const v = sh.getRange(2, 1, last - 1, 11).getValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) return { sh: sh, row: i + 2, v: v[i] }; return null; }
 function payUrl_() { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } }
@@ -323,15 +325,24 @@ function payStart_(p) {
     const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('stripeSecret') },
       payload: { 'mode': 'payment', 'success_url': back, 'cancel_url': back, 'client_reference_id': id, 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(Math.round(pack.usd * 100)), 'line_items[0][price_data][product_data][name]': what } });
     const j = JSON.parse(r.getContentText() || '{}'); if (!j.url) return { ok: false, error: 'Stripe said: ' + ((j.error && j.error.message) || 'no checkout') }; url = j.url; ext = j.id;
+  } else if (method === 'sqcashapp') {
+    const loc = sqLocation_(); if (!loc) return { ok: false, error: 'Cash App checkout isn’t set up right (Square key).' };
+    const r = sqFetch_('/v2/online-checkout/payment-links', { idempotency_key: id, quick_pay: { name: what, price_money: { amount: Math.round(pack.usd * 100), currency: 'USD' }, location_id: loc },
+      checkout_options: { redirect_url: back, accepted_payment_methods: { cash_app_pay: true, apple_pay: false, google_pay: false, afterpay_clearpay: false } }, payment_note: id });
+    if (!r.payment_link || !r.payment_link.url) return { ok: false, error: 'Square said: ' + ((r.errors && r.errors[0] && r.errors[0].detail) || 'no checkout') }; url = r.payment_link.url; ext = r.payment_link.order_id;
   } else if (method === 'paypal') {
     const tok = paypalToken_(); if (!tok) return { ok: false, error: 'PayPal isn’t answering. Check the keys.' };
     const r = UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
       payload: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ reference_id: id, description: what, amount: { currency_code: 'USD', value: pack.usd.toFixed(2) } }], application_context: { return_url: back, cancel_url: back, user_action: 'PAY_NOW' } }) });
     const j = JSON.parse(r.getContentText() || '{}'); const a = (j.links || []).filter(function (l) { return l.rel === 'approve' || l.rel === 'payer-action'; })[0]; if (!a) return { ok: false, error: 'PayPal didn’t make a checkout.' }; url = a.href; ext = j.id;
   }
-  lock_(function () { orderSheet_().appendRow([id, who, clean_(p.name, 20), pack.usd, pack.coins, method, method === 'stripe' || method === 'paypal' ? 'started' : 'manual', '', new Date(), ext, '']); });
+  lock_(function () { orderSheet_().appendRow([id, who, clean_(p.name, 20), pack.usd, pack.coins, method, method === 'stripe' || method === 'paypal' || method === 'sqcashapp' ? 'started' : 'manual', '', new Date(), ext, '']); });
   return { ok: true, order: id, url: url, value: pub.value || '', kind: pub.kind, usd: pack.usd, coins: Math.max(0, pack.coins), bags: Math.max(0, -pack.coins) };
 }
+// Square (Cash App Pay): the access token lives only in this script's properties. The shop's location is looked up once.
+function sqFetch_(path, body) { try { const r = UrlFetchApp.fetch('https://connect.squareup.com' + path, { method: body ? 'post' : 'get', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('squareToken'), 'Square-Version': '2024-10-17' }, payload: body ? JSON.stringify(body) : undefined }); return JSON.parse(r.getContentText() || '{}'); } catch (e) { return { errors: [{ detail: String(e).slice(0, 120) }] }; } }
+function sqLocation_() { const P = PropertiesService.getScriptProperties(), tk = paySecret_('squareToken'); if (!tk) return ''; const k = 'SQ_LOC_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tk)).slice(0, 10); let l = P.getProperty(k); if (l) return l;
+  const j = sqFetch_('/v2/locations'), a = (j.locations || []).filter(function (x) { return x.status === 'ACTIVE' && (x.capabilities || []).indexOf('CREDIT_CARD_PROCESSING') >= 0; })[0] || (j.locations || [])[0]; if (!a) return ''; P.setProperty(k, a.id); return a.id; }
 function paypalBase_() { return payCfg_().m.paypalLive ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com'; }
 function paypalToken_() { try { const r = UrlFetchApp.fetch(paypalBase_() + '/v1/oauth2/token', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Basic ' + Utilities.base64Encode(payCfg_().m.paypalId + ':' + paySecret_('paypalSecret')) }, payload: { grant_type: 'client_credentials' } }); return JSON.parse(r.getContentText()).access_token || ''; } catch (e) { return ''; } }
 // Checks with Stripe/PayPal whether the money arrived; hands the coins out once.
@@ -341,6 +352,8 @@ function payCheck_(p) {
   if (st === 'started') {
     try {
       if (o.v[5] === 'stripe') { const j = JSON.parse(UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(o.v[9]), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + paySecret_('stripeSecret') } }).getContentText()); if (j.payment_status === 'paid') st = 'paid'; }
+      if (o.v[5] === 'sqcashapp') { const j = sqFetch_('/v2/orders/' + encodeURIComponent(o.v[9])), od = j.order || {}, due = od.net_amount_due_money ? +od.net_amount_due_money.amount : 1, tot = od.total_money ? +od.total_money.amount : 0;
+        if ((od.state === 'COMPLETED' || ((od.tenders || []).length && due === 0)) && tot >= Math.round(+o.v[3] * 100)) st = 'paid'; }
       if (o.v[5] === 'paypal') { const tok = paypalToken_(); let j = JSON.parse(UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders/' + encodeURIComponent(o.v[9]), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } }).getContentText());
         if (j.status === 'APPROVED') j = JSON.parse(UrlFetchApp.fetch(paypalBase_() + '/v2/checkout/orders/' + encodeURIComponent(o.v[9]) + '/capture', { method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } }).getContentText());
         if (j.status === 'COMPLETED') st = 'paid'; }
