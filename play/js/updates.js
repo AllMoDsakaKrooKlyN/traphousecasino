@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [161, 'Showroom car', ['🚗 On your profile your car is full size, sitting on a lit, spinning showroom platform.', '🔧 Bug fixes and maintenance.']],
     [160, 'The real cast', ['🌟 The Cast and the posters on the walls now show the real people from the game, not drawings.', '⛓️ Nobody sits in County long: after a few minutes somebody bonds you out.', '🔧 Bug fixes and maintenance.']],
     [159, 'Real driving', ['🚗 Drive your car on the crew block for real: put your left thumb on the wheel and slide it to steer, hold GAS on the right to go. Let go of the gas and you slow down and stop.', '⌨️ On a computer: arrow keys or W A S D.']],
     [158, 'Stash spots, raids & County', ['🧳 Stash spot in your house (with “All the way hood” on): keep your packs and bricks at home so street cops can’t take them.', '🚪 While you’re home with a stash, people knock to buy. Serve them for coins, but a big stash and a lot of door traffic can get you raided.', '⛓️ Raided or busted: you go to County. Wait it out, pay your bail, call a friend (they get a collect call and can bail you out), or call Big Ray the bondsman: pay what you got, then he collects every couple hours. Miss one and you go back.', '🔧 Pop-ups always show on top now (crews, arcade, pool, jail).', 'Turn off “All the way hood” and none of this happens.']],

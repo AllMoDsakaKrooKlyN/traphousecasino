@@ -168,13 +168,17 @@ export class Hub {
       const k = await this.devKey(), priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
       return json({ ok: true, sig: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, te.encode(msg))) }); }
     // a light 'still here' ping every 3 minutes from every open game: that's what "playing right now" counts
-    if (op === 'here') { const me = pid(p.pid); if (!me) return json({ ok: false }); const o = this.on.get(me) || { name: clean(p.name, 14) || 'Player', code: '', open: false }; o.at = now; this.on.set(me, o); return json({ ok: true }); }
+    if (op === 'here') { const me = pid(p.pid); if (!me) return json({ ok: false }); const o = this.on.get(me) || { name: clean(p.name, 14) || 'Player', code: '', open: false }; o.at = now; this.on.set(me, o);
+      // counting people, not visits: each player is counted once a day and once ever, no matter how many times they come and go
+      const day = new Date(now - 5 * 3600e3).toISOString().slice(0, 10); if (this.cday !== day) { this.cday = day; this.today = new Set((await this.state.storage.get('today_' + day)) || []); }
+      if (!this.today.has(me)) { this.today.add(me); await this.state.storage.put('today_' + day, [...this.today]); if (!(await this.state.storage.get('seen_' + me))) { await this.state.storage.put('seen_' + me, now); await this.state.storage.put('seenN', ((await this.state.storage.get('seenN')) || 0) + 1); } }
+      return json({ ok: true }); }
     // reports from players (something illegal, someone's stuff posted without permission, a takedown notice). Only the owner can read them.
     if (op === 'rpt') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); const L = (await this.state.storage.get('rpt')) || []; if (L.filter(x => x.by === me && now - x.at < 3600e3).length >= 5) return json({ ok: false, error: 'Slow down, we got your reports.' });
       L.push({ at: now, by: me, name: clean(p.name, 14), about: pid(p.about) || '', aboutName: clean(p.aboutName, 14), where: clean(p.where, 40), text: clean(p.text, 600) }); await this.state.storage.put('rpt', L.slice(-300)); return json({ ok: true }); }
     if (op === 'rptGet') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' }); return json({ ok: true, list: ((await this.state.storage.get('rpt')) || []).slice(-100).reverse() }); }
     if (op === 'srvStat') { const live = new Set([...this.on.entries()].filter(([k, v]) => now - v.at < 4 * 60000).map(([k]) => k)); for (const r of TH_ROOMS) for (const w of this.state.getWebSockets(r)) { const x = w.deserializeAttachment(); if (x && x.pid) live.add(x.pid); }
-      return json({ ok: true, hits: this.hits, online: live.size }); }
+      return json({ ok: true, hits: this.hits, online: live.size, today: this.today ? this.today.size : 0, ever: (await this.state.storage.get('seenN')) || 0 }); }
     if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
     if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' });
       this.on.set(me, { name: clean(p.name, 14) || 'Player', at: now, code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), open: String(p.open) === '1' });
