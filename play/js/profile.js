@@ -24,7 +24,7 @@
     const pf = (o.look && o.look.pf) || null, g = pf && pf.g && pf.g[o.game], fr = A.isFriend(o.pid);
     const line = !pf ? '<p class="sub">Their game is older, so no record yet.</p>' : pf.pv ? '<p>🔒 They keep their record private.</p>'
       : '<p><b>' + esc(A.gameName(o.game)) + ':</b> ' + (g ? g[0] + ' W · ' + g[1] + ' L' + (g[2] ? ' · ' + g[2] + ' tied' : '') + ' · <b>' + pct(g) + '%</b> wins' : 'first time playing this one') + '</p>';
-    A.dialog('<h3>' + esc(o.name) + '</h3>' + line, (o.pid && !fr ? [['➕ Add friend', 'btn green', () => A.friendRequest(o.pid, o.name)]] : []).concat([['👤 Full profile', 'btn', () => setTimeout(() => open(o), 50)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: o.pid, name: o.name, where: 'table' }), 50)], ['Close', 'btn ghost']]));
+    A.dialog('<h3>' + esc(o.name) + '</h3>' + line, (o.pid && !fr ? [['➕ Add friend', 'btn green', () => A.friendRequest(o.pid, o.name)]] : []).concat(o.pid ? [[A.isMuted(o.pid) ? '🔊 Unmute' : '🔇 Mute', 'btn ghost', () => A.muteSet(o.pid, o.name, A.isMuted(o.pid) ? 0 : 1)], [A.isBlocked(o.pid) ? '✅ Unblock' : '🚫 Block', 'btn ghost', () => A.muteSet(o.pid, o.name, A.isBlocked(o.pid) ? 0 : 2)]] : []).concat([['👤 Full profile', 'btn', () => setTimeout(() => open(o), 50)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: o.pid, name: o.name, where: 'table' }), 50)], ['Close', 'btn ghost']]));
   }
 
   // ---------- the profile screen ----------

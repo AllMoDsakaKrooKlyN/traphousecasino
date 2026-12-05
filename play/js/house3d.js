@@ -23,10 +23,10 @@
     ['d_floor', '🪵 Floors', ['Linoleum', 'Hardwood', 'Carpet', 'Tile', 'Marble']]];
   const ITEMS = {};
   for (const [k, , styles] of KINDS) { const L = ITEMS[k] = [];
-    for (let i = 0; i < 50; i++) { const st = i % 5, bag = i >= 25 || (k === 'd_tv' && st === 3), lx = bag ? LUX[(i * 3) % LUX.length] : null, c = bag ? lx[1] : COL[(i * 7 + st) % COL.length], c2 = bag ? lx[2] : COL[(i * 5 + 3) % COL.length];
+    for (let i = 0; i < 50; i++) { const st = i % 5, bag = i >= 25 || k === 'd_tv', lx = bag ? LUX[(i * 3) % LUX.length] : null, c = bag ? lx[1] : COL[(i * 7 + st) % COL.length], c2 = bag ? lx[2] : COL[(i * 5 + 3) % COL.length];
       const nm = (bag ? lx[0] + ' ' : '') + styles[st].charAt(0).toLowerCase() + styles[st].slice(1) + (bag ? '' : ' · ' + ['red', 'blue', 'black', 'brown', 'green', 'purple', 'gold', 'white', 'teal', 'orange', 'midnight', 'wine'][(i * 7 + st) % COL.length]);
       L.push([k + i, nm.charAt(0).toUpperCase() + nm.slice(1), st, c, c2, bag ? 1 : 0, bag ? 0 : 900 + i * 260 + st * 150]);
-      if (bag && BG) BG.add(k, k + i, k === 'd_tv' && st === 3 ? 6 + Math.max(0, Math.floor((i - 25) / 5)) : 1 + Math.floor((i - 25) / 5)); } }
+      if (bag && BG) BG.add(k, k + i, k === 'd_tv' ? (st === 3 ? 6 : 1 + st) + Math.floor(i / 10) : 1 + Math.floor((i - 25) / 5)); } }
   // the really, really big one: a TV that takes up the whole back wall. Only fits the big houses (The plug and up). 100 Suspicious Bags.
   ITEMS.d_tv.push(['d_tvmega', '👑 MEGA wall TV (the whole wall)', 5, '#0b0b10', '#ffcc33', 1, 0]); if (BG) BG.add('d_tv', 'd_tvmega', 100);
   const BIG = { plug: 1, king: 1, lord: 1 };

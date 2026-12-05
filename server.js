@@ -30,6 +30,8 @@ function handle_(p) {
     const op = String(p.op || '');
     if (op === 'ping') return { ok: true };
     if (op === 'gtake') return gTake_(p);
+    if (op === 'umake') return uMake_(p);
+    if (op === 'ulogin') return uLogin_(p);
     if (op === 'pload') { const pr = prof_(p.tok); if (!pr) return { ok: false, error: 'Please sign in again.' }; return { ok: true, email: '', data: pr.data, owner: ownerCell_(pr.email) }; }
     if (op === 'mkcode') return mkCode_(p);
     if (op === 'codes') return listCodes_(p);
@@ -137,6 +139,26 @@ function prof_(tok) {
   const v = sh.getRange(2, 1, n - 1, 6).getValues(), f = fp_(tok);
   for (let i = 0; i < v.length; i++) if (v[i][5] === f || v[i][1] === tok) { let data = null; try { const c = dec_(v[i][2]); data = c ? JSON.parse(c) : null; } catch (e) {} return { sh: sh, row: i + 2, email: v[i][0], data: data, plain: v[i][5] !== f }; }
   return null;
+}
+// ---------- game accounts (for people who don't use Google): a username and a password made just for this game ----------
+// The password is never stored: only a salted, slow hash of it (column G). The username is stored as a fingerprint like emails are.
+function pwHash_(pw, salt) { let h = Utilities.computeHmacSha256Signature(String(pw), 'pw:' + salt + ':' + encKey_()); for (let i = 0; i < 1500; i++) h = Utilities.computeHmacSha256Signature(h, Utilities.newBlob('pw' + salt).getBytes()); return Utilities.base64EncodeWebSafe(h).slice(0, 43); }
+function uName_(u) { u = String(u || '').trim().toLowerCase(); return /^[a-z0-9_]{3,16}$/.test(u) ? u : ''; }
+function uLimit_(key) { const C = CacheService.getScriptCache(), k = 'ul_' + key, n = +(C.get(k) || 0); if (n >= 8) return false; C.put(k, String(n + 1), 900); return true; } // 8 tries per 15 minutes
+function uMake_(p) {
+  const u = uName_(p.u), pw = String(p.p || ''); if (!u) return { ok: false, error: 'Username: 3 to 16 letters, numbers or _.' }; if (pw.length < 8 || pw.length > 64) return { ok: false, error: 'Password: at least 8 characters.' };
+  if (!uLimit_('m' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(p.dev || 'x'))).slice(0, 12))) return { ok: false, error: 'Too many tries. Wait 15 minutes.' };
+  return lock_(function () { const sh = book_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues() : [], id = fp_('u:' + u);
+    for (let i = 0; i < v.length; i++) if (v[i][0] === id) return { ok: false, error: 'That username is taken.' };
+    const salt = tok_().slice(0, 16), tok = tok_(); sh.appendRow([id, enc_(tok), '', '', new Date(), fp_(tok), salt + '$' + pwHash_(pw, salt)]); return { ok: true, tok: tok, name: u, data: null, owner: false }; }); }
+function uLogin_(p) {
+  const u = uName_(p.u), pw = String(p.p || ''); if (!u || !pw) return { ok: false, error: 'Wrong username or password.' };
+  if (!uLimit_('l' + u)) return { ok: false, error: 'Too many tries on this name. Wait 15 minutes.' };
+  const sh = book_(), last = sh.getLastRow(); if (last < 2) return { ok: false, error: 'Wrong username or password.' };
+  const v = sh.getRange(2, 1, last - 1, 7).getValues(), id = fp_('u:' + u);
+  for (let i = 0; i < v.length; i++) if (v[i][0] === id) { const pr = String(v[i][6] || '').split('$'); if (pr.length !== 2 || pwHash_(pw, pr[0]) !== pr[1]) return { ok: false, error: 'Wrong username or password.' };
+    let data = null; try { const c = dec_(v[i][2]); data = c ? JSON.parse(c) : null; } catch (e) {} return { ok: true, tok: dec_(v[i][1]), name: u, data: data, owner: false }; }
+  return { ok: false, error: 'Wrong username or password.' };
 }
 function gTake_(p) {
   const n = String(p.n || ''); if (!/^[a-f0-9]{32}$/.test(n)) return { ok: false, error: 'Bad sign-in request.' };

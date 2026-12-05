@@ -268,7 +268,7 @@
     touch(document.getElementById('thTouch')); paintInfo(); paintChat();
   }
   function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/100' + (!T.scr ? '' : mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
-  function paintChat() { const c = document.getElementById('thChat'); if (!c) return; c.innerHTML = T.chat.slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
+  function paintChat() { const c = document.getElementById('thChat'); if (!c) return; const pidOf = i => (T.roster.get(i) || {}).pid; c.innerHTML = T.chat.filter(x => !(A.isMuted && A.isMuted(pidOf(x.i)))).slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(A.clean ? A.clean(x.text) : x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
   function whoList() {
     const L = [...T.roster.values()].sort((a, b) => a.name.localeCompare(b.name));
     A.dialog('<h3>👥 In here (' + L.length + ')</h3><div style="max-height:52vh;overflow:auto;text-align:left">' + L.map(p => '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)"><b style="flex:1">' + esc(p.name) + (p.i === T.me ? ' (you)' : '') + '</b>' + (p.i === T.me ? '' : '<button class="btn ghost" data-look="' + p.i + '" style="padding:5px 9px">👀</button><button class="btn green" data-add="' + p.i + '" style="padding:5px 9px">➕</button>') + '</div>').join('') + '</div>', [['Close', 'btn ghost']]);
@@ -279,7 +279,7 @@
   function card(p) {
     if (!p) return; const mine = p.i === T.me;
     A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : isSpot() ? 'Posted up.' : 'Watching the movie.') + '</p>',
-      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: p.pid, name: p.name, where: T.room[1] }), 50)], ['Close', 'btn ghost']]));
+      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat(mine ? [] : [[A.isMuted(p.pid) ? '🔊 Unmute' : '🔇 Mute', 'btn ghost', () => { A.muteSet(p.pid, p.name, A.isMuted(p.pid) ? 0 : 1); paintChat(); }], ['🚫 Block', 'btn ghost', () => { A.muteSet(p.pid, p.name, 2); paintChat(); }]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: p.pid, name: p.name, where: T.room[1] }), 50)], ['Close', 'btn ghost']]));
   }
   // one finger drags the view around, two fingers (or the mouse wheel) zoom, a tap picks whoever is under your finger
   function touch(el) {
