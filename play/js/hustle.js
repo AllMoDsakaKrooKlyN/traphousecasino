@@ -160,6 +160,7 @@
     const h = H(), S = A.state(); copsRoll();
     if (unlocked('lawyer')) { const fee = Math.min(20000, Math.round(S.coins * 0.02)); A.addCoins(-fee); h.heat = Math.max(0, h.heat - 40); A.save(); A.dialog('<h3>🚔 The cops ran up on you…</h3><p>…but your lawyer beat the case. You kept everything. Lawyer fee: ' + money(fee) + '.</p>'); return; }
     const fine = Math.min(250000, Math.round(S.coins * 0.2)), lost = h.packs + h.bricks; A.addCoins(-fine); h.packs = 0; h.bricks = 0; h.heat = 10; A.save(); A.sfx('lose');
+    if (root.JAIL && hood()) setTimeout(() => root.JAIL.lock('caught dirty on the street', 8, Math.max(2000, fine)), 2500); // locked up for a little while too
     A.dialog('<h3>🚔 BUSTED</h3><p>The cops caught you dirty. They took ' + money(fine) + (lost ? ' and your whole stash (' + lost + ' packs & bricks)' : '') + '.</p><p class="sub">Get the full Lawyer set from the bootleg man and you beat the case next time.</p>');
   }
   // ---------- robbery: only when you leave dice on a big winning streak ----------
@@ -400,7 +401,7 @@
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },
     vipMult() { return A && hood() && unlocked('roller') && H().vip ? (iced('roller') ? 2.5 : 1.75) : 1; },
     loadedDice(n) { if (!A || !cheating() || loaded <= 0) return null; loaded--; return n === 3 ? [4, 5, 6] : n === 2 ? [3, 4] : Array.from({ length: n }, () => 6); },
-    SETS, SETP, HUSTLES, unlocked, copsRoll, showBootleg, siren,
+    SETS, SETP, HUSTLES, unlocked, copsRoll, showBootleg, siren, state: () => H(),
     // the owner's gifts and pranks (see devmenu.js)
     giveSet() { const ids = SETS.map(x => x[0]).filter(id => !ownsSet(id)); if (!ids.length) return ''; const id = ids[Math.floor(Math.random() * ids.length)], S = A.state(); for (const [c, v] of SETP[id]) S.own[c + ':' + v] = 1; A.save(); return SETS.find(x => x[0] === id)[1]; },
     heatUp(n) { if (A) { H().heat = Math.min(100, H().heat + n); A.save(); } },

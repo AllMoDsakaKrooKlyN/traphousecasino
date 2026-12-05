@@ -375,7 +375,7 @@
       last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]);
     const m = (last === 'regular' ? ['regular', 'hood'] : ['hood', 'regular'])[i] || last; S.set['rules_' + S.game] = m; Object.assign(S.set, R.set[m]); save();
   }
-  const NEED = fn => window.TERMS ? TERMS.need(fn) : fn(); // signed in + agreed before anything you play
+  const NEED = fn => (window.JAIL && JAIL.inJail()) ? toast('⛓️ You’re locked up. Pay bail, make a call, or wait it out.', 3000) : window.TERMS ? TERMS.need(fn) : fn(); // signed in + agreed before anything you play
   $('hPlay').onclick = async () => { sfx('click'); if (window.TERMS && !(TERMS.agreed() && TERMS.signedIn())) { NEED(() => $('hPlay').click()); return; } if (window.DEV && (DEV.banned() || DEV.muted())) { dialog('<p>' + esc(DEV.why()) + '</p>'); return; } if (!(await updateGate())) return; if (isTableGame()) startTableGame(); else { await pickCardRules(); if (!(await soloHosted())) startGame(); } };
   // A solo Bid Whist / Spades game runs as an open table on your phone: people in the public lobby can take a computer's seat.
   async function soloHosted() {
@@ -1758,6 +1758,7 @@
     fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', enterProfile: () => { const from = mode; if (from === 'game') return false; endTry(false); closeDialog(); mode = 'profile'; show('hangScr'); rebuildScene(); return true; }, back: () => goHome() });
   if ($('hProfile')) $('hProfile').onclick = () => { sfx('click'); PROFILE.open(); };
   if (window.CREW) CREW.attach({ fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', toast, sfx, state: () => S, save: () => save(), isMuted, clean, dialog, isOwner: () => isOwner(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); } });
+  if (window.JAIL) JAIL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); }, dialog, toast, sfx, isOwner: () => isOwner(), goHome: () => goHome(), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, pid: () => myPid(), name: () => S.set.name || 'Player' });
   if (window.POOL) POOL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
   if (window.ARCADE) ARCADE.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });
   if (window.BLOCK) BLOCK.attach({ state: () => S, toast, pid: () => myPid(), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'block'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'block') rebuildScene(); }, back: () => goHome() });
