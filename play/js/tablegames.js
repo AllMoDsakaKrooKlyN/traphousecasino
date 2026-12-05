@@ -62,7 +62,10 @@
   function showHand(items, render) { $('tgHand').innerHTML = items.map(x => '<div class="it">' + render(x) + '</div>').join(''); $('tgDock').innerHTML = ''; }
   // payouts for table games: a win pays well, a loss pays a little, an instant win takes the pot
   const WIN = 250, LOSS = 50, POT = 2500;
+  let RECD = false; // the record for this game is already kept (cash-out games keep it by how much you're up or down)
+  const recNow = (r, net) => { try { if (root.PROFILE) root.PROFILE.rec((root.__BW && root.__BW.S && root.__BW.S.game) || '', r, net); } catch (e) {} };
   async function endDialog(text, win, run, lost) {
+    if (!RECD) recNow(win ? 'w' : lost ? 'l' : 'p', win || 0); RECD = false;
     if (win) { A.sfx('win'); A.coins(win); } else if (lost) A.coins(LOSS);
     const again = await A.dialog('<h3>' + text + '</h3>' + (win ? '<p>💰 +' + win.toLocaleString() + ' coins</p>' : lost ? '<p>+' + LOSS + ' coins for playing</p>' : ''), [['Play again', 'btn green'], ['Leave the table', 'btn ghost']]);
     alive(run); return again === 0;
@@ -475,7 +478,7 @@
   // a table bankroll in front of you, paid out when you get up
   async function bankroll(run, want) { const b = A.buyIn(want); if (b <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); } return b; }
   let CUR = null; root.TG_CUR = () => CUR; // the money on the table right now (for the car trunk)
-  async function cashOut(run, start, have) { CUR = null; A.coins(have); const net = have - start; try { if (root.HUSTLE) HUSTLE.onCashOut(root.__BW && root.__BW.S ? root.__BW.S.game : '', net); if (root.HUSTLE) HUSTLE.onGameEnd(0); } catch (e) {} return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
+  async function cashOut(run, start, have) { CUR = null; A.coins(have); const net = have - start; recNow(net > 0 ? 'w' : net < 0 ? 'l' : 'p', net); RECD = true; try { if (root.HUSTLE) HUSTLE.onCashOut(root.__BW && root.__BW.S ? root.__BW.S.game : '', net); if (root.HUSTLE) HUSTLE.onGameEnd(0); } catch (e) {} return endDialog('You get up with ' + have + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run); }
   async function betSize(run, bank, label) { const opts = [25, 100, 500, 1000, 2500, 5000].filter(v => v <= bank); if (!opts.length) return 0; const r = await ask([], x => x, { buttons: opts.map(v => ['b' + v, label + ' ' + v]).concat([['leave', 'Get up', 'g']]) }); alive(run); return r.b === 'leave' ? -1 : +r.b.slice(1); }
 
   async function craps(run, mode) {

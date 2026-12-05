@@ -77,7 +77,7 @@
     if (!b) { b = document.createElement('div'); b.id = 'ownOnline'; b.style.cssText = 'position:fixed;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:30;background:rgba(0,0,0,.65);border:1px solid #2bd66b;color:#7cff9a;font:800 13px system-ui;border-radius:14px;padding:5px 10px;pointer-events:none'; document.body.appendChild(b); }
     b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n + ' playing now'; }
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
-  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); return JSON.stringify(o); }
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
     for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none';
@@ -181,6 +181,7 @@
     PETNODES = [];
     if (mode === 'garage' && window.CARS) { scene = CARS.garageScene(W3, S.car); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'hang' && window.HANG) { scene = W3.buildRoom({ felt: S.felt, room: 'h_det' }); players = []; CARINFO = null; W3.itemLayer.kids = []; W3.cardLayer.kids = []; HANG.populate(W3, scene); if (window.PARTY) PARTY.reset(scene); return; }
+    if (mode === 'profile' && window.PROFILE) { scene = PROFILE.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'theater' && window.THEATER) { scene = THEATER.build(W3); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     if (mode === 'pets' && window.PETS) { scene = PETS.petScene(W3, S.pet); players = []; CARINFO = null; if (window.PARTY) PARTY.reset(scene); return; }
     CARINFO = mode === 'game' ? carInfo() : null;
@@ -242,9 +243,10 @@
     if (PETNODES.length && window.PETS) for (const pg of PETNODES) PETS.tick(pg, dt);
     if (mode === 'hang' && window.HANG) HANG.frame(dt, R);
     if (mode === 'theater' && window.THEATER) THEATER.frame(dt, R);
+    if (mode === 'profile' && window.PROFILE) PROFILE.frame(dt);
     if (mode === 'pets') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; PETS.tick(scene.pet, dt); } }
     else if (mode === 'garage') { if (scene && scene.spin) { scene.spin.rot = [0, scene.spin.rot[1] + dt * 0.35, 0]; CARS.tick(scene.car, t, dt); } }
-    else if (window.HOOD && mode !== 'theater') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
+    else if (window.HOOD && mode !== 'theater' && mode !== 'profile') HOOD.frame(dt, { R, W3, scene, mode, players, cars: CARINFO, sfx });
     // camera glide
     if (camTarget) { const c = R.cam, f = 1 - Math.pow(0.02, dt); for (let j = 0; j < 3; j++) { c.pos[j] = lerp(c.pos[j], camTarget.pos[j], f); c.at[j] = lerp(c.at[j], camTarget.at[j], f); } c.fov = lerp(c.fov, camTarget.fov, f); }
     // players come alive
@@ -279,6 +281,7 @@
   function goHome() {
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
+    if (window.PROFILE && PROFILE.active()) PROFILE.close();
     presenceOff(); try { if (window.DJ) DJ.reset(); } catch (e) {} try { endTry(false); } catch (e) {} RUN++; if (window.VOICE) VOICE.leave(true); if (TG()) TG().stop(); for (const id of ['gScore', 'gContract', 'gDock', 'hand']) { const e = $(id); if (e) e.style.display = ''; } mode = 'home'; rebuildScene(); setCam('home'); show('home'); paintCoins(); turnSeat = -1;
     const st = S.stats; $('hStats').innerHTML = '<div class="statChip"><b>' + st.wins + '</b>Wins</div><div class="statChip"><b>' + st.games + '</b>Games</div><div class="statChip"><b>' + (st.bids ? Math.round(st.made / st.bids * 100) : 0) + '%</b>Bids made</div><div class="statChip"><b>' + st.bostons + '</b>Bostons</div>';
     const today = new Date().toDateString();
@@ -806,7 +809,7 @@
       const fr = pid && (S.friends || []).find(f => f.pid === pid); let tag = el.querySelector('.frTag');
       if (pid && !tag) { tag = document.createElement('span'); tag.className = 'frTag'; tag.style.cssText = 'margin-left:4px;font-size:12px'; const nm = el.querySelector('.nm'); (nm || el).appendChild(tag); }
       if (tag) tag.textContent = !pid ? '' : fr ? (fr.pending ? ' ⏳ sent' : ' 👥 friend') : ' ➕ add friend';
-      el.style.pointerEvents = 'auto'; el.onclick = !pid || fr ? null : () => { sfx('click'); friendRequest(pid, s.name).then(paintNetPlates); }; } // tap their name: the request goes right away
+      el.style.pointerEvents = 'auto'; el.onclick = !pid ? null : () => { sfx('click'); if (window.PROFILE) PROFILE.mini({ pid, name: s.name, look: s.look, game: S.game }); else if (!fr) friendRequest(pid, s.name).then(paintNetPlates); }; } // tap their name: their record for this game, add them, see their profile
     for (let l = 1; l < 4; l++) { const el = $('pl' + l); if (!el) continue; const g = gl(l), s = NET.table.seats[g]; const tm = el.querySelector('.tm'); if (tm) tm.textContent = (l === 2 ? 'Partner' : 'Opponent') + (s && !s.ai && NET.ai.has(g) ? ' · bot playing for them' : s && s.ai ? ' · BOT' : ' · real person'); }
     markBots();
     const mine = $('gMine'); if (mine) mine.style.display = NET.ai.has(NET.seat) ? 'block' : 'none';
@@ -1563,7 +1566,7 @@
     const won = G.winner === 0, mult = { easy: 0.6, normal: 1, hard: 1.5, expert: 2 }[S.set.difficulty];
     const vip = window.HUSTLE ? HUSTLE.vipMult() : 1, earned = won ? Math.round(WIN_PAY * mult * vip * (G.kind === 'spades' ? 1.2 : 1) / 50) * 50 : LOSE_PAY; // a win pays well, a loss pays a little
     try { if (window.HUSTLE) HUSTLE.onGameEnd(NET.host && NET.table ? (NET.table.seats || []).filter((x, k) => x && !x.ai && k !== NET.seat).length : 0); } catch (e) {}
-    S.stats.games++; if (won) S.stats.wins++; S.coins += earned; save();
+    S.stats.games++; if (won) S.stats.wins++; S.coins += earned; save(); try { if (window.PROFILE) PROFILE.rec(S.game || 'whist', won ? 'w' : 'l', won ? earned : 0); } catch (e) {}
     if (won) { sfx('win'); players.forEach(p => p.P && (p.hop = 1)); } else sfx('lose');
     if (NET.on) { if (NET.host) netCall('end').catch(() => {}); NET.on = false; }
     const i = await dialog('<h3>' + (won ? '🏆 You won!' : 'You lost this one') + '</h3><p>Final score: Us <b>' + G.scores[0] + '</b> · Them <b>' + G.scores[1] + '</b></p><p style="font-size:20px">' + coinHtml(earned, 1) + (won ? ' earned' : ' for playing') + '</p>', NET.code ? [['Home', 'btn ghost']] : [['Home', 'btn ghost'], ['Play again', 'btn green']]);
@@ -1590,6 +1593,11 @@
     buy: (c, v, l, d) => buy(c, v, l, d), buyAt: (c, v, l, p, d) => buyAt(c, v, l, p, d), inGame: () => mode === 'game', mode: () => mode, net: () => ({ on: !!NET.on, seat: NET.seat }), send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
     local: g => lc(g), seatXY: l => seatXY(l), outside: () => !!(window.HOOD && ['street', 'curb', 'lot'].includes((PLACES.byId(HOOD.roomFor(S, 'game')) || {}).hood)), catalog: () => fullCatalog(), rebuild: () => { rebuildScene(); }, paintCoins: () => paintCoins(),
     freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
+  function gameNameOf(id) { if (id === 'whist') return '🂡 Bid Whist'; if (id === 'spades') return '♠ Spades'; const g = TG() && TG().GAMES.find(x => x.id === id); return g ? g.icon + ' ' + g.name : String(id); }
+  if (window.PROFILE) PROFILE.attach({ state: () => S, save: () => save(), pid: () => myPid(), name: () => S.set.name || 'You', lookJson: () => myLookJson(), isFriend: pid => !!(S.friends || []).find(f => f.pid === pid && !f.pending), gameName: gameNameOf,
+    friendRequest: (pid, name) => friendRequest(pid, name).then(() => { try { paintNetPlates(); } catch (e) {} }), dialog, toast, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, inGame: () => mode === 'game',
+    enterProfile: () => { const from = mode; if (from === 'game') return false; endTry(false); closeDialog(); mode = 'profile'; show('hangScr'); rebuildScene(); return true; }, back: () => goHome() });
+  if ($('hProfile')) $('hProfile').onclick = () => { sfx('click'); PROFILE.open(); };
   if (window.THEATER) THEATER.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
     toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
     enter: () => { endTry(false); closeDialog(); mode = 'theater'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'theater') rebuildScene(); } });
