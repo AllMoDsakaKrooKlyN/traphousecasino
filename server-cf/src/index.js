@@ -13,7 +13,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'lbPut', 'lbGet', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3', 'st1', 'in3', 'bw1', 'es1', 'es2', 'hg1'], TH_CAP = { pl1: 40, cv1: 30, st1: 60 };
 
 export default {
@@ -184,7 +184,7 @@ export class Hub {
       if (p.game && typeof p.game === 'object') { const G = L.game || {}, BND = { jailMax: [1, 60], autoBond: [0, 60], raidRisk: [0, 300], knockSec: [20, 900], bondEvery: [10, 1440], bondPct: [0, 200], arcadeCost: [0, 100000], arcadePrize: [0, 1000000], poolMaxBet: [100, 10000000], crewCost: [0, 10000000], clubPass: [0, 500], vipForever: [0, 500], vipNight: [0, 50], drinkPct: [0, 1000], copsPct: [0, 300] };
         for (const k in BND) if (p.game[k] !== undefined && p.game[k] !== '') G[k] = num(p.game[k], BND[k][0], BND[k][1]); else if (p.game[k] === '') delete G[k]; L.game = G; } // the owner's game settings, for everybody
       L.v = now; await this.state.storage.put('lob', L); this.lob = L; for (const r of TH_ROOMS) this.thBroadcast(r, { t: 'lob', lob: L }); return json({ ok: true, lob: L }); }
-    if (op === 'bcGet') { if (!this.lob) this.lob = (await this.state.storage.get('lob')) || {}; if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; return json({ ok: true, lob: this.lob, list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
+    if (op === 'bcGet') { if (!this.lob) this.lob = (await this.state.storage.get('lob')) || {}; if (!this.bc) this.bc = (await this.state.storage.get('bc')) || []; if (!this.lbn) this.lbn = (await this.state.storage.get('lbn')) || []; return json({ ok: true, lob: this.lob, lbn: this.lbn.filter(x => now - x.at < 30 * 60000), list: this.bc.filter(x => now - x.at < (x.kind === 'inv' ? 15 * 60000 : 30 * 60000)).map(x => ({ id: x.id, kind: x.kind, text: x.text, code: x.code, game: x.game, at: x.at, taken: !!x.taken })) }); }
     if (op === 'bcClaim') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); if (!this.bc) this.bc = (await this.state.storage.get('bc')) || [];
       const b = this.bc.find(x => x.id === String(p.id || '') && x.kind === 'inv'); if (!b || now - b.at > 15 * 60000) return json({ ok: false, error: 'That invite is over.' });
       if (b.taken && b.taken !== me) return json({ ok: false, error: 'Somebody already took that seat.' }); b.taken = me; await this.state.storage.put('bc', this.bc); return json({ ok: true, code: b.code }); }
@@ -231,6 +231,31 @@ export class Hub {
       let fpend = []; if (p.fp !== undefined) { const gone = new Set(String(p.fx || '').split(',').map(pid).filter(Boolean)), hp = String(p.fp || '').split(',').map(pid).filter(x => x && x !== me), hv = new Set(String(p.fr || '').split(',').map(pid).filter(Boolean).concat(hp)), old = (await St.get('fp_' + me)) || [];
         const all = [...new Set(hp.concat(old))].filter(x => !gone.has(x) && !hv.has(x) || hp.includes(x)).slice(0, 100); if (all.join() !== old.join()) await St.put('fp_' + me, all); fpend = all.filter(x => !hv.has(x)).map(x => { const v = this.on.get(x); return { pid: x, name: v ? v.name : '' }; }); } // my own waiting requests come back too
       return json({ ok: true, gifts, invites: inv, fev, fadd, fpend }); }
+    // leaderboards: each board keeps its top 100. Taking somebody's #1 gets announced on the ticker across everybody's screen
+    if (op === 'lbPut') { const me = pid(p.pid); if (!me) return json({ ok: false }); const St = this.state.storage, wk = Math.floor((now - 345600000) / 6048e5), name = clean(p.name, 14) || 'Player';
+      let s = p.s, t = p.t; try { if (typeof s === 'string') s = JSON.parse(s); } catch (e) { s = {}; } try { if (typeof t === 'string') t = JSON.parse(t); } catch (e) { t = {}; } s = s && typeof s === 'object' ? s : {}; t = t && typeof t === 'object' ? t : {};
+      const own = /^[a-f0-9]{32}$/.test(String(p.tok || '')) && await this.isOwner(String(p.tok)); if (own) delete s.coins;
+      this.lbAt = this.lbAt || new Map(); const news = [];
+      for (const k of Object.keys(s).slice(0, 80)) { if (!/^(w:)?[a-z0-9:_]{1,30}$/.test(k)) continue; const v = Math.max(0, Math.min(1e13, Math.round(+s[k] || 0))), wkly = k.startsWith('w:'), bk = wkly ? 'lbw' + wk + '_' + k.slice(2) : 'lb_' + k;
+        const L = (await St.get(bk)) || [], i = L.findIndex(x => x[0] === me); if (i >= 0 && L[i][2] === v && L[i][1] === name) continue;
+        const top = L[0]; if (i >= 0) L.splice(i, 1); if (v > 0) { let j = L.findIndex(x => x[2] < v); if (j < 0) j = L.length; if (j < 100) L.splice(j, 0, [me, name, v, now]); }
+        await St.put(bk, L.slice(0, 100));
+        if (top && top[0] !== me && L[0] && L[0][0] === me && v > top[2] && top[2] > 0 && now - (this.lbAt.get(bk) || 0) > 10 * 60000) { this.lbAt.set(bk, now); news.push({ a: name, b: top[1], x: clean(t[k] || t[k.replace(/^w:/, '')] || k.replace(/^w:|^g:/g, ''), 30), w: wkly }); } }
+      if (news.length) { const LINES = [
+          (a, b, x) => a + ' just snatched the ' + x + ' crown from ' + b + '. Somebody go check on ' + b + ' 😭',
+          (a, b, x) => a + ' ran up on ' + b + ' and took #1 in ' + x + '. New sheriff on the block 🔥',
+          (a, b, x) => b + ' got knocked off the top of ' + x + '. ' + a + ' said MOVE 💯',
+          (a, b, x) => 'BREAKING: ' + a + ' took ' + b + '’s spot in ' + x + '. ' + b + ' ain’t been the same since 💀',
+          (a, b, x) => a + ' pulled up and took #1 in ' + x + ' from ' + b + '. No mercy 😤',
+          (a, b, x) => 'It’s ' + a + '’s block now. ' + b + ' just lost #1 in ' + x + ' 👑',
+          (a, b, x) => b + ' was sleeping and ' + a + ' took the ' + x + ' throne. Pack it up ' + b + ' 🧳'];
+        const N = ((await St.get('lbn')) || []).filter(x => now - x.at < 30 * 60000);
+        for (const e of news.slice(0, 3)) N.push({ id: (now + N.length).toString(36) + me.slice(0, 3), at: now, text: LINES[Math.floor(Math.random() * LINES.length)](e.a, e.b, e.x + (e.w ? ' this week' : '')) });
+        await St.put('lbn', N.slice(-20)); this.lbn = N.slice(-20); }
+      return json({ ok: true, news: news.length }); }
+    if (op === 'lbGet') { const me = pid(p.pid), k = String(p.k || ''), wk = Math.floor((now - 345600000) / 6048e5); if (!/^[a-z0-9:_]{1,30}$/.test(k)) return json({ ok: false, error: 'Bad board.' });
+      const L = (await this.state.storage.get(p.w ? 'lbw' + wk + '_' + k : 'lb_' + k)) || [];
+      return json({ ok: true, list: L.slice(0, 50).map((x, i) => ({ r: i + 1, pid: x[0], name: x[1], v: x[2], me: x[0] === me })), mine: L.findIndex(x => x[0] === me) + 1 }); }
     if (op === 'fsend') { const me = pid(p.pid), to = pid(p.to), kind = p.kind === 'faccept' ? 'faccept' : 'freq'; if (!me || !to || me === to) return json({ ok: false });
       const k = 'fq_' + to, L = ((await this.state.storage.get(k)) || []).filter(x => !(x.pid === me && x.kind === kind) && now - x.at < 30 * 864e5); L.push({ pid: me, name: clean(p.name, 14) || 'Player', kind, at: now }); await this.state.storage.put(k, L.slice(-50)); return json({ ok: true }); }
     if (op === 'fstat') { const ids = String(p.pids || '').split(',').map(pid).filter(Boolean).slice(0, 100);

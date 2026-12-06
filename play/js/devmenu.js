@@ -154,7 +154,7 @@
   let bcSeen = null;
   async function bcPoll() {
     if (!A || !A.fast()) return; let j; try { j = await fast('bcGet'); } catch (e) { return; } if (!j || !j.ok) return;
-    const S = A.state(); if (j.lob && typeof j.lob === 'object') { LOB = j.lob; if (root.THEATER && THEATER.lob) try { THEATER.lob(j.lob); } catch (e) {} } if (bcSeen === null) { bcSeen = new Set(S.bcSeen || []); }
+    const S = A.state(); if (j.lob && typeof j.lob === 'object') { LOB = j.lob; if (root.THEATER && THEATER.lob) try { THEATER.lob(j.lob); } catch (e) {} } if (bcSeen === null) { bcSeen = new Set(S.bcSeen || []); } try { if (root.LB && j.lbn) root.LB.news(j.lbn); } catch (e) {}
     for (const b of (Array.isArray(j.list) ? j.list : [])) {
       if (b.kind === 'inv') { const el = $('bcInv_' + b.id); if (b.taken) { if (el) el.remove(); continue; } if (el || bcSeen.has(b.id) || A.isOwner()) continue; invitePop(b); continue; }
       if (bcSeen.has(b.id)) continue; bcSeen.add(b.id); S.bcSeen = [...bcSeen].slice(-30); A.save();

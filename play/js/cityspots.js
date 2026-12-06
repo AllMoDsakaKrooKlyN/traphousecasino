@@ -117,6 +117,8 @@
     if (!A) return; const pick = L.map(s => s[0][0] === '@' ? [s[1], s[2], () => s[3]()] : (r => r && [r[1], r[3], () => { root.CITY.close(); root.THEATER.enter(r[0]); }])(R.find(r => r[0] === s[0]))).filter(Boolean);
     A.dialog('<h3>📍 Spots in ' + (root.CITY.CITIES[i] || {}).name + '</h3>', pick.map(r => [r[0] + '<br><small style="font-weight:600;opacity:.75">' + r[1] + '</small>', 'btn', () => setTimeout(r[2], 40)]).concat([['‹ Back', 'btn ghost']])); }
 
+  // HOUSE RULE (owner): every place, in every city, uses this same format: a purple tile (emoji over the name) under "📍 Places to go" on the right,
+  // 🚏 Bus stop on the left, laid out like the Hang out page. To add a place, add it to SPOTS/TILE here. Never give one place its own custom button or spot.
   // the tiles on the city's screen (like the Hang out page back home): every place in this city, one tap to go in
   const TILE = { bw1: ['🎳', 'Bowling'], in3: ['🎬', 'Movies'], es1: ['🍗', 'Wings'], es2: ['🌃', 'Rooftop'], hg1: ['⛳', 'Hood Golf'], '@crib': ['🏡', 'Out of town crib'], '@chop': ['🔧', 'Chop shop'], '@body': ['🩹', 'Body shop'], '@bike': ['🏍️', 'Bikes'], '@drag': ['🏁', 'Drag strip'] };
   function tiles(i) { const L = SPOTS[i]; if (!L) return []; return L.map(s => { const t = TILE[s[0]] || ['📍', s[0]]; return { icon: t[0], label: t[1], go: s[0][0] === '@' ? () => s[3]() : () => { root.CITY.close(); root.THEATER.enter(s[0]); } }; }); }

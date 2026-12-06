@@ -10,7 +10,7 @@
   // ---------- keeping score ----------
   // r: 'w' win, 'l' loss, 'p' push/tie; net: coins up or down from that game
   function rec(game, r, net) {
-    if (!A || !game) return; const S = A.state(); S.gst = S.gst || {}; S.life = S.life || { won: 0, lost: 0 };
+    if (!A || !game) return; try { if (root.LB) root.LB.rec(game, r, +net || 0); } catch (e) {} const S = A.state(); S.gst = S.gst || {}; S.life = S.life || { won: 0, lost: 0 };
     const g = S.gst[game] || (S.gst[game] = [0, 0, 0]); g[r === 'w' ? 0 : r === 'l' ? 1 : 2]++;
     try { if (root.LVL) root.LVL.xp(r === 'w' ? 30 : r === 'l' ? 10 : 15); } catch (e) {} net = Math.round(+net || 0); if (net > 0) S.life.won += net; if (net < 0) S.life.lost += -net; A.save();
   }
