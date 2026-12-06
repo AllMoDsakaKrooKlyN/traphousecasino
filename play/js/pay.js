@@ -102,6 +102,16 @@
       '<h4 style="margin:14px 0 2px">💼 Suspicious Bag packs</h4>' + (c.bagPacks || []).map((p, i) => '<div style="display:flex;gap:6px;margin:4px 0"><input data-bu="' + i + '" value="' + p.usd + '" style="' + input + ';width:90px" inputmode="decimal"><input data-bc="' + i + '" value="' + p.bags + '" style="' + input + '" inputmode="numeric"></div>').join('') +
       '<p class="sub" style="margin:4px 0">Left: price in dollars. Right: bags they get. Bags only come from buying them.</p></div>',
       [['💾 Save', 'btn green', save], ['🔔 Payments', 'btn', () => setTimeout(inbox, 40)], ['Close', 'btn ghost']]);
+    tabs();
+    // one category at a time: tabs across the top, made from the section headings
+    function tabs() { const box = document.querySelector('#dlgBox div[style*="max-height:58vh"]'); if (!box) return; const kids = [...box.children], groups = [['📊 Players', []]];
+      for (const k of kids) { if (k.tagName === 'H4') groups.push([k.textContent.replace(/\s*\(.*\)\s*$/, '').slice(0, 26), [k]]); else groups[groups.length - 1][1].push(k); }
+      const merge = { '⚡ Instant': '💳 Payments', '🔑 Google sign-in': '🔑 Sign-in', '📧 Confirmed by your email': '💳 Payments', '🤝 You confirm these yourself': '💳 Payments', '📦 Coin packs': '📦 Packs', '💼 Suspicious Bag packs': '📦 Packs' }, cats = [];
+      for (const [n, els] of groups) { const name = Object.keys(merge).find(k => n.indexOf(k) === 0) ? merge[Object.keys(merge).find(k => n.indexOf(k) === 0)] : n; let c = cats.find(x => x[0] === name); if (!c) cats.push(c = [name, []]); c[1].push(...els); }
+      const tour = document.createElement('div'); tour.id = 'dvTours'; box.appendChild(tour); cats.push(['🏆 Tournaments', [tour]]);
+      const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px'; box.parentNode.insertBefore(bar, box); let cur = cats[0][0];
+      const show = () => { for (const [n, els] of cats) els.forEach(e => e.style.display = n === cur ? '' : 'none'); bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === cur)); box.scrollTop = 0; if (cur === '🏆 Tournaments' && root.TOURS) root.TOURS.admin(tour); };
+      bar.innerHTML = cats.map(c => '<button class="tab" data-c="' + c[0] + '" style="flex:0 0 auto;padding:6px 11px;font-size:13px;white-space:nowrap">' + c[0] + '</button>').join(''); bar.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.c; show(); }); show(); }
     async function save() {
       const methods = {}; document.querySelectorAll('[data-pm]').forEach(e => { if (e.type === 'password') { if (e.value.trim()) methods[e.dataset.pm] = e.value.trim(); } else methods[e.dataset.pm] = e.value.trim(); });
       methods.paypalLive = !!(document.getElementById('pyLive') || {}).checked; methods.manualOff = !!(document.getElementById('pyManualOff') || {}).checked;

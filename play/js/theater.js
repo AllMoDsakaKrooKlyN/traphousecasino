@@ -28,8 +28,9 @@
     ['es2', '🌃 The Rooftop on 9th', 'spot', 'Up the back stairs: string lights, couches, the whole city lit up behind you.'],
     ['hg1', '⛳ Hood Golf', 'spot', 'Hitting bays over a lit-up field of targets. Hit ’em close for big points. Lil Birdie takes bets.'],
     ['mr1', '🍾 Make It Rain', 'spot', 'Uptown’s two-floor club. Big stage with three poles downstairs, the bar and the dance floor upstairs. Ballers only.'],
-    ['ring1', '🥊 Knockout Gym', 'spot', 'A boxing ring and an MMA cage. Step in and handle it.']);
-  const CITY_ROOMS = { in3: 0, bw1: 0, es1: 0, es2: 0, hg1: 1, mr1: 3, ring1: 3 }; // which bus city each one is in (CITY.CITIES index)
+    ['ring1', '🥊 Knockout Gym', 'spot', 'A boxing ring and an MMA cage. Step in and handle it.'],
+    ['arena1', '🏟️ Uptown Arena', 'spot', 'A hundred seats around the cage. Watch the fights, see who’s here.']);
+  const CITY_ROOMS = { in3: 0, bw1: 0, es1: 0, es2: 0, hg1: 1, mr1: 3, ring1: 3, arena1: 3 }; // which bus city each one is in (CITY.CITIES index)
   const POOLS = { ph1: ['#2a1a10', '#22c55e', 'SLIM JIMMY’S BILLIARDS · CASH GAMES DAILY'], ph2: ['#1a0d20', '#a855f7', 'THE VELVET CUE LOUNGE · DRESS NICE'], ph3: ['#2a2418', '#f59e0b', 'OLD MAN POCKETS’ POOL HALL · EST. LONG AGO'] };
   const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1, mr1: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
@@ -37,7 +38,7 @@
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
-  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5], in3: [19, 11.4, -13, 17.4], bw1: [14, 7.6, -9.4, 9.5], es1: [14, 7.6, -9.4, 9.5], es2: [14, 9, -9.4, 9.5], hg1: [14, 9, -9.4, 9.5], mr1: [19.4, 5.7, -13.4, 13.4], ring1: [19.4, 9, -13.4, 13.4] };
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5], in3: [19, 11.4, -13, 17.4], bw1: [14, 7.6, -9.4, 9.5], es1: [14, 7.6, -9.4, 9.5], es2: [14, 9, -9.4, 9.5], hg1: [14, 9, -9.4, 9.5], mr1: [19.4, 5.7, -13.4, 13.4], ring1: [19.4, 9, -13.4, 13.4], arena1: [24, 16, -24, 24] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -84,7 +85,7 @@
     if (CLUBS[id] && !(await gate(id))) return;
     const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
-    T.yaw = 0; T.pitch = isDrive() ? 0.3 : id === 'hg1' ? 0.16 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : id === 'hg1' ? 30 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false;
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : id === 'hg1' ? 0.16 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : id === 'hg1' ? 30 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false; if (id === 'arena1') { T.dist = 20; T.pitch = 0.3; T.focus = [0, 2.5, 0]; }
     A.enter(); buildUI(); connect();
   }
   function connect() {
@@ -123,7 +124,7 @@
     const WK = root.WALK && root.WALK.walkable(); if (WK) root.WALK._W.boxes = [];
     const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => { if (WK) root.WALK.solid(p, s, r); return add(m('box', G.box(1, 1, 1)), mat, p, r, s); }, cy = (mat, p, s, r) => { if (WK && s) root.WALK.solid(p, [s[0] * 2, s[1], s[2] * 2], r); return add(m('cylC16', (() => { const g = G.cylinder(1, 1, 1, 16); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s); };
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
-    T.nodes = []; T.picks = []; T.floors = null;
+    T.nodes = []; T.picks = []; T.arena = false; T.floors = null; T.block = null; T.fightZone = null;
     T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : T.room[0] === 'cv1' ? SCREEN_VIP : null) : SCREEN_IN; T.dancers = []; T.vipAt = null; T.bar = null; T.stage = null; T.screen = null;
     if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else if (isSpot()) spot(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
     W3.scene = scene; T.scene = scene; T.W3 = W3; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
@@ -402,7 +403,7 @@
     const people = [...T.roster.values()].sort((a, b) => a.i - b.i); let full = 0;
     people.forEach((p, k) => { const sp = spots[k % spots.length] || [0, 0, 0, 0, 'stand'], extra = Math.floor(k / spots.length), x = sp[0] + extra * 0.7, z = sp[2] + extra * 0.9, sit = sp[4] === 'sit';
       const g = W3.group([x, sit ? sp[1] - 1.1 : 0, z], [0, sp[3], 0]); let body;
-      if (full < 16 || p.i === T.me) { let look = null; try { look = JSON.parse(p.look); } catch (e) {} try { body = W3.buildPlayer(look); if (!sit && body.parts && body.parts.legs) { body.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); body.pos = [0, (body.standY || 2.62) / 1.22 * 0.85, 0]; } body.scl = [0.85, 0.85, 0.85]; g.kids.push(body); full++; } catch (e) { body = null; } }
+      if (full < (T.arena ? 40 : 16) || p.i === T.me) { let look = null; try { look = JSON.parse(p.look); } catch (e) {} try { body = W3.buildPlayer(look); if (!sit && body.parts && body.parts.legs) { body.parts.legs.forEach(L => { L[0].rot = [0, 0, 0]; L[1].rot = [0, 0, 0]; }); body.pos = [0, (body.standY || 2.62) / 1.22 * 0.85, 0]; } body.scl = [0.85, 0.85, 0.85]; g.kids.push(body); full++; } catch (e) { body = null; } }
       if (!body) { const sk = toon('#2a2320', { outline: 0.006 }); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, sit ? 2.0 : 2.9, 0], [0, 0, 0], [0.26, 0.3, 0.26])); g.kids.push(W3.node(m('sph', G.sphere(10)), sk, [0, sit ? 1.35 : 1.9, 0], [0, 0, 0], [0.45, sit ? 0.55 : 0.95, 0.3])); }
       const ny = sit ? 3.0 : 3.6, by = sit ? sp[1] - 1.1 : 0; scene.kids.push(W3.node(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: namePlate(W3, p.name, p.i === T.me), unlit: true, twoSide: true }), [x, by + ny, z], [Math.PI / 2, 0, 0], [1.6, 1, 0.4])); // name plates all face the room
       scene.kids.push(g); T.picks.push({ p, at: [x, (sit ? sp[1] - 1.1 : 0) + ny - 1, z], r: 0.8 }); });
@@ -467,6 +468,9 @@
       const b = document.createElement('button'); b.className = 'btn green'; b.style.cssText = 'padding:7px 14px;font-size:15px;width:auto'; b.textContent = game[1]; b.onclick = () => game[0].play(T.room[0]); bar.appendChild(b); ui.appendChild(bar); }
     if (T.room[0] === 'ar1' && root.ARCADE) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:94vw';
       root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => root.ARCADE.play(g.id); bar.appendChild(b); }); ui.appendChild(bar); }
+    if ((T.room[0] === 'ring1' || T.room[0] === 'arena1') && root.TOURS) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;pointer-events:auto';
+      const b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'padding:6px 14px;font-size:14px;width:auto;background:linear-gradient(180deg,#fde047,#ca8a04);color:#1a1206'; b.textContent = '🏆 Tournaments'; b.onclick = () => root.TOURS.open(); bar.appendChild(b);
+      if (T.room[0] === 'ring1') { const c = document.createElement('button'); c.className = 'btn ghost'; c.style.cssText = 'padding:6px 12px;font-size:14px;width:auto'; c.textContent = '🏟️ Arena'; c.onclick = () => enter('arena1'); bar.appendChild(c); } else { const c = document.createElement('button'); c.className = 'btn ghost'; c.style.cssText = 'padding:6px 12px;font-size:14px;width:auto'; c.textContent = '🥊 Gym'; c.onclick = () => enter('ring1'); bar.appendChild(c); } ui.appendChild(bar); }
     if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
       const go = (lab, fn) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto'; b.textContent = lab; b.onclick = () => { A.toast && 0; fn(); }; bar.appendChild(b); };
       const look = (at, d) => { if (!at) return; T.fit = false; T.focus = at.slice(); T.dist = d; paintFit(); };
@@ -486,7 +490,7 @@
       if (root.DEV && root.DEV.muted && root.DEV.muted()) { A.toast(root.DEV.why(), 4000); return; } i.value = ''; try { T.ws && T.ws.send(JSON.stringify({ t: 'say', text: t })); } catch (x) {} };
     touch(document.getElementById('thTouch')); paintInfo(); paintChat(); if (root.WALK) root.WALK.ui(ui);
   }
-  function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/' + ({ cb1: 60, cb2: 60, cb3: 60, cv1: 30, mr1: 200, ring1: 60 }[T.room[0]] || 100) + (!T.scr ? '' : mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
+  function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/' + ({ cb1: 60, cb2: 60, cb3: 60, cv1: 30, mr1: 200, ring1: 60, arena1: 100 }[T.room[0]] || 100) + (!T.scr ? '' : mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
   function paintChat() { const c = document.getElementById('thChat'); if (!c) return; const pidOf = i => (T.roster.get(i) || {}).pid; c.innerHTML = T.chat.filter(x => !(A.isMuted && A.isMuted(pidOf(x.i)))).slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(A.clean ? A.clean(x.text) : x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
   function whoList() {
     const L = [...T.roster.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -495,10 +499,11 @@
     for (const b of document.querySelectorAll('#dlgBox [data-look]')) b.onclick = () => { A.closeDialog(); lookAt(+b.dataset.look); };
   }
   function lookAt(i) { const k = T.picks.find(x => x.p.i === i); if (!k) return; T.focus = k.at.slice(); T.dist = isDrive() ? 9 : 6; }
+  const nfOf = p => { try { return !!JSON.parse(p.look || '{}').nf; } catch (e) { return false; } }; // they turned off friend requests in social spots
   function card(p) {
     if (!p) return; const mine = p.i === T.me;
     A.dialog('<h3>' + (isDrive() ? '🚗 ' : '🎟️ ') + esc(p.name) + (mine ? ' (you)' : '') + '</h3><p class="sub">' + (isDrive() ? 'Sitting in their whip.' : isSpot() ? 'Posted up.' : 'Watching the movie.') + '</p>',
-      (mine ? [] : [['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat(mine ? [] : [[A.isMuted(p.pid) ? '🔊 Unmute' : '🔇 Mute', 'btn ghost', () => { A.muteSet(p.pid, p.name, A.isMuted(p.pid) ? 0 : 1); paintChat(); }], ['🚫 Block', 'btn ghost', () => { A.muteSet(p.pid, p.name, 2); paintChat(); }]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: p.pid, name: p.name, where: T.room[1] }), 50)], ['Close', 'btn ghost']]));
+      (mine ? [] : [nfOf(p) ? ['🔒 Not taking friend requests here', 'btn ghost', () => {}] : ['➕ Add friend', 'btn green', () => A.friendRequest(p.pid, p.name)], ['👤 Profile', 'btn', () => setTimeout(() => A.profile && A.profile(p.pid, p.name, p.look), 50)]]).concat(mine ? [] : [[A.isMuted(p.pid) ? '🔊 Unmute' : '🔇 Mute', 'btn ghost', () => { A.muteSet(p.pid, p.name, A.isMuted(p.pid) ? 0 : 1); paintChat(); }], ['🚫 Block', 'btn ghost', () => { A.muteSet(p.pid, p.name, 2); paintChat(); }]]).concat([['👀 Get a closer look', 'btn ghost', () => lookAt(p.i)], ['🚩 Report', 'btn ghost', () => setTimeout(() => A.report && A.report({ pid: p.pid, name: p.name, where: T.room[1] }), 50)], ['Close', 'btn ghost']]));
   }
   // one finger drags the view around, two fingers (or the mouse wheel) zoom, a tap picks whoever is under your finger
   function touch(el) {
@@ -513,10 +518,10 @@
     el.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   }
   function paintFit() { const b = document.getElementById('thFit'); if (b) { b.className = 'btn ' + (T.fit ? 'purple' : 'ghost'); b.style.display = T.scr ? '' : 'none'; } const box = document.getElementById('thChatBox'); if (box) for (const el of box.children) if (el.id !== 'thForm') el.style.display = T.fit && T.scr && !T.chatOpen ? 'none' : ''; }
-  function zoom(k) { if (T.fit) { T.fit = false; paintFit(); } T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
+  function zoom(k) { if (T.fit) { T.fit = false; paintFit(); } T.dist = Math.max(isDrive() ? 6 : 4, Math.min(isDrive() ? 80 : T.room && T.room[0] === 'arena1' ? 23 : 22, T.dist * k)); if (T.dist > (isDrive() ? 40 : 14)) { const hf = homeFocus(); T.focus = T.focus.map((v, i) => v + (hf[i] - v) * 0.15); } }
   function pick(x, y) { const R = A.R(); if (!R) return; let best = null, bd = 1e9;
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
 
-  root.THEATER = { attach(a) { A = a; if (root.WALK) root.WALK.attach(a, T); }, menu, poolMenu, enter, CITY_ROOMS, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+  root.THEATER = { nfOf, attach(a) { A = a; if (root.WALK) root.WALK.attach(a, T); }, menu, poolMenu, enter, CITY_ROOMS, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
 })(window);

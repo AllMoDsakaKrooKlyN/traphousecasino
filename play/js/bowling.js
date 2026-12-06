@@ -148,7 +148,7 @@
   const X3 = x => LX + (x - MID) * KX, Z3 = y => y <= HEAD ? ZH - (HEAD - y) * KX : ZH + (y - HEAD) * KL;
   function g3build(T) { const W3 = T.W3, G = root.G3, m = W3.m, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 2, shin: 120, outline: 0.008 }, o || {}));
     const rootG = W3.group([0, 0, 0], [0, 0, 0], []), white = toon('#f8fafc'), red = toon('#dc2626'), pins = [];
-    const PIN = m('bwPinL', G.lathe([[0.001, 0], [0.06, 0.005], [0.105, 0.12], [0.125, 0.25], [0.11, 0.36], [0.075, 0.46], [0.058, 0.55], [0.062, 0.62], [0.078, 0.7], [0.07, 0.76], [0.04, 0.8], [0.001, 0.81]], 22));
+    const PIN = m('bwPinL', G.lathe([[0.001, 0], [0.052, 0.002], [0.072, 0.012], [0.094, 0.06], [0.112, 0.13], [0.122, 0.2], [0.124, 0.26], [0.118, 0.32], [0.104, 0.38], [0.085, 0.44], [0.066, 0.5], [0.055, 0.56], [0.054, 0.6], [0.06, 0.645], [0.07, 0.69], [0.074, 0.725], [0.071, 0.755], [0.06, 0.783], [0.042, 0.8], [0.02, 0.808], [0.001, 0.81]], 32));
     const cyl = m('bwPinCyl', (() => { const c = G.cylinder(1, 1, 1, 14); c.P = c.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return c; })());
     for (let i = 0; i < 10; i++) { const yaw = W3.group([0, 0, 0]), lay = W3.group([0, 0, 0]); yaw.kids.push(lay);
       lay.kids.push(W3.node(PIN, white, [0, 0, 0], [0, 0, 0], [1, 1, 1])); lay.kids.push(W3.node(cyl, red, [0, 0.555, 0], [0, 0, 0], [0.068, 0.028, 0.068])); lay.kids.push(W3.node(cyl, red, [0, 0.505, 0], [0, 0, 0], [0.064, 0.022, 0.064]));

@@ -85,7 +85,7 @@
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
   const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden && S.acct && S.acct.tok && SESS.mine && !isOwner()) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).then(r => r.json()).then(j => { if (j && j.dv && j.dv.length && window.DEV && DEV.remote) j.dv.forEach(b => DEV.remote(b)); }).catch(() => {}); } catch (e) {} };
   setTimeout(herePing, 2500); setInterval(() => { herePing(); if (window.CREW) CREW.act(); }, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
-  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; return JSON.stringify(o); }
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; if (S.set.noFR) o.nf = 1; return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
     for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none'; if (L.shoes) delete L.shoes;
@@ -673,6 +673,7 @@
     ['sound', 'Sound', '', [[true, 'On'], [false, 'Off']]],
     ['vibrate', 'Vibration', '', [[true, 'On'], [false, 'Off']]],
     ['quality', 'Graphics', 'Battery saver runs smoother on older phones.', [['high', 'Best'], ['low', 'Battery saver']]],
+    ['noFR', 'Friend requests in social spots', 'Off: nobody can send you one in the clubs, the Arena or other social spots. At game tables they still can.', [[false, 'Allow'], [true, 'Off']]],
     ['highFx', 'Smoke effects', 'When you hit the blunt in a game, your screen gets a little wavy for a while.', [[true, 'On'], [false, 'Off']]]
   ];
   function openSettings(fromGame) {
@@ -701,7 +702,7 @@
   // settings in categories: one row of tabs, one category at a time (phone and PC)
   let SET_TAB = 'play';
   const SET_CATS = [['play', '🎮 Gameplay'], ['rules', '📜 Card rules'], ['sound', '🔊 Sound'], ['display', '📐 Display'], ['safety', '🛟 Chat & safety'], ['acct', '👤 Account'], ['dev', '🛠️ Developer']];
-  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'rules', spTarget: 'rules', minBid: 'rules', dealerStuck: 'rules', ntDouble: 'rules', boston: 'rules', setRule: 'rules', sound: 'sound', vibrate: 'sound', quality: 'display', highFx: 'display',
+  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'rules', spTarget: 'rules', minBid: 'rules', dealerStuck: 'rules', ntDouble: 'rules', boston: 'rules', setRule: 'rules', sound: 'sound', vibrate: 'sound', noFR: 'safety', quality: 'display', highFx: 'display',
     sSizes: 'display', sMute: 'safety', sClean: 'safety', sReport: 'safety', sReports: 'safety', sBug: 'safety', sBugs: 'safety', sLegal: 'acct', sCred: 'acct', sName: 'acct', sAge: 'acct', sReset: 'acct', sDev: 'dev', sSrv: 'dev' };
   function setTabs(L) { const rows = [...L.children], used = new Set();
     for (const r of rows) { let c = ''; const k = r.querySelector('[data-k]'); if (k) c = SET_OF[k.dataset.k]; if (!c) for (const b of r.querySelectorAll('[id]')) if (SET_OF[b.id]) { c = SET_OF[b.id]; break; } if (!c && r.tagName === 'P') c = 'rules'; r.dataset.cat = c || 'acct'; used.add(r.dataset.cat); }
@@ -1945,6 +1946,7 @@
     toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
     enter: () => { endTry(false); closeDialog(); mode = 'theater'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'theater') rebuildScene(); } });
   if (window.HANG) HANG.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), petPack: () => window.PETS ? PETS.pack(S.pet) : {}, toast, dialog, goHome: () => goHome(), enterHang: () => { endTry(false); closeDialog(); mode = 'hang'; show('hangScr'); rebuildScene(); setCam('hang'); }, inHang: () => mode === 'hang', rebuild: () => { if (mode === 'hang') rebuildScene(); } });
+  if (window.TOURS) TOURS.attach({ fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', owner: () => isOwner(), dialog, toast });
   if (window.WEED) WEED.attach({ state: () => S, save: () => save(), sfx, toast, dialog, close: () => closeDialog(), paintCoins: () => paintCoins(), cloud: () => { try { cloudSave(false); } catch (e) {} }, bagShop: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} }, isOwner: () => isOwner(),
     inGame: () => mode === 'game', playing: () => mode === 'game' || mode === 'hang' || (mode === 'city' && !!(window.CITY && CITY._C && CITY._C.sub)), name: l => names[l], bubble: (l, t, ms) => { try { bubble(l, t, ms); } catch (e) {} }, net: () => !!NET.on, gl: l => NET.on ? gl(l) : l, lc: g => NET.on ? lc(g) : g,
     send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },

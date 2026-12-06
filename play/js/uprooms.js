@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const UP = 6.5; // upstairs floor height
-  const ROOMS = { mr1: makeItRain, ring1: gym };
+  const ROOMS = { mr1: makeItRain, ring1: gym, arena1: arena };
   let money = [], T0 = null;
 
   function makeItRain(o) { const { W3, m, G, toon, add, bx, cy, spots, T, npc, dancer } = o; T0 = T; money = [];
@@ -78,7 +78,7 @@
     // the ropes and the fence: you can only get in at the steps (ring) and the door (cage)
     T.block = (x, z, y, ox, oz) => { const inR = (a, b) => Math.abs(a - RX) < 4.1 && Math.abs(b) < 4.1; if (inR(x, z) !== inR(ox, oz) && !(Math.abs(x - RX) < 1.2 && z > 3.5)) return true;
       const inO = (a, b) => Math.hypot(a - OX, b) < OR - 0.1; if (inO(x, z) !== inO(ox, oz)) { const ang = Math.atan2(z, x - OX); if (!(Math.abs(ang - Math.PI / 2) < 0.35)) return true; } return false; };
-    T.noKick = (x, z) => Math.abs(x - RX) < 4.1 && Math.abs(z) < 4.1; // boxing: hands only
+    T.fightZone = (x, z) => Math.abs(x - RX) < 4.1 && Math.abs(z) < 4.1 ? 'box' : Math.hypot(x - OX, z) < OR - 0.1 ? 'mma' : null; // boxing: hands only · the cage: everything
     T.bars = null; T.bar = null;
     const fl = W3.canvasTex('gymFloor', 256, 256, (x, w, h) => { x.fillStyle = '#2a2622'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.05 + (i % 2) * 0.05) + ')'; x.fillRect(0, i * 16, w, 8); } });
     add(m('gymF', G.plane(40, 28)), W3.mat([1, 1, 1], { tex: fl, spec: 0.3 }), [0, 0, 0]);
@@ -106,6 +106,23 @@
     npc({ g: 'boy', skin: 30, hair: 'bald', outfit: 'track', color: 0 }, [RX + 5.2, 0, 4.8], Math.PI); // the trainer by the ring
   }
 
+  // the Arena: up to 100 people in the seats around the cage, the big screen over it. You look around, you don't walk.
+  function arena(o) { const { W3, m, G, toon, add, bx, cy, spots, T, npc } = o; T0 = T; money = []; const neon = c => W3.mat(c, { unlit: true });
+    add(m('arF', G.plane(60, 60)), toon('#141218', { spec: 0.4 }), [0, 0, 0]); add(m('cyl', G.cylinder(1, 1, 1, 48)), toon('#0a0a0d'), [0, 15, 0], [0, 0, 0], [26, 0.3, 26]);
+    for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; add(m('box', G.box(1, 1, 1)), toon('#1c1a22'), [Math.cos(a) * 25.5, 7.5, Math.sin(a) * 25.5], [0, -a, 0], [1, 15, 5.2]); }
+    // the cage in the middle, the screen hanging over it
+    add(m('cyl', G.cylinder(1, 1, 1, 8)), toon('#111827'), [0, 0.45, 0], [0, Math.PI / 8, 0], [6.4, 0.9, 6.4]); add(m('cyl', G.cylinder(1, 1, 1, 8)), toon('#e5e7eb', { spec: 0.3 }), [0, 0.92, 0], [0, Math.PI / 8, 0], [6, 0.04, 6]);
+    const fence = W3.mat('#1f2937', { alpha: 0.35, blend: true, twoSide: true }); for (let k = 0; k < 8; k++) { const a0 = k / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, mid = (a0 + a1) / 2, x0 = Math.cos(a0) * 6, z0 = Math.sin(a0) * 6, x1 = Math.cos(a1) * 6, z1 = Math.sin(a1) * 6;
+      add(m('cyl', G.cylinder(1, 1, 1, 8)), toon('#111'), [x0, 2.2, z0], [0, 0, 0], [0.1, 2.6, 0.1]); add(m('box', G.box(1, 1, 1)), fence, [(x0 + x1) / 2, 2.2, (z0 + z1) / 2], [0, -mid + Math.PI / 2, 0], [Math.hypot(x1 - x0, z1 - z0), 2.5, 0.04]); }
+    const scr = W3.canvasTex('arScr', 512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#3b0a0a'); g.addColorStop(1, '#0a0a3b'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.font = 'italic 900 70px Impact'; x.fillStyle = '#fde047'; x.shadowColor = '#ef4444'; x.shadowBlur = 20; x.fillText('UPTOWN', w / 2, 110); x.fillText('ARENA', w / 2, 190); });
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; add(m('box', G.box(1, 1, 1)), toon('#050505'), [Math.sin(a) * 2.6, 10, Math.cos(a) * 2.6], [0, a, 0], [5.4, 3.2, 0.2]); add(m('thPlate', G.plane(1, 1)), W3.mat([1, 1, 1], { tex: scr, unlit: true }), [Math.sin(a) * 2.72, 10, Math.cos(a) * 2.72], [Math.PI / 2, a, 0], [5.1, 1, 2.9]); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(m('cone', G.cylinder(0.05, 1, 1, 12)), W3.mat('#fff7d6', { alpha: 0.08, blend: true, unlit: true }), [Math.cos(a) * 3, 7, Math.sin(a) * 3], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], [2.6, 14, 2.6]); }
+    // five rows of seats all the way around (20 seats a row, 100 in all)
+    for (let r = 0; r < 5; r++) { const R0 = 11 + r * 2.4, y = r * 1.1; for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; add(m('box', G.box(1, 1, 1)), toon(r % 2 ? '#26232c' : '#2f2b36'), [Math.cos(a) * R0, y / 2 + 0.01, Math.sin(a) * R0], [0, -a, 0], [2.4, Math.max(0.05, y), 2.1]); }
+      bx(neon(['#ef4444', '#facc15', '#22d3ee', '#a855f7', '#22c55e'][r]), [0, y + 0.02, 0], [0.01, 0.01, 0.01]);
+      for (let k = 0; k < 20; k++) { const a = (k + (r % 2) * 0.5) / 20 * Math.PI * 2, x = Math.cos(a) * (R0 + 0.3), z = Math.sin(a) * (R0 + 0.3), ry = Math.atan2(-x, -z), g = W3.group([x, y, z], [0, ry, 0]);
+        g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon('#7f1d1d', { spec: 1 }), [0, 1.1, 0], [0, 0, 0], [0.9, 0.14, 0.9])); g.kids.push(W3.node(m('box', G.box(1, 1, 1)), toon('#7f1d1d', { spec: 1 }), [0, 1.7, -0.42], [0, 0, 0], [0.9, 1, 0.1])); o.scene.kids.push(g); spots.push([x, y + 1.45, z, ry, 'sit']); } }
+    T.arena = true; }
   // money falling on the stage
   function frame(dt) { for (const q of money) { const p = q.n.pos; p[1] -= q.v * dt; if (p[1] < 0.85) p[1] = 5.8; q.s += dt * 2; q.n.rot = [Math.sin(q.s) * 0.8, q.s, Math.cos(q.s) * 0.6]; }
     const T = T0; if (T && T.dancers) for (const d of T.dancers) if (d.still) { const t = performance.now() / 1000 + d.ph; d.spin.rot = [0, d.ph + Math.sin(t * 0.4) * 0.8, 0]; } }
