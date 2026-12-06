@@ -1443,7 +1443,8 @@
     // in a browser (iPhone Safari especially) a sign-in window only opens if it's opened right on the tap, so open it now and fill it in after
     let pre = null; if (!(window.BWApp && BWApp.openUrl)) { try { pre = window.open('', '_blank'); } catch (e) {} }
     let url = '';
-    try { const j = await (await fetch(RELAY + '?sso=list')).json(); const g = (j.list || []).find(x => x.id === 'google'); url = g && g.url; } catch (e) {}
+    try { const f = (() => { try { return fastSrv(); } catch (e) { return ''; } })(); if (f) { const j = await (await fetch(f + '?op=gUrl')).json(); url = j && j.url || ''; } } catch (e) {} // Trap House's own Google sign-in
+    if (!url) { try { const j = await (await fetch(RELAY + '?sso=list')).json(); const g = (j.list || []).find(x => x.id === 'google'); url = g && g.url; } catch (e) {} }
     if (!url) { try { pre && pre.close(); } catch (e) {} dialog('<h3>Google sign-in isn’t available</h3><p>Try again in a minute.</p>'); return; }
     const a = new Uint8Array(16); crypto.getRandomValues(a); const n = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
     const full = url + '&state=' + n + '.google.bw';

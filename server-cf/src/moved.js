@@ -24,7 +24,7 @@ const gzip = async b => new Uint8Array(await new Response(new Blob([b]).stream()
 const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 export const RELAY = 'https://script.google.com/macros/s/AKfycbxlyAqB-oaa_smm6arYZm3LGl31tfnIRVx_ujgwhjTfMV97Lniij5p-vQLf37UK6toH/exec';
 export const MOVED = new Set(['gtake', 'umake', 'ulogin', 'sess', 'acctN', 'mkcode', 'codes', 'redeem', 'stPut', 'blkGet', 'blkHit', 'blkSync', 'crewPicGet', 'crewPicPut', 'castSig',
-  'payCfg', 'payAdmin', 'paySave', 'payStart', 'payCheck', 'payManual', 'payInbox', 'payDecide', 'gImport', 'migStat']);
+  'gUrl', 'gcb', 'payCfg', 'payAdmin', 'paySave', 'payStart', 'payCheck', 'payManual', 'payInbox', 'payDecide', 'gImport', 'migStat']);
 
 // the same locks Google used (so copied accounts open the same way)
 function lockbox(K) {
@@ -55,9 +55,19 @@ export async function moved(hub, op, p, now) {
     try { await hub.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'pseed', tok: t, data: data || null, owner }) })); } catch (e) {}
     return json(Object.assign({ ok: true, tok: t, data, owner }, extra)); };
 
+  // ---------- Trap House's own Google sign-in (the Google screen says Trap House Casino) ----------
+  const gCfg = async () => { const c = (await S.get('payCfg')) || {}, id = (c.m || {}).googleId || '', sec = ((await S.get('paySec')) || {}).googleSecret || ''; return id && sec ? { id, sec } : null; }, gBack = (hub.env.SELF_URL || '') + '/';
+  if (op === 'gUrl') { const g = await gCfg(); if (!g) return json({ ok: true, url: '' }); return json({ ok: true, url: 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ response_type: 'code', client_id: g.id, redirect_uri: gBack, scope: 'openid email', prompt: 'select_account' }).toString() }); }
+  if (op === 'gcb') { const g = await gCfg(), n = String(p.state || '').split('.')[0]; if (!g || !/^[a-f0-9]{32}$/.test(n) || !p.code) return json({ ok: false, error: 'Sign-in didn’t finish. Try again.' });
+    try { const r = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: String(p.code), client_id: g.id, client_secret: g.sec, redirect_uri: gBack, grant_type: 'authorization_code' }) })).json();
+      const pl = JSON.parse(td.decode(unb64(String(r.id_token || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(r.id_token || '').split('.')[1].length / 4) * 4, '='))));
+      if (pl.aud !== g.id || !pl.email || pl.email_verified === false) return json({ ok: false, error: 'Google didn’t confirm that email.' });
+      await S.put('gs:' + n, { email: String(pl.email).toLowerCase(), at: now }); return json({ ok: true }); } catch (e) { return json({ ok: false, error: 'Sign-in didn’t finish. Try again.' }); } }
+
   // ---------- accounts ----------
   if (op === 'gtake') { const n = String(p.n || ''); if (!/^[a-f0-9]{32}$/.test(n)) return json({ ok: false, error: 'Bad sign-in request.' });
-    let got = null; try { const j = await (await fetch(RELAY + '?sso=take&n=' + n, { redirect: 'follow' })).json(); got = j && j.email ? j : null; } catch (e) {}
+    let got = null; const mine = await S.get('gs:' + n); if (mine) { await S.delete('gs:' + n); if (now - mine.at < 15 * 60000) got = { email: mine.email }; }
+    if (!got) { try { const j = await (await fetch(RELAY + '?sso=take&n=' + n, { redirect: 'follow' })).json(); got = j && j.email ? j : null; } catch (e) {} }
     if (!got) return json({ ok: true, waiting: true });
     const email = String(got.email).toLowerCase(), f = await L.fp(email); let a = await acct(f);
     if (!a) { const t = tok(); a = { f, k: await L.enc(t), kf: await L.fp(t), at: now }; await acctPut(f, a); await S.put('acctN', ((await S.get('acctN')) || 0) + 1); }
@@ -149,7 +159,7 @@ const PACKS = [{ usd: 1, coins: 25000 }, { usd: 2.99, coins: 80000 }, { usd: 4.9
 const BAGS = [{ usd: 1, bags: 1 }, { usd: 2.99, bags: 3 }, { usd: 4.99, bags: 5 }, { usd: 9.99, bags: 11 }, { usd: 29.99, bags: 35 }, { usd: 49.99, bags: 60 }, { usd: 99, bags: 125 }];
 async function pay(hub, op, p, now, mig, ownerOk, clean) {
   const S = hub.state.storage, cfg = async () => { const c = (await S.get('payCfg')) || {}; c.packs = Array.isArray(c.packs) && c.packs.length ? c.packs : PACKS; c.bagPacks = Array.isArray(c.bagPacks) && c.bagPacks.length ? c.bagPacks : BAGS; c.m = c.m || {}; return c; };
-  const sec = async k => ((await S.get('paySec')) || {})[k] || '', secOn = async () => ({ stripeSecret: !!(await sec('stripeSecret')), paypalSecret: !!(await sec('paypalSecret')), squareToken: !!(await sec('squareToken')) });
+  const sec = async k => ((await S.get('paySec')) || {})[k] || '', secOn = async () => ({ stripeSecret: !!(await sec('stripeSecret')), paypalSecret: !!(await sec('paypalSecret')), squareToken: !!(await sec('squareToken')), googleSecret: !!(await sec('googleSecret')) });
   const pub = async () => { const c = await cfg(), out = []; for (const m of PAY_METHODS) {
       if (m[0] === 'sqcashapp' && await sec('squareToken')) out.push({ id: 'sqcashapp', label: m[1], kind: 'auto', instant: 1 });
       else if (m[0] === 'stripe' && await sec('stripeSecret')) out.push({ id: 'stripe', label: m[1], kind: 'auto', instant: 1 });
@@ -165,8 +175,8 @@ async function pay(hub, op, p, now, mig, ownerOk, clean) {
   if (op === 'paySave') { if (!(await ownerOk(p.tok))) return json({ ok: false, error: 'Only the owner can change payments.' });
     const c = await cfg(); let m = p.methods; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { m = {}; } } m = m || {}; const s2 = (await S.get('paySec')) || {};
     for (const x of PAY_METHODS) if (x[2] === 'manual' && m[x[0]] !== undefined) c.m[x[0]] = clean(m[x[0]], 200);
-    if (m.paypalId !== undefined) c.m.paypalId = clean(m.paypalId, 120); if (m.paypalLive !== undefined) c.m.paypalLive = !!m.paypalLive; if (m.manualOff !== undefined) c.m.manualOff = !!m.manualOff;
-    for (const k of ['stripeSecret', 'paypalSecret', 'squareToken']) { if (m[k] === '__clear__') delete s2[k]; else if (m[k]) s2[k] = String(m[k]).trim().slice(0, 300); } if (m.squareToken) await S.delete('sqLoc'); await S.put('paySec', s2);
+    if (m.paypalId !== undefined) c.m.paypalId = clean(m.paypalId, 120); if (m.googleId !== undefined) c.m.googleId = clean(m.googleId, 160); if (m.paypalLive !== undefined) c.m.paypalLive = !!m.paypalLive; if (m.manualOff !== undefined) c.m.manualOff = !!m.manualOff;
+    for (const k of ['stripeSecret', 'paypalSecret', 'squareToken', 'googleSecret']) { if (m[k] === '__clear__') delete s2[k]; else if (m[k]) s2[k] = String(m[k]).trim().slice(0, 300); } if (m.squareToken) await S.delete('sqLoc'); await S.put('paySec', s2);
     let packs = p.packs; if (typeof packs === 'string') { try { packs = JSON.parse(packs); } catch (e) { packs = null; } } if (Array.isArray(packs)) c.packs = packs.slice(0, 12).map(x => ({ usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), coins: Math.max(1, Math.floor(+x.coins)) }));
     let bp = p.bagPacks; if (typeof bp === 'string') { try { bp = JSON.parse(bp); } catch (e) { bp = null; } } if (Array.isArray(bp)) c.bagPacks = bp.slice(0, 12).map(x => ({ usd: Math.max(0.5, Math.round(+x.usd * 100) / 100), bags: Math.max(1, Math.floor(+x.bags)) }));
     await S.put('payCfg', c); return json({ ok: true, saved: true, secrets: await secOn(), cfg: c }); }

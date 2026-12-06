@@ -24,6 +24,9 @@ export default {
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return env.HUB.get(env.HUB.idFromName('main')).fetch(req);
     const op = String(p.op || '');
     if (req.method === 'GET' && p.get) return page(p, env);
+    if (req.method === 'GET' && p.code && p.state && !p.op) { // coming back from Google's sign-in page
+      const j = await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'gcb', code: p.code, state: p.state }) }).then(r => r.json()).catch(() => ({ ok: false }));
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trap House Casino</title><div style="font-family:system-ui;text-align:center;padding:40px;background:#140d22;color:#f4efff;min-height:100vh"><h2>' + (j.ok ? '✅ You’re signed in' : '⚠️ ' + String(j.error || 'Sign-in didn’t finish.').replace(/[<>&]/g, '')) + '</h2><p>' + (j.ok ? 'Go back to Trap House Casino. It finishes by itself.' : 'Go back to the game and try again.') + '</p></div>', { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
     if (MOVED.has(op)) return env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
     if (!MINE.has(op)) { if (p.via === 'g') return json({ ok: false, error: 'Unknown request.' }); p.via = 'c'; // pass it through to Google (accounts, saves, payments, codes, old tables)
       try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + new URLSearchParams(p).toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
