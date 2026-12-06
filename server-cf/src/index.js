@@ -234,7 +234,10 @@ export class Hub {
     // leaderboards: each board keeps its top 100. Taking somebody's #1 gets announced on the ticker across everybody's screen
     if (op === 'lbPut') { const me = pid(p.pid); if (!me) return json({ ok: false }); const St = this.state.storage, wk = Math.floor((now - 345600000) / 6048e5), name = clean(p.name, 14) || 'Player';
       let s = p.s, t = p.t; try { if (typeof s === 'string') s = JSON.parse(s); } catch (e) { s = {}; } try { if (typeof t === 'string') t = JSON.parse(t); } catch (e) { t = {}; } s = s && typeof s === 'object' ? s : {}; t = t && typeof t === 'object' ? t : {};
-      const own = /^[a-f0-9]{32}$/.test(String(p.tok || '')) && await this.isOwner(String(p.tok)); if (own) delete s.coins;
+      const own = /^[a-f0-9]{32}$/.test(String(p.tok || '')) && await this.isOwner(String(p.tok));
+      if (own || p.pid === (await St.get('ownPid'))) { if (own) await St.put('ownPid', me); // the owner's dev account never shows on a board: take it off every one
+        for (const pre of ['lb_', 'lbw']) { const M = await St.list({ prefix: pre }); for (const [bk, L] of M) { if (Array.isArray(L) && L.some(x => x[0] === me)) await St.put(bk, L.filter(x => x[0] !== me)); } }
+        return json({ ok: true, owner: 1 }); }
       this.lbAt = this.lbAt || new Map(); const news = [];
       for (const k of Object.keys(s).slice(0, 80)) { if (!/^(w:)?[a-z0-9:_]{1,30}$/.test(k)) continue; const v = Math.max(0, Math.min(1e13, Math.round(+s[k] || 0))), wkly = k.startsWith('w:'), bk = wkly ? 'lbw' + wk + '_' + k.slice(2) : 'lb_' + k;
         const L = (await St.get(bk)) || [], i = L.findIndex(x => x[0] === me); if (i >= 0 && L[i][2] === v && L[i][1] === name) continue;
