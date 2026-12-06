@@ -9,7 +9,7 @@
   const coinHtml = (n, sm) => '<span class="coin' + (sm ? ' sm' : '') + '">$</span>' + n.toLocaleString();
 
   // ---------- saved progress ----------
-  const DEF_SET = { difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
+  const DEF_SET = { highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
   let S;
   // the save is locked on the phone (secure key store): nobody can read it or edit coins in it
   const LOCK = window.BWApp && BWApp.seal ? BWApp : null;
@@ -628,7 +628,7 @@
       else if (/^g_/.test(edTab)) { S.gear = S.gear || {}; S.gear[edTab] = v; }
       else if (/^c_/.test(edTab)) { S.car = S.car || {}; S.car[gKey(edTab)] = v; if (gKey(edTab) === 'c_car') carCard(v); }
       else if (/^p_/.test(edTab)) { S.pet = S.pet || {}; S.pet[edTab] = v; }
-      else if (edTab === 'item1') S.items[0] = v; else if (edTab === 'item2') S.items[1] = v; else if (edTab === 'felt') S.felt = v; else if (edTab === 'room') S.room = v;
+      else if (edTab === 'item1' || edTab === 'item2') { S.items[edTab === 'item1' ? 0 : 1] = v; if ((v === 'cigar' || v === 'blunt') && window.WEED) setTimeout(() => WEED.pickCigar(), 300); } else if (edTab === 'felt') S.felt = v; else if (edTab === 'room') S.room = v;
       if (!trial) save(); rebuildScene(); paintGrid();
     };
     if (edKind === 'garage' && edTab === 'mods') { const [mk, mv] = String(v).split('|'); if (!owned(mk, mv)) { const it = CARS.byId(mk, mv); tryOn(mk, mv, it ? it[1] : 'this mod', () => { S.car = S.car || {}; S.car[mk] = mv; rebuildScene(); paintGrid(); }); return; } S.car = S.car || {}; S.car[mk] = CARS.cfgOf(S.car)[mk] === mv ? 'none' : mv; save(); rebuildScene(); paintGrid(); return; }
@@ -672,7 +672,8 @@
     ['setRule', 'When a team goes set', '', [['minus', 'They lose the bid'], ['others', 'Other team gets it']]],
     ['sound', 'Sound', '', [[true, 'On'], [false, 'Off']]],
     ['vibrate', 'Vibration', '', [[true, 'On'], [false, 'Off']]],
-    ['quality', 'Graphics', 'Battery saver runs smoother on older phones.', [['high', 'Best'], ['low', 'Battery saver']]]
+    ['quality', 'Graphics', 'Battery saver runs smoother on older phones.', [['high', 'Best'], ['low', 'Battery saver']]],
+    ['highFx', 'Smoke effects', 'When you hit the blunt in a game, your screen gets a little wavy for a while.', [[true, 'On'], [false, 'Off']]]
   ];
   function openSettings(fromGame) {
     show('settings');
@@ -911,7 +912,7 @@
   function netTake(t) { // merge a table view from the server
     NET.table = t;
     for (const a of t.log || []) if (a.i >= NET.log.length) NET.log[a.i] = a;
-    for (const m of t.chat || []) if (m.i >= NET.chatSeen) { NET.chatSeen = m.i + 1; if (String(m.text).indexOf(FX + 'hx.') === 0) { if (window.HUSTLE) try { HUSTLE.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'sw.') === 0) { if (window.SWITCHES && mode === 'game') try { SWITCHES.onMsg(lc(m.s), String(m.text).slice(FX.length + 3)); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'dv.') === 0) { if (window.DEV) try { DEV.onMsg(m.s, String(m.text).slice(FX.length + 3)); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'dj.') === 0) { if (window.DJ) try { DJ.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat, m.name || names[lc(m.s)] || 'Somebody'); } catch (e) {} continue; } if (String(m.text).indexOf(FX) === 0) { const [id, to] = String(m.text).slice(FX.length).split(':'); if (mode === 'game' && m.s !== NET.seat) { if (id.indexOf('party.') === 0) { if (window.PARTY) PARTY.remote(id.slice(6) + ':' + lc(+to), lc(m.s)); } else fireGadget(id, lc(+to), lc(m.s)); } continue; } if (mode === 'game' && m.s !== NET.seat) { const sp = NET.table && NET.table.seats && NET.table.seats[m.s]; if (!(sp && isMuted(sp.pid))) { const l = lc(m.s); bubble(l, '💬 ' + esc(clean(m.text)), 4000); if (l === 0) toast(esc(m.name) + ': ' + esc(clean(m.text)), 4000); } } NET.chatLog.push(m); NET.chatLog = NET.chatLog.slice(-40); }
+    for (const m of t.chat || []) if (m.i >= NET.chatSeen) { NET.chatSeen = m.i + 1; if (String(m.text).indexOf(FX + 'hx.') === 0) { if (window.HUSTLE) try { HUSTLE.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'sw.') === 0) { if (window.SWITCHES && mode === 'game') try { SWITCHES.onMsg(lc(m.s), String(m.text).slice(FX.length + 3)); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'dv.') === 0) { if (window.DEV) try { DEV.onMsg(m.s, String(m.text).slice(FX.length + 3)); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'wd.') === 0) { if (window.WEED && m.s !== NET.seat) try { WEED.onMsg(m.s, String(m.text).slice(FX.length + 3)); } catch (e) {} continue; } if (String(m.text).indexOf(FX + 'dj.') === 0) { if (window.DJ) try { DJ.onMsg(m.s, String(m.text).slice(FX.length + 3), m.s === NET.seat, m.name || names[lc(m.s)] || 'Somebody'); } catch (e) {} continue; } if (String(m.text).indexOf(FX) === 0) { const [id, to] = String(m.text).slice(FX.length).split(':'); if (mode === 'game' && m.s !== NET.seat) { if (id.indexOf('party.') === 0) { if (window.PARTY) PARTY.remote(id.slice(6) + ':' + lc(+to), lc(m.s)); } else fireGadget(id, lc(+to), lc(m.s)); } continue; } if (mode === 'game' && m.s !== NET.seat) { const sp = NET.table && NET.table.seats && NET.table.seats[m.s]; if (!(sp && isMuted(sp.pid))) { const l = lc(m.s); bubble(l, '💬 ' + esc(clean(m.text)), 4000); if (l === 0) toast(esc(m.name) + ': ' + esc(clean(m.text)), 4000); } } NET.chatLog.push(m); NET.chatLog = NET.chatLog.slice(-40); }
     if (t.seats) for (let g = 0; g < 4; g++) { const s = t.seats[g]; if (s && s.ai) NET.ai.add(g);
       const l = lc(g); if (s && l > 0 && NET.on && names[l] !== s.name) { names[l] = s.name; const el = $('pl' + l); if (el && el.querySelector('.nm')) el.querySelector('.nm').textContent = s.name; } }
     if (t.started && t.seats) { const me = myPid(); for (const x of t.seats) { const f = x && x.pid && (S.friends || []).find(y => y.pid === x.pid); if (f && !f.pending) { f.name = x.name; f.last = Date.now(); } } }
@@ -1914,6 +1915,10 @@
     toast, dialog, closeDialog: () => closeDialog(), goHome: () => goHome(), friendRequest: (pid, name) => friendRequest(pid, name), R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
     enter: () => { endTry(false); closeDialog(); mode = 'theater'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'theater') rebuildScene(); } });
   if (window.HANG) HANG.attach({ pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), petPack: () => window.PETS ? PETS.pack(S.pet) : {}, toast, dialog, goHome: () => goHome(), enterHang: () => { endTry(false); closeDialog(); mode = 'hang'; show('hangScr'); rebuildScene(); setCam('hang'); }, inHang: () => mode === 'hang', rebuild: () => { if (mode === 'hang') rebuildScene(); } });
+  if (window.WEED) WEED.attach({ state: () => S, save: () => save(), sfx, toast, dialog, close: () => closeDialog(), paintCoins: () => paintCoins(), cloud: () => { try { cloudSave(false); } catch (e) {} }, bagShop: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} }, isOwner: () => isOwner(),
+    inGame: () => mode === 'game', playing: () => mode === 'game' || mode === 'hang' || (mode === 'city' && !!(window.CITY && CITY._C && CITY._C.sub)), name: l => names[l], bubble: (l, t, ms) => { try { bubble(l, t, ms); } catch (e) {} }, net: () => !!NET.on, gl: l => NET.on ? gl(l) : l, lc: g => NET.on ? lc(g) : g,
+    send: txt => { if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
+    say: text => { try { bubble(0, '💬 ' + esc(text), 3000); } catch (e) {} if (NET.on) netCall('chat', { text, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); else LOCAL_CHAT.push({ s: 0, name: 'You', text }); } });
   if (window.DJ) DJ.attach({ state: () => S, net: () => window.HANG && HANG.active() ? { on: true, code: 'H' + HANG.code(), seat: HANG.seat() } : ({ on: !!NET.on, code: NET.code, seat: NET.seat }), inGame: () => mode === 'game' || mode === 'hang', send: txt => { if (window.HANG && HANG.active()) { HANG.send(txt); return; } if (!NET.on) return; netCall('chat', { text: FX + txt, chatSince: NET.chatSeen }).then(j => netTake(j.table)).catch(() => {}); },
     toast, dialog, close: () => closeDialog(), garage: () => { goHome(); setTimeout(() => openEditor('garage'), 60); }, owned: (c, v) => owned(c, v), price: (c, v) => price(c, v), costHtml: (p, sm) => costHtml(p, sm), buy: (c, v, l, d) => buy(c, v, l, d) });
   for (const id of ['gStereo', 'hStereo']) if ($(id)) $(id).onclick = () => { sfx('click'); DJ.menu(); };
