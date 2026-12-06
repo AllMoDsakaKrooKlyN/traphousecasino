@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "7241deb9f1b8659e3f88ece8adefdb85033e8a2151a72933e12562cb4e20389a",
-   "size": 282595
+   "sha256": "25ab6c242c7c899c111d52a3d1bded5272ea8cae221d2def1055dda4f68579b3",
+   "size": 283925
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -53,8 +53,8 @@
    "size": 18933
   },
   "play/js/city.js": {
-   "sha256": "2f73de260e06deb837bf59e320a3a365de7b7771d01f1f8123c30ea6726771ee",
-   "size": 31959
+   "sha256": "50179cd9a2aa12f0412a6cfe48badc9149a6ed4681b2c408a5686c57e1c70833",
+   "size": 32811
   },
   "play/js/cityspots.js": {
    "sha256": "68149f4a992273d00961537a4bb427551deb0f50a33a3af52e3db405559e6e1a",
@@ -208,6 +208,10 @@
    "sha256": "e1a8977df131aa6805fbd25a8218f9143f7ee27d9b5a8f8c4e0eb5d6fb7020fc",
    "size": 20151
   },
+  "play/js/media/uptown.mp4": {
+   "sha256": "5296ad3de8ac108e8006129962d63a9a7ea85f8f04c18fd11a5c07a4e8ab1463",
+   "size": 249161
+  },
   "play/js/music.js": {
    "sha256": "2b7d18ede46388b00c466021d1a9d2142fa24361fd9a4769df0da585b9de8782",
    "size": 9940
@@ -289,8 +293,8 @@
    "size": 85790
   },
   "play/js/updates.js": {
-   "sha256": "9e8d88a6767f3ef38109174a81f25572f4c499ba6c25910ffed87e1ce682e0ad",
-   "size": 38131
+   "sha256": "3d380f372b4b35a0e5725a0f6bf68653fadc96cb1dc2ef2bbd4a5304ec670927",
+   "size": 38397
   },
   "play/js/uptownshops.js": {
    "sha256": "0ef9c89ebd5240195628b5705670697b148dd4ff097f78ec9f764af24d81818b",
@@ -321,7 +325,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "a140341c279ed1655dd731454a9833e2a7ed1cdc280b5696ba1f093eaa2e883d",
+   "sha256": "b0b8bff299a44d1aeff054facc6b4f8211ab4a5b03be5cac34618201ac8f4cef",
    "size": 4
   },
   "privacy.html": {
@@ -336,14 +340,14 @@
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-210.zip": {
-   "sha256": "f656a78fa70ad71c39adcc03bcf99eaefa5f7d63bb743cbd08719f46b3e90a05",
-   "size": 2281067
+  "www-211.zip": {
+   "sha256": "0fab548f87a4ee969fe1dd56373be545694f65df997a3aa5644247e987c43388",
+   "size": 2508318
   },
   "www.json": {
-   "sha256": "ef469e94036bfcfb06786cc5b8b1d169fcd30f99a7f2c9442e61ed5da6a27847",
+   "sha256": "2ce5f50954052ad89f4cb500d24f55c7dd8c2b8a5e69485333a24d3d2cee097d",
    "size": 118
   }
  },
- "made": "2026-12-06T21:31:12Z"
+ "made": "2026-12-06T21:37:08Z"
 }
