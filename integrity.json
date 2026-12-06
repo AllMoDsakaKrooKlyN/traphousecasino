@@ -9,16 +9,16 @@
    "size": 166850
   },
   "play/index.html": {
-   "sha256": "af607c7db211ba05e7db4961aee0287c01bd6492dc949ad6e688bca3fb5e2b7b",
-   "size": 36103
+   "sha256": "5721fe1d4998dfd50d754154c77ee603f31da51ce714c73e1702dc98a3b52fbd",
+   "size": 36174
   },
   "play/js/anime.js": {
    "sha256": "2a613dc5367a41e5066c86d2560f685ca1d1b972b1871a88296428f35f94dd04",
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "25ab6c242c7c899c111d52a3d1bded5272ea8cae221d2def1055dda4f68579b3",
-   "size": 283925
+   "sha256": "42a690f39b169aea090b0dedccbdcdea052bb4d37cd4030775e64c1b1811b8d5",
+   "size": 283930
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -57,8 +57,8 @@
    "size": 32811
   },
   "play/js/cityspots.js": {
-   "sha256": "68149f4a992273d00961537a4bb427551deb0f50a33a3af52e3db405559e6e1a",
-   "size": 22814
+   "sha256": "c7723e245bab365467002699c4115d0eb595f26439b7b1dfab66f0d517f0a778",
+   "size": 22898
   },
   "play/js/copwalk.js": {
    "sha256": "4fbd3dd903713d27d748df5785ac5a6348ddaf18fba52aa5ada6c312e20d7d8d",
@@ -289,12 +289,16 @@
    "size": 19453
   },
   "play/js/theater.js": {
-   "sha256": "cf0d3c8fc0b130b0852502ca6d3933ec1f3b955f434b51080e01092bff96c724",
-   "size": 85790
+   "sha256": "afa24867b49241195227836bb3814b73b1fd19cb69a63e279a00034a29376a35",
+   "size": 88138
   },
   "play/js/updates.js": {
-   "sha256": "3d380f372b4b35a0e5725a0f6bf68653fadc96cb1dc2ef2bbd4a5304ec670927",
-   "size": 38397
+   "sha256": "be349cddbe54829e69b4651f12f06efcc60a934897f4aca9bb1e809b32a4100e",
+   "size": 39341
+  },
+  "play/js/uprooms.js": {
+   "sha256": "64ee2da97dcdaac02906d1abcee1a0c45b0713d7695984db206fe813f4b4998e",
+   "size": 18491
   },
   "play/js/uptownshops.js": {
    "sha256": "0ef9c89ebd5240195628b5705670697b148dd4ff097f78ec9f764af24d81818b",
@@ -303,6 +307,10 @@
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
    "size": 13596
+  },
+  "play/js/walk.js": {
+   "sha256": "36d338ee591672d46a5696c34ce2e398b183ef26789536036142a63ed3a274a2",
+   "size": 22692
   },
   "play/js/wardrobe.js": {
    "sha256": "1676a56a8fba8f328d59911bd60efe0179c9c34fa8a040090b6e926d8af3307a",
@@ -325,7 +333,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "b0b8bff299a44d1aeff054facc6b4f8211ab4a5b03be5cac34618201ac8f4cef",
+   "sha256": "1760ab2e03a46c09a9b2a13cb1e3c192339767ee7d707370ba61293fd222c3f2",
    "size": 4
   },
   "privacy.html": {
@@ -333,21 +341,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "c068f360ed1b4c3ae2e8a6380be91d9561b625b0690f43ab7007999a1be457fd",
-   "size": 50765
+   "sha256": "8175d17879464d8064a35d04ee67a3e15ab7cdc6be92f14392ca21f9b4531681",
+   "size": 51750
   },
   "server.js": {
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-211.zip": {
-   "sha256": "0fab548f87a4ee969fe1dd56373be545694f65df997a3aa5644247e987c43388",
-   "size": 2508318
+  "www-212.zip": {
+   "sha256": "d9943d2705c638307a48d60e370db2af7686610606f5a46fe010fdeddce59285",
+   "size": 2524061
   },
   "www.json": {
-   "sha256": "2ce5f50954052ad89f4cb500d24f55c7dd8c2b8a5e69485333a24d3d2cee097d",
+   "sha256": "dcfd5f1673e6f7135aaa81f16ff733bfaa02df140342047d773fe3c7ca00fd4b",
    "size": 118
   }
  },
- "made": "2026-12-06T21:37:08Z"
+ "made": "2026-12-06T21:57:59Z"
 }

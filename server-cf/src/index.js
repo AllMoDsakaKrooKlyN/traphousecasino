@@ -14,7 +14,7 @@ const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subt
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
 const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'lbPut', 'lbGet', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
-const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3', 'st1', 'in3', 'bw1', 'es1', 'es2', 'hg1'], TH_CAP = { pl1: 40, cv1: 30, st1: 60 };
+const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3', 'st1', 'in3', 'bw1', 'es1', 'es2', 'hg1', 'mr1', 'ring1'], TH_CAP = { pl1: 40, cv1: 30, st1: 60, cb1: 60, cb2: 60, cb3: 60, mr1: 200, ring1: 60 };
 
 export default {
   async fetch(req, env) {
@@ -63,7 +63,7 @@ export class Hub {
     this.own.set(tok, { owner, at: Date.now() }); return owner; }
   // ---------- theaters & drive-ins: one websocket per person (text chat only, up to 100 a room, nothing saved) ----------
   thBroadcast(room, obj, skip) { const msg = JSON.stringify(obj); for (const w of this.state.getWebSockets(room)) if (w !== skip) { try { w.send(msg); } catch (e) {} } }
-  thRoster(room) { return this.state.getWebSockets(room).map(w => w.deserializeAttachment()).filter(x => x && x.pid).map(x => ({ i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look })); }
+  thRoster(room) { return this.state.getWebSockets(room).map(w => w.deserializeAttachment()).filter(x => x && x.pid).map(x => { const q = this.thPos && this.thPos[room] && this.thPos[room].get(x.i); return { i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look, p: q || null }; }); }
   async webSocketMessage(ws, raw) {
     let m; try { m = JSON.parse(String(raw).slice(0, 5000)); } catch (e) { return; } const me = ws.deserializeAttachment() || {}, room = me.room, now = Date.now(), clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (!room) return;
@@ -83,9 +83,14 @@ export class Hub {
       this.thChat = this.thChat || {}; const L = this.thChat[room] || (this.thChat[room] = []); const c = { i: me.i, name: me.name, text, at: now }; L.push(c); if (L.length > 40) L.shift(); this.thBroadcast(room, { t: 'chat', c }); return; }
     if (m.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} }
     // the Strip: everybody's car and where they're standing, passed along (at most ~8 a second each, nothing saved)
-    if (m.t === 'pos' && room === 'st1') { if (now - (me.lp || 0) < 110) return; me.lp = now; const n = v => Math.round(Math.max(-999, Math.min(999, +v || 0)) * 100) / 100; this.thBroadcast(room, { t: 'pos', i: me.i, x: n(m.x), z: n(m.z), h: n(m.h), v: n(m.v), w: String(m.w || '').slice(0, 12) }, ws); }
+    // walking around any room: where you are and which way you face (about 8 a second), and what you just did (punch, kick, pass the blunt…)
+    this.thLp = this.thLp || new WeakMap();
+    if (m.t === 'pos') { if (now - (this.thLp.get(ws) || 0) < 100) return; this.thLp.set(ws, now); const n = v => Math.round(Math.max(-999, Math.min(999, +v || 0)) * 100) / 100, q = { x: n(m.x), y: n(m.y), z: n(m.z), h: n(m.h), v: n(m.v), w: String(m.w || '').slice(0, 12) };
+      this.thPos = this.thPos || {}; (this.thPos[room] = this.thPos[room] || new Map()).set(me.i, q); this.thBroadcast(room, Object.assign({ t: 'pos', i: me.i }, q), ws); return; }
+    if (m.t === 'act') { const K = { punch: 1, kick: 1, hit: 1, offer: 1, yes: 1, no: 1, emote: 1, down: 1 }; if (!K[m.k]) return; this.thLa = this.thLa || new WeakMap(); if (now - (this.thLa.get(ws) || 0) < 140) return; this.thLa.set(ws, now);
+      this.thBroadcast(room, { t: 'act', i: me.i, k: m.k, to: Math.floor(+m.to) || 0, s: String(m.s || '').slice(0, 40), d: Math.round(+m.d || 0) }, ws); return; }
   }
-  async webSocketClose(ws) { const me = ws.deserializeAttachment(); if (me && me.room && me.i) this.thBroadcast(me.room, { t: 'del', i: me.i }, ws); }
+  async webSocketClose(ws) { const me = ws.deserializeAttachment(); if (me && me.room && me.i) { if (this.thPos && this.thPos[me.room]) this.thPos[me.room].delete(me.i); this.thBroadcast(me.room, { t: 'del', i: me.i }, ws); } }
   async webSocketError(ws) { return this.webSocketClose(ws); }
   // ---------- crews: up to 100 people under one leader. A player is known here only by a fingerprint of their sign-in key
   // (plus the friend code and name they show), so nobody can act for somebody else.
