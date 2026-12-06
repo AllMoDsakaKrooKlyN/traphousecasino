@@ -1,7 +1,7 @@
 /* Hood Golf (two games: Call your shot, where every ball calls a color and only that target scores; and Open range): hit balls from the bay out onto a lit-up field of big targets, the way the big golf-bar places do it.
    Every target is a set of rings around a flag. Farther targets are worth more, and landing closer to the flag multiplies it
    (outer ring x1, middle x2, the bullseye x3). Way out back is the Trench. 10 balls each, and your last ball counts double.
-   Drag on the field to aim. Hit SWING once to start the meter, again to set your power, and once more on the line to hit it straight.
+   LEFT pad: slide up and down for how far, left and right to aim (you see where it'll land). RIGHT: tap SWING, the needle runs, tap again in the green to hit it clean. Old note: hit it straight.
    Bet Lil Birdie (the house) for coins, two people on one phone, or practice for free. */
 (function (root) {
   'use strict';
@@ -13,7 +13,7 @@
   const P = (x, y, z) => { const k = F / (z * DZ + Z0); return [W / 2 + x * k, HOR + (CAMH - y) * k, k]; };
 
   async function play(spot) { if (G.run) return; A.sfx('click');
-    const i = await A.dialog('<h3>⛳ Hood Golf</h3><p>Hit at the targets. Farther is worth more, closer to the flag is worth more. 10 balls, the last one counts double.</p><p class="sub">Drag on the field to aim. Tap SWING to start, tap again for power, tap once more on the line to hit it straight.</p>', [['🪙 Bet Lil Birdie', 'btn green'], ['👥 Two players (no bet)', 'btn purple'], ['⛳ Practice (free)', 'btn'], ['Close', 'btn ghost']]);
+    const i = await A.dialog('<h3>⛳ Hood Golf</h3><p>Hit at the targets. Farther is worth more, closer to the flag is worth more. 10 balls, the last one counts double.</p><p class="sub">Left pad: slide up for farther, down for closer, sideways to aim. You see where it’ll land. Right: tap SWING, then tap again when the needle’s in the green.</p>', [['🪙 Bet Lil Birdie', 'btn green'], ['👥 Two players (no bet)', 'btn purple'], ['⛳ Practice (free)', 'btn'], ['Close', 'btn ghost']]);
     if (i < 0 || i > 2) return; let bet = 0;
     const mi = await A.dialog('<h3>⛳ Which game?</h3>', [['🎯 Call your shot<br><small style="font-weight:600;opacity:.8">Every ball calls a color. Only that target scores. Hit the wrong one and you get nothing.</small>', 'btn green'], ['🌐 Open range<br><small style="font-weight:600;opacity:.8">Hit any target you want. Farther and closer to the flag pays more.</small>', 'btn'], ['Close', 'btn ghost']]);
     if (mi !== 0 && mi !== 1) return; const mode = mi === 0 ? 'call' : 'open';
@@ -21,8 +21,8 @@
       bet = BETS[j]; if (!bet) return; if (!A.isOwner()) { if ((S.coins || 0) < bet) { A.toast('You don’t have 🪙' + bet.toLocaleString() + '.'); return; } S.coins -= bet; A.save(); A.paintCoins(); } }
     const pl = i === 1 ? [{ name: 'Player 1', shots: [] }, { name: 'Player 2', shots: [] }] : i === 0 ? [{ name: 'You', shots: [] }, { name: 'Lil Birdie', shots: [], cpu: 0.74 }] : [{ name: 'You', shots: [] }];
     start({ pl, bet, spot, mode }); }
-  function start(o) { const g = { pl: o.pl, bet: o.bet, spot: o.spot, mode: o.mode || 'call', turn: 0, aim: 0, meter: null, ball: null, marks: [], over: false, cpuT: 0, wind: 0, msg: '' };
-    G.run = g; newWind(g); ui(); say(g, (g.pl.length > 1 ? (g.pl[0].name === 'You' ? 'You’re up. ' : g.pl[0].name + ' is up. ') : '') + callText(g) + 'Drag to aim, then SWING.'); paint(g); requestAnimationFrame(t => loop(g, t)); }
+  function start(o) { const g = { dist: 50, pl: o.pl, bet: o.bet, spot: o.spot, mode: o.mode || 'call', turn: 0, aim: 0, meter: null, ball: null, marks: [], over: false, cpuT: 0, wind: 0, msg: '' };
+    G.run = g; newWind(g); ui(); say(g, (g.pl.length > 1 ? (g.pl[0].name === 'You' ? 'You’re up. ' : g.pl[0].name + ' is up. ') : '') + callText(g) + 'Left: slide to aim. Right: SWING.'); paint(g); requestAnimationFrame(t => loop(g, t)); }
   // Call your shot: every ball calls a target, working out from the close ones; the last ball (counts double) goes for the White
   const CALLS = ['Red', 'Red', 'Yellow', 'Yellow', 'Green', 'Green', 'Blue', 'Blue', 'Brown', 'White'];
   const called = g => g.mode === 'call' ? CALLS[Math.min(BALLS - 1, g.pl[g.turn].shots.length)] : null;
@@ -32,13 +32,13 @@
   const pts = s => s.reduce((a, b) => a + b.pts, 0);
 
   // ---------- the swing meter: up for power, back down to the line for accuracy ----------
+  // the needle runs back and forth; where you stop it is how clean you hit it (green = clean, past it hooks or slices and comes up short)
+  const GREEN = 0.16, PERFECT = 0.05;
   function swingTap(g) { if (g.ball || g.over || g.pl[g.turn].cpu) return; const m = g.meter;
-    if (!m) { g.meter = { st: 1, v: 0, dir: 1 }; A.sfx('click'); }
-    else if (m.st === 1) { m.pow = Math.max(0.05, m.v); m.st = 2; m.dir = -1; A.sfx('click'); }
-    else if (m.st === 2) { hit(g, g.aim, m.pow, m.v); } }
-  function meterStep(g, dt) { const m = g.meter; if (!m || g.ball) return; m.v += m.dir * dt / 1.05;
-    if (m.st === 1 && m.v >= 1) { m.v = 1; m.dir = -1; } if (m.st === 1 && m.v < 0 && m.dir < 0) { g.meter = null; say(g, 'Too slow. Tap SWING to try again.'); }
-    if (m.st === 2 && m.v < -0.16) hit(g, g.aim, m.pow, -0.16); }
+    if (!m) { g.meter = { v: -1, dir: 1, sp: 1.55 }; A.sfx('click'); return; }
+    const v = m.v, miss = Math.max(0, Math.abs(v) - PERFECT), pow = Math.max(0.05, g.dist / 232 * (1 - Math.min(0.35, miss * 0.45)));
+    say(g, Math.abs(v) <= PERFECT ? '💯 Pure!' : Math.abs(v) <= GREEN ? '✅ Clean' : v < 0 ? '↩️ Pulled it' : '↪️ Pushed it'); hit(g, g.aim, pow, Math.abs(v) <= PERFECT ? 0 : v * 0.2); }
+  function meterStep(g, dt) { const m = g.meter; if (!m || g.ball) return; m.v += m.dir * dt * m.sp; if (m.v > 1) { m.v = 1; m.dir = -1; } if (m.v < -1) { m.v = -1; m.dir = 1; } }
   // acc: where the meter stopped near the line (0 is perfect). Off the line = it hooks or slices.
   function hit(g, aim, pow, acc) { g.meter = null; const dist = pow * 232 * (0.97 + Math.random() * 0.06) + g.wind * 0.4, curve = acc * 0.32 * dist * (Math.abs(acc) < 0.02 ? 0 : 1);
     g.ball = { aim, dist: Math.max(8, dist), curve, t: 0, dur: 1.1 + dist / 140, roll: dist * 0.06, done: false, trail: [] }; A.sfx('click'); }
@@ -97,7 +97,9 @@
     // where the last balls stopped
     for (const mk of g.marks) { const p = P(mk.x, 0, mk.z); x.fillStyle = mk.col; x.beginPath(); x.arc(p[0], p[1], Math.max(2, p[2] * 0.35), 0, 7); x.fill(); }
     // the aim line on the ground
-    if (!g.ball && !g.over) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.setLineDash([6, 8]); x.lineWidth = 2; x.beginPath(); for (let z = 1; z < 220; z += 8) { const p = P(Math.tan(g.aim) * z, 0, z); z === 1 ? x.moveTo(p[0], p[1]) : x.lineTo(p[0], p[1]); } x.stroke(); x.setLineDash([]); }
+    if (!g.ball && !g.over && !g.pl[g.turn].cpu) { const D = g.dist + g.wind * 0.4, lx = Math.tan(g.aim) * D + g.wind * 0.35; x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([6, 8]); x.lineWidth = 2; x.beginPath(); for (let k = 0; k <= 24; k++) { const t = k / 24, z = Math.max(1, D * t), p = P(Math.tan(g.aim) * z + g.wind * 0.35 * t, D * 0.2 * 4 * t * (1 - t), z); k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } x.stroke(); x.setLineDash([]);
+      const pl = 0.5 + 0.5 * Math.sin(performance.now() / 160); ellipse(x, lx, D, 3 + pl, 'rgba(255,255,255,.18)', '#ffffff', 2.5); ellipse(x, lx, D, 0.9, '#fde047', '#fde047', 1);
+      const q = P(lx, 0, D); x.font = '900 13px system-ui'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.strokeText(Math.round(g.dist) + ' yds', q[0], q[1] - 12); x.fillStyle = '#fff'; x.fillText(Math.round(g.dist) + ' yds', q[0], q[1] - 12); }
     // the ball, its shadow and its trail
     const b = g.ball; if (b && b.pos) { for (let i = 1; i < b.trail.length; i++) { const p0 = P(...b.trail[i - 1]), p1 = P(...b.trail[i]); x.strokeStyle = 'rgba(255,255,255,' + i / b.trail.length * 0.6 + ')'; x.lineWidth = 2; x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(p1[0], p1[1]); x.stroke(); }
       const sh = P(b.pos[0], 0, b.pos[2]), p = P(...b.pos); x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(sh[0], sh[1], Math.max(2, p[2] * 0.5), Math.max(1, p[2] * 0.2), 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(p[0], p[1], Math.max(2.2, p[2] * 0.4), 0, 7); x.fill(); }
@@ -105,10 +107,10 @@
     if (cl && !g.over) { const t = TGT.find(q => q[0] === cl); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 120, 8, 240, 30); x.fillStyle = t[4]; x.font = '900 18px system-ui'; x.textAlign = 'center'; x.fillText('🎯 HIT THE ' + cl.toUpperCase() + ' · ' + t[1] + ' YDS', W / 2, 29); }
     // wind and the swing meter
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W - 128, 10, 118, 30); x.fillStyle = '#e0f2fe'; x.font = '800 14px system-ui'; x.textAlign = 'left'; x.fillText('💨 ' + (g.wind === 0 ? 'calm' : (g.wind > 0 ? '→ ' : '← ') + Math.abs(g.wind) + ' mph'), W - 120, 30);
-    const m = g.meter; if (m) { const mx = 30, my = 70, mh = 300; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(mx - 6, my - 6, 34, mh + 50); const gr = x.createLinearGradient(0, my + mh, 0, my); gr.addColorStop(0, '#22c55e'); gr.addColorStop(0.75, '#facc15'); gr.addColorStop(1, '#ef4444'); x.fillStyle = gr; x.fillRect(mx, my, 22, mh);
-      const y0 = my + mh; x.fillStyle = '#fff'; x.fillRect(mx - 4, y0 - 2, 30, 4); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(mx, y0, 22, mh * 0.16);
-      if (m.pow) { x.fillStyle = '#111'; x.fillRect(mx - 4, y0 - m.pow * mh - 2, 30, 4); } x.fillStyle = '#fde047'; const vy = y0 - m.v * mh; x.beginPath(); x.moveTo(mx + 26, vy); x.lineTo(mx + 36, vy - 6); x.lineTo(mx + 36, vy + 6); x.fill(); } }
-
+    if (!g.over && !g.pl[g.turn].cpu && !g.ball) { const m = g.meter, mw = 230, mx = W - mw - 18, my = H - 205, mh = 22; x.fillStyle = 'rgba(0,0,0,.65)'; x.fillRect(mx - 8, my - 26, mw + 16, mh + 36); x.fillStyle = '#fde68a'; x.font = '800 12px system-ui'; x.textAlign = 'center'; x.fillText(m ? 'TAP SWING IN THE GREEN' : 'TAP SWING TO START', mx + mw / 2, my - 10);
+      const gr = x.createLinearGradient(mx, 0, mx + mw, 0); gr.addColorStop(0, '#ef4444'); gr.addColorStop(0.32, '#facc15'); gr.addColorStop(0.5 - GREEN / 2, '#22c55e'); gr.addColorStop(0.5 + GREEN / 2, '#22c55e'); gr.addColorStop(0.68, '#facc15'); gr.addColorStop(1, '#ef4444'); x.fillStyle = gr; x.fillRect(mx, my, mw, mh);
+      x.fillStyle = 'rgba(34,197,94,.9)'; x.fillRect(mx + mw * (0.5 - GREEN / 2), my - 2, mw * GREEN, mh + 4); x.fillStyle = '#fff'; x.fillRect(mx + mw * (0.5 - PERFECT / 2), my - 3, mw * PERFECT, mh + 6);
+      if (m) { const nx = mx + mw * (0.5 + m.v / 2); x.fillStyle = '#111'; x.fillRect(nx - 2, my - 6, 4, mh + 12); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(nx, my - 6); x.lineTo(nx - 6, my - 14); x.lineTo(nx + 6, my - 14); x.fill(); } } }
   function paint(g) { const el = document.getElementById('hgCard'); if (!el) return;
     el.innerHTML = g.pl.map((p, pi) => { const on = pi === g.turn && !g.over; return '<div style="display:flex;gap:2px;align-items:stretch;margin:2px 0"><div style="width:76px;font:800 11px system-ui;display:flex;align-items:center;color:' + (on ? '#fde047' : '#e5e7eb') + '">' + (on ? '▶ ' : '') + esc(p.name) + '</div>' +
       Array.from({ length: BALLS }, (_, i) => { const s = p.shots[i]; return '<div style="flex:1;min-width:0;background:' + (i === BALLS - 1 ? '#3b2a05' : '#111827') + ';border:1px solid #334155;border-radius:4px;text-align:center;font:700 11px system-ui;color:' + (s && s.pts ? '#86efac' : '#94a3b8') + ';padding:2px 0">' + (s ? s.pts : i === BALLS - 1 ? '×2' : '') + '</div>'; }).join('') +
@@ -116,14 +118,16 @@
 
   function ui() { const g = G.run, el = document.createElement('div'); el.id = 'hgUI'; el.style.cssText = 'position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 10%,#1d3b1d,#050805 75%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-family:system-ui;color:#fff;touch-action:none;user-select:none;padding-top:max(8px,env(safe-area-inset-top))';
     el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;width:min(96vw,760px)"><button class="btn ghost" id="hgQuit" style="padding:5px 10px;width:auto">‹ Quit</button><div id="hgMsg" style="flex:1;font:800 14px system-ui;color:#fde68a;text-align:center"></div></div>' +
-      '<div id="hgCard" style="width:min(96vw,760px)"></div><div style="position:relative"><canvas id="hgC" width="' + W + '" height="' + H + '" style="width:min(96vw,calc((100vh - ' + (g.pl.length * 26 + 80) + 'px) * ' + (W / H).toFixed(3) + '));aspect-ratio:' + W + '/' + H + ';border-radius:10px;box-shadow:0 10px 40px #000;display:block"></canvas><button class="btn green" id="hgSwing" style="position:absolute;right:10px;bottom:10px;width:auto;padding:14px 22px;font:900 20px system-ui;box-shadow:0 0 18px rgba(34,197,94,.6)">🏌️ SWING</button></div>';
+      '<div id="hgCard" style="width:min(96vw,760px)"></div><div style="position:relative"><canvas id="hgC" width="' + W + '" height="' + H + '" style="width:min(96vw,calc((100vh - ' + (g.pl.length * 26 + 80) + 'px) * ' + (W / H).toFixed(3) + '));aspect-ratio:' + W + '/' + H + ';border-radius:10px;box-shadow:0 10px 40px #000;display:block"></canvas><button class="btn green" id="hgSwing" style="position:absolute;right:10px;bottom:10px;width:auto;padding:14px 22px;font:900 20px system-ui;box-shadow:0 0 18px rgba(34,197,94,.6)">🏌️ SWING</button>' +
+      '<div id="hgPad" style="position:absolute;left:10px;bottom:10px;width:min(26%,170px);aspect-ratio:1;border-radius:16px;background:rgba(0,0,0,.45);border:2px dashed rgba(255,255,255,.5);touch-action:none;display:flex;align-items:center;justify-content:center"><div style="position:absolute;top:6px;left:0;right:0;text-align:center;font:800 11px system-ui;color:#fde68a">⬆ farther</div><div style="position:absolute;bottom:6px;left:0;right:0;text-align:center;font:800 11px system-ui;color:#fde68a">⬇ closer</div><div style="position:absolute;left:4px;top:50%;font:900 14px system-ui;color:#fde68a">◀</div><div style="position:absolute;right:4px;top:50%;font:900 14px system-ui;color:#fde68a">▶</div><div id="hgKnob" style="width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#a3e635);box-shadow:0 0 12px #a3e635;display:flex;align-items:center;justify-content:center;font-size:20px">☝️</div></div></div>';
     document.body.appendChild(el);
     document.getElementById('hgQuit').onclick = async () => { if (g.bet && !g.over && g.pl[1] && g.pl[1].cpu) { const i = await A.dialog('<h3>Walk away?</h3><p>You lose your 🪙' + g.bet.toLocaleString() + ' bet.</p>', [['Walk away', 'btn'], ['Keep hitting', 'btn green']]); if (i !== 0) return; } stop(); };
     document.getElementById('hgSwing').onclick = () => swingTap(g);
-    const c = document.getElementById('hgC'); let d = null;
-    c.addEventListener('pointerdown', e => { if (g.ball || g.meter || g.over || g.pl[g.turn].cpu) return; d = { x: e.clientX, a: g.aim, w: c.getBoundingClientRect().width }; c.setPointerCapture(e.pointerId); });
-    c.addEventListener('pointermove', e => { if (!d) return; g.aim = Math.max(-0.42, Math.min(0.42, d.a + (e.clientX - d.x) / d.w * 0.9)); });
-    c.addEventListener('pointerup', () => { d = null; });
+    const pad = document.getElementById('hgPad'), kn = document.getElementById('hgKnob'); let d = null;
+    const knob = () => { const r = pad.getBoundingClientRect(), kx = (g.aim / 0.42) * (r.width / 2 - 26), ky = -((g.dist - 20) / 200 - 0.5) * (r.height - 52); kn.style.transform = 'translate(' + kx + 'px,' + ky + 'px)'; };
+    pad.addEventListener('pointerdown', e => { if (g.ball || g.over || g.pl[g.turn].cpu) return; d = { x: e.clientX, y: e.clientY, a: g.aim, dd: g.dist, r: pad.getBoundingClientRect() }; pad.setPointerCapture(e.pointerId); e.preventDefault(); });
+    pad.addEventListener('pointermove', e => { if (!d) return; g.aim = Math.max(-0.42, Math.min(0.42, d.a + (e.clientX - d.x) / d.r.width * 0.9)); g.dist = Math.max(20, Math.min(220, d.dd - (e.clientY - d.y) / d.r.height * 220)); knob(); });
+    const up = () => { d = null; }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); setTimeout(knob, 50); g.knob = knob;
     paint(g); }
   function stop() { G.run = null; const el = document.getElementById('hgUI'); if (el) el.remove(); }
   root.HGOLF = { attach(a) { A = a; }, play, stop, _G: G, _score: score };

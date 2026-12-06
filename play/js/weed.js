@@ -128,12 +128,12 @@
     else if (W.fxOn) { W.fxOn.style.filter = ''; W.fxOn.style.transform = ''; W.fxOn = null; } }
   setInterval(() => { try { wavy(); } catch (e) {} }, 120);
   function pass() { if (W.holder !== 0) return; const to = 1 % SEATS; give(to, true); }
-  function give(to, mine) { const from = W.holder; W.holder = to; W.since = Date.now(); W.called = {}; if (mine) A.send('wd.pass:' + A.gl(from) + ':' + A.gl(to) + ':' + W.strain); A.bubble(from, '🤝 Passed it', 2200); A.sfx('click'); paintBar();
+  function give(to, mine) { const from = W.holder; W.holder = to; W.since = Date.now(); W.called = {}; if (mine) A.send('wd.pass:' + A.gl(from) + ':' + A.gl(to) + ':' + W.strain); A.bubble(from, '🤝 Here, this that ' + esc(strainName(W.strain)) + ' 🌿', 3200); if (to === 0) A.toast('🌿 ' + esc(nameOf(from)) + ' passed you the ' + esc(strainName(W.strain)), 3000); A.sfx('click'); paintBar();
     if (!A.net() && to !== 0) botHold(to); }
   function botHold(l) { const slow = Math.random() < 0.3, t = slow ? 26000 + Math.random() * 10000 : 5000 + Math.random() * 9000; clearTimeout(W.bt); W.bt = setTimeout(() => { if (W.holder !== l || !A.inGame()) return; give((l + 1) % SEATS, false); }, t);
     if (slow) setTimeout(() => { if (W.holder === l) A.bubble(l, '😮‍💨 Hold on, hold on…', 2500); }, 12000); }
   function onMsg(seatG, msg) { const [k, a, b, c] = String(msg).split(':'); if (k === 'lit') { W.holder = A.lc(+a); W.strain = b; W.since = Date.now(); W.lit = true; A.bubble(W.holder, '🔥🌿 Lit the ' + esc(strainName(b)), 3500); paintBar(); }
-    if (k === 'pass') { W.holder = A.lc(+b); W.strain = c; W.since = Date.now(); W.called = {}; A.bubble(A.lc(+a), '🤝 Passed it', 2200); paintBar(); }
+    if (k === 'pass') { W.holder = A.lc(+b); W.strain = c; W.since = Date.now(); W.called = {}; A.bubble(A.lc(+a), '🤝 Here, this that ' + esc(strainName(c)) + ' 🌿', 3200); if (W.holder === 0) A.toast('🌿 ' + esc(nameOf(A.lc(+a))) + ' passed you the ' + esc(strainName(c)), 3000); paintBar(); }
     if (k === 'out') { W.lit = false; W.holder = -1; paintBar(); } }
   // the bar that shows who has it, and the PASS button for whoever does
   function paintBar() { let b = document.getElementById('wdBar'); if (!A || !A.inGame() || !W.lit) { if (b) b.remove(); return; }

@@ -65,7 +65,7 @@
   // after the ball: count what fell, sweep, next ball or next bowler
   function settle(g) { const P = g.pl[g.turn], down = g.standBefore - g.pins.filter(p => !p.down).length; P.rolls.push(down); g.ball = null;
     const w = where(P.rolls), strike = down === 10 && g.standBefore === 10, spare = !strike && g.standBefore < 10 && g.pins.every(p => p.down);
-    say(g, (P.name === 'You' ? '' : P.name + ': ') + (strike ? '💥 STRIKE!' : spare ? '✨ Spare!' : down === 0 ? (g.standBefore === 10 ? 'Gutter ball.' : 'Missed ’em.') : down + ' down.')); if (strike || spare) A.sfx('win');
+    say(g, (P.name === 'You' ? '' : P.name + ': ') + (strike ? '💥 STRIKE!' : spare ? '✨ Spare!' : down === 0 ? (g.standBefore === 10 ? 'Gutter ball.' : 'Missed ’em.') : down + ' down.')); if (strike || spare) { A.sfx('win'); boom(strike ? 'STRIKE!' : 'SPARE!', strike ? '#facc15' : '#22d3ee'); }
     paint(g);
     setTimeout(() => { if (B.run !== g) return;
       if (w.f >= 10 || w.ball === 0) { // that bowler's frame is done: next bowler
@@ -141,25 +141,36 @@
       const third = Math.max(2, Math.floor(P.length / 3)), a1 = Math.atan2(P[third][0] - P[0][0], P[0][1] - P[third][1] || 1), a2 = Math.atan2(e2[0] - P[P.length - third][0], P[P.length - third][1] - e2[1] || 1);
       const spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.4)); roll(g, g.bx, ang, speed, spin); });
     paint(g); }
-  function stop() { B.run = null; const el = document.getElementById('bwUI'); if (el) el.remove(); { const tu = document.getElementById('thUI'); if (tu) tu.style.display = ''; } try { const T = root.THEATER._T; (T.bwPins || []).forEach(n => n.hidden = false); if (B.g3 && T.scene) T.scene.kids = T.scene.kids.filter(k => k !== B.g3.root); } catch (e) {} B.g3 = null; }
+  function stop() { B.run = null; const el = document.getElementById('bwUI'); if (el) el.remove(); { const h = document.getElementById('bwPins'); if (h) h.remove(); } { const tu = document.getElementById('thUI'); if (tu) tu.style.display = ''; } try { const T = root.THEATER._T; (T.bwPins || []).forEach(n => n.hidden = false); if (B.g3 && T.scene) T.scene.kids = T.scene.kids.filter(k => k !== B.g3.root); } catch (e) {} B.g3 = null; }
 
   // ---------- in the alley: your lane (lane 3), real pins and the ball, seen from behind the foul line ----------
   const LX = -2.1, KX = 2.6 / (LX1 - LX0), ZH = -7.6, ZF = 4.2, KL = (ZF - ZH) / (FOUL - HEAD), SY = 0.06;
   const X3 = x => LX + (x - MID) * KX, Z3 = y => y <= HEAD ? ZH - (HEAD - y) * KX : ZH + (y - HEAD) * KL;
   function g3build(T) { const W3 = T.W3, G = root.G3, m = W3.m, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 2, shin: 120, outline: 0.008 }, o || {}));
     const rootG = W3.group([0, 0, 0], [0, 0, 0], []), white = toon('#f8fafc'), red = toon('#dc2626'), pins = [];
+    const PIN = m('bwPinL', G.lathe([[0.001, 0], [0.06, 0.005], [0.105, 0.12], [0.125, 0.25], [0.11, 0.36], [0.075, 0.46], [0.058, 0.55], [0.062, 0.62], [0.078, 0.7], [0.07, 0.76], [0.04, 0.8], [0.001, 0.81]], 22));
     const cyl = m('bwPinCyl', (() => { const c = G.cylinder(1, 1, 1, 14); c.P = c.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return c; })());
     for (let i = 0; i < 10; i++) { const yaw = W3.group([0, 0, 0]), lay = W3.group([0, 0, 0]); yaw.kids.push(lay);
-      lay.kids.push(W3.node(cyl, white, [0, 0.3, 0], [0, 0, 0], [0.13, 0.6, 0.13])); lay.kids.push(W3.node(cyl, white, [0, 0.64, 0], [0, 0, 0], [0.07, 0.14, 0.07])); lay.kids.push(W3.node(m('sph', G.sphere(10)), white, [0, 0.76, 0], [0, 0, 0], [0.085, 0.1, 0.085])); lay.kids.push(W3.node(cyl, red, [0, 0.6, 0], [0, 0, 0], [0.085, 0.04, 0.085]));
+      lay.kids.push(W3.node(PIN, white, [0, 0, 0], [0, 0, 0], [1, 1, 1])); lay.kids.push(W3.node(cyl, red, [0, 0.555, 0], [0, 0, 0], [0.068, 0.028, 0.068])); lay.kids.push(W3.node(cyl, red, [0, 0.505, 0], [0, 0, 0], [0.064, 0.022, 0.064]));
       rootG.kids.push(yaw); pins.push({ yaw, lay }); }
-    const ball = W3.group([0, 0, 0]), bm = toon('#7c3aed', { spec: 3.2, shin: 220 }); ball.kids.push(W3.node(m('sph', G.sphere(16)), bm, [0, 0, 0], [0, 0, 0], [0.26, 0.26, 0.26]));
-    for (const [dx, dy] of [[0, 0.16], [-0.07, 0.1], [0.07, 0.1]]) ball.kids.push(W3.node(m('sph', G.sphere(8)), toon('#111'), [dx, dy, 0.21], [0, 0, 0], [0.035, 0.035, 0.035]));
-    rootG.kids.push(ball); T.scene.kids.push(rootG); return { root: rootG, pins, ball, scene: T.scene, cz: 8.6 }; }
+    const ball = W3.group([0, 0, 0]), bm = toon('#7c3aed', { spec: 3.2, shin: 220 }); ball.kids.push(W3.node(m('sph32', G.sphere(32)), bm, [0, 0, 0], [0, 0, 0], [0.26, 0.26, 0.26])); ball.kids.push(W3.node(m('sph32', G.sphere(32)), W3.mat('#c4b5fd', { unlit: true, alpha: 0.25, blend: true }), [0.03, 0.03, 0.03], [0, 0, 0], [0.24, 0.12, 0.25]));
+    for (const [dx, dy] of [[0, 0.16], [-0.07, 0.1], [0.07, 0.1]]) ball.kids.push(W3.node(m('sph', G.sphere(12)), toon('#111'), [dx, dy, 0.21], [0, 0, 0], [0.035, 0.035, 0.035]));
+    rootG.kids.push(ball); const dots = []; for (let i = 0; i < 16; i++) { const d = W3.node(m('sph', G.sphere(8)), W3.mat(i % 4 ? '#fde68a' : '#22d3ee', { unlit: true }), [0, -9, 0], [0, 0, 0], [0.05, 0.012, 0.05]); rootG.kids.push(d); dots.push(d); }
+    T.scene.kids.push(rootG); return { root: rootG, pins, ball, dots, scene: T.scene, cz: 8.6 }; }
+  // the pin chart (which ones are still standing) and the big STRIKE / SPARE
+  const PINXY = [[1.5, 3], [1, 2], [2, 2], [0.5, 1], [1.5, 1], [2.5, 1], [0, 0], [1, 0], [2, 0], [3, 0]];
+  function hud(g) { let h = document.getElementById('bwPins'); if (!h) { h = document.createElement('div'); h.id = 'bwPins'; h.style.cssText = 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 4px);z-index:71;background:rgba(8,6,18,.82);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:8px;width:84px;height:74px;pointer-events:none'; document.body.appendChild(h); }
+    const key = g.pins.map(p => p.down || p.gone ? 0 : 1).join(''); if (h.dataset.k === key) return; h.dataset.k = key;
+    h.innerHTML = g.pins.map((p, i) => { const [cx, cy] = PINXY[i], up = !(p.down || p.gone); return '<div style="position:absolute;left:' + (8 + cx * 20) + 'px;top:' + (8 + cy * 17) + 'px;width:14px;height:14px;border-radius:50%;' + (up ? 'background:#fff;box-shadow:0 0 6px #fff' : 'background:transparent;border:2px solid rgba(255,255,255,.25)') + '"></div>'; }).join(''); }
+  function boom(t, col) { const b = document.createElement('div'); b.textContent = t; b.style.cssText = 'position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.4);z-index:72;font:italic 900 64px Impact,system-ui;color:' + col + ';text-shadow:0 0 24px ' + col + ',0 4px 0 #000;pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .4s';
+    document.body.appendChild(b); requestAnimationFrame(() => { b.style.transform = 'translate(-50%,-50%) scale(1)'; }); setTimeout(() => { b.style.opacity = 0; }, 1300); setTimeout(() => b.remove(), 1800); }
   function cam(dt, T) { const g = B.run; if (!g || !g.three || !T || !T.on || !T.scene) return null;
     if (!B.g3 || B.g3.scene !== T.scene) B.g3 = g3build(T); const q = B.g3; (T.bwPins || []).forEach(n => n.hidden = true);
     g.pins.forEach((p, i) => { const n = q.pins[i]; n.yaw.hidden = !!p.gone; if (p.gone) return; n.yaw.pos = [X3(p.x), SY + (p.down ? 0.13 : 0), Z3(p.y)];
       if (p.down) { n.yaw.rot = [0, -(p.a || 0), 0]; n.lay.rot = [0, 0, Math.PI / 2]; n.lay.pos = [-0.4, 0, 0]; } else { n.yaw.rot = [0, 0, 0]; n.lay.rot = [0, 0, 0]; n.lay.pos = [0, 0, 0]; } });
     const b = g.ball, bx = b ? b.x : g.bx, by = b ? b.y : FOUL + 30; q.ball.hidden = !!(b && b.y < PIT - 20); q.ball.pos = [X3(bx), SY + 0.26 - (b && b.gut ? 0.12 : 0), Z3(by)]; q.ball.rot = [b ? -b.rot : 0, 0, 0];
+    { const show = !b && g.aim && !g.pl[g.turn].cpu; q.dots.forEach((d, i) => { if (!show) { d.pos = [0, -9, 0]; return; } const yy = FOUL + 30 - (i + 1) * 34, xx = g.bx + Math.sin(g.aim.ang) * (FOUL + 30 - yy); d.pos = [X3(xx), SY + 0.012, Z3(yy)]; }); }
+    hud(g);
     // the camera stays behind the ball, slides down the lane with it, and stops short of the pins so you see them fall
     const want = b ? Math.max(0.8, Z3(by) + 4.2) : 8.6; q.cz += (want - q.cz) * Math.min(1, dt * (b ? 3 : 2));
     const tu = document.getElementById('thUI'); if (tu && tu.style.display !== 'none') tu.style.display = 'none'; // the room's chat and buttons step aside while you bowl
