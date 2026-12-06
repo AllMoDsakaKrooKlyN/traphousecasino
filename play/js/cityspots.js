@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const IDS = { bw1: 1, es1: 1, es2: 1, hg1: 1 };
-  const SPOTS = { 0: [['bw1'], ['in3'], ['es1'], ['es2']], 1: [['hg1'], ['@crib', '🏡 Out of Town Spot', 'Your other crib: a small house with a huge garage. Store your cars, stash what can’t get stolen, upgrade it.', () => root.CRIB && root.CRIB.open()]],
+  const SPOTS = { 0: [['bw1'], ['in3'], ['es1'], ['es2']], 1: [['hg1'], ['@crib', '🏡 Out of Town Crib', 'Your other crib: a small house with a huge garage. Store your cars, stash what can’t get stolen, upgrade it.', () => root.CRIB && root.CRIB.open()]],
     2: [['@chop', '🔧 Northside Chop Shop', 'Motors, pipes, nitrous and alarms. Only sold here. It all shows on your car.', () => root.CHOP && root.CHOP.shop()], ['@body', '🩹 Body shop', 'Car got jacked? The cops bring it back beat up. Get it fixed here.', () => root.CHOP && root.CHOP.body()],
       ['@bike', '🏍️ Two Wheel Kings', '200 bikes, no two alike. Buy one and race it.', () => root.BIKES && root.BIKES.shop()], ['@drag', '🏁 The Strip on Kessler Ave', 'Street drag racing. Race for coins or put your title up.', () => root.DRAG && root.DRAG.open()]] };
 
@@ -118,7 +118,7 @@
     A.dialog('<h3>📍 Spots in ' + (root.CITY.CITIES[i] || {}).name + '</h3>', pick.map(r => [r[0] + '<br><small style="font-weight:600;opacity:.75">' + r[1] + '</small>', 'btn', () => setTimeout(r[2], 40)]).concat([['‹ Back', 'btn ghost']])); }
 
   // the tiles on the city's screen (like the Hang out page back home): every place in this city, one tap to go in
-  const TILE = { bw1: ['🎳', 'Bowling'], in3: ['🎬', 'Movies'], es1: ['🍗', 'Wings'], es2: ['🌃', 'Rooftop'], hg1: ['⛳', 'Hood Golf'], '@crib': ['🏡', 'Your crib'], '@chop': ['🔧', 'Chop shop'], '@body': ['🩹', 'Body shop'], '@bike': ['🏍️', 'Bikes'], '@drag': ['🏁', 'Drag strip'] };
+  const TILE = { bw1: ['🎳', 'Bowling'], in3: ['🎬', 'Movies'], es1: ['🍗', 'Wings'], es2: ['🌃', 'Rooftop'], hg1: ['⛳', 'Hood Golf'], '@crib': ['🏡', 'Out of town crib'], '@chop': ['🔧', 'Chop shop'], '@body': ['🩹', 'Body shop'], '@bike': ['🏍️', 'Bikes'], '@drag': ['🏁', 'Drag strip'] };
   function tiles(i) { const L = SPOTS[i]; if (!L) return []; return L.map(s => { const t = TILE[s[0]] || ['📍', s[0]]; return { icon: t[0], label: t[1], go: s[0][0] === '@' ? () => s[3]() : () => { root.CITY.close(); root.THEATER.enter(s[0]); } }; }); }
   root.CITYSPOTS = { has: id => !!IDS[id], build, menu, tiles, SPOTS };
 })(window);
