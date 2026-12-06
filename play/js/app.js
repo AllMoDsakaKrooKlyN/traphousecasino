@@ -1477,7 +1477,8 @@
     try {
       if (force === true || Date.now() - FR.hiAt > 20 * 60e3) { FR.hiAt = Date.now();
         try { const open = NET.code && !(NET.table && NET.table.started) ? 1 : 0;
-          await srvRefresh(); const h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0 });
+          await srvRefresh(); const FL = S.friends || [], h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0, fr: FL.filter(f => !f.pending).map(f => f.pid).join(','), fp: FL.filter(f => f.pending).map(f => f.pid).join(','), fx: (S.frGone || []).join(',') });
+          friendsFromServer(h);
           if (fastSrv() && Date.now() - (FR.gHi || 0) > 10 * 60000) { FR.gHi = Date.now(); try { const g = await callAt(gHomeOf(myPid()), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0 }); h.gifts = (h.gifts || []).concat(g.gifts || []); h.invites = (h.invites || []).concat(g.invites || []); } catch (e) {} } // anything left on the Google server
           if ((h.gifts || []).length) { for (const g of h.gifts) applyReward(g.reward); sfx('win'); dialog('<h3>🎁 The owner hooked you up!</h3><p style="font-size:18px;font-weight:800">' + h.gifts.map(g => esc(rewardName(g.reward))).join('<br>') + '</p>', [['Bet 🙏', 'btn green']]); }
           for (const inv of h.invites || []) { if (NET.code === inv.code) continue; const i = await dialog('<h3>🃏 ' + esc(inv.name) + ' wants you at their table</h3><p>Table <b>' + esc(inv.code) + '</b>. Pull up?</p>', [['Not now', 'btn ghost'], ['Join them', 'btn green']]); if (i === 1) { if (NET.code) netLeave(); netJoin(inv.code); } }
@@ -1500,14 +1501,7 @@
         if (op === 'hi') return { ok: true, name: S.set.name || 'Player', code: NET.code && !(NET.table && NET.table.started) ? NET.code : '' };
         if (op === 'poke') { setTimeout(() => friendsTick(true), 300); return { ok: true }; } // the owner sent something: check the server now (nothing of value comes this way)
         if (op === 'gchk') { FR.gHi = 0; FR.hiAt = 0; setTimeout(() => friendsTick(true), 500); return { ok: true }; }
-        if (op === 'freq' || op === 'faccept') { const pid = String(p.pid || '').toLowerCase(), name = String(p.name || 'Player').replace(/[<>]/g, '').slice(0, 14); if (!/^[a-z0-9]{12,32}$/.test(pid) || pid === myPid()) return { ok: false };
-          S.friends = S.friends || []; const f = S.friends.find(y => y.pid === pid);
-          if (op === 'faccept') { if (f) { f.pending = false; f.name = name; f.last = Date.now(); } else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); save(); paintHomeFriends(); sfx('coin'); toast('👥 ' + esc(name) + ' accepted your friend request!'); return { ok: true }; }
-          if (f && !f.pending) return { ok: true, already: true };
-          if (f && f.pending) { f.pending = false; f.name = name; save(); paintHomeFriends(); friendTell(pid, 'faccept'); toast('👥 You and ' + esc(name) + ' are friends now.'); return { ok: true }; } // we both asked
-          setTimeout(async () => { sfx('coin'); const i = await dialog('<h3>👥 ' + esc(name) + ' wants to be friends</h3><p class="sub">Friends see when each other are on, and can invite and join each other’s tables.</p>', [['Decline', 'btn ghost'], ['Accept', 'btn green']]);
-            if (i === 1) { S.friends = S.friends || []; if (!S.friends.find(y => y.pid === pid)) S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); save(); paintHomeFriends(); friendTell(pid, 'faccept'); toast('👥 ' + esc(name) + ' is your friend now.'); } }, 20);
-          return { ok: true }; }
+        if (op === 'freq' || op === 'faccept') return friendEvent(op, p.pid, p.name);
         if (op === 'invite') { const code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), name = String(p.name || 'A friend').replace(/[<>]/g, '').slice(0, 14);
           if (code && NET.code !== code) setTimeout(async () => { sfx('coin'); const i = await dialog('<h3>🃏 ' + esc(name) + ' wants you at their table</h3><p>Table <b>' + esc(code) + '</b>. Pull up?</p>', [['Not now', 'btn ghost'], ['Join them', 'btn green']]); if (i === 1) { if (NET.code) netLeave(); netJoin(code); } }, 20);
           return { ok: true }; }
@@ -1517,12 +1511,30 @@
   }
   setTimeout(meChannel, 2500);
   // tell a friend's phone something (friend request, accepted) over the phone-to-phone channel
-  async function friendTell(pid, op) { if (!window.P2P) return false; try { const C = await P2P.dial('me:' + pid, 12000); try { const r = await C.call(op, { pid: myPid(), name: S.set.name || 'Player' }, 6000); return !!(r && r.ok); } finally { C.close(); } } catch (e) { return false; } }
+  // a friend request or an accept, from their phone or from the server: same handling either way
+  function friendEvent(op, pidIn, nameIn) { const pid = String(pidIn || '').toLowerCase(), name = String(nameIn || 'Player').replace(/[<>]/g, '').slice(0, 14); if (!/^[a-z0-9]{12,32}$/.test(pid) || pid === myPid()) return { ok: false };
+    S.friends = S.friends || []; const f = S.friends.find(y => y.pid === pid); S.frGone = (S.frGone || []).filter(x => x !== pid);
+    if (op === 'faccept') { if (f && !f.pending) return { ok: true, already: true }; if (f) { f.pending = false; f.name = name; f.last = Date.now(); } else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); friendsSaved(); sfx('coin'); toast('👥 ' + esc(name) + ' accepted your friend request!'); return { ok: true }; }
+    if (f && !f.pending) return { ok: true, already: true };
+    if (f && f.pending) { f.pending = false; f.name = name; friendsSaved(); friendTell(pid, 'faccept'); toast('👥 You and ' + esc(name) + ' are friends now.'); return { ok: true }; } // we both asked
+    if ((FR.asking || (FR.asking = {}))[pid]) return { ok: true }; FR.asking[pid] = 1;
+    setTimeout(async () => { sfx('coin'); const i = await dialog('<h3>👥 ' + esc(name) + ' wants to be friends</h3><p class="sub">Friends see when each other are on, and can invite and join each other’s tables.</p>', [['Decline', 'btn ghost'], ['Accept', 'btn green']]); delete FR.asking[pid];
+      if (i === 1) { S.friends = S.friends || []; const g = S.friends.find(y => y.pid === pid); if (g) g.pending = false; else S.friends.push({ pid, name, added: Date.now(), last: Date.now() }); S.frGone = (S.frGone || []).filter(x => x !== pid); friendsSaved(); friendTell(pid, 'faccept'); toast('👥 ' + esc(name) + ' is your friend now.'); } }, 20);
+    return { ok: true }; }
+  // what the server knows: friends this phone lost (another phone saved over it), people who added me, requests that came while I was off
+  function friendsFromServer(h) { if (!h) return; S.friends = S.friends || []; let n = 0;
+    for (const x of h.fadd || []) { const f = S.friends.find(y => y.pid === x.pid); if (f) { if (f.pending) { f.pending = false; n++; } if (x.name) f.name = x.name; } else { S.friends.push({ pid: x.pid, name: x.name || 'Player ' + x.pid.slice(0, 4).toUpperCase(), added: Date.now(), last: Date.now() }); n++; } }
+    for (const x of h.fpend || []) if (!S.friends.find(y => y.pid === x.pid)) { S.friends.push({ pid: x.pid, name: x.name || 'Player ' + x.pid.slice(0, 4).toUpperCase(), added: Date.now(), last: Date.now(), pending: true }); n++; }
+    if (n) { save(); paintHomeFriends(); }
+    for (const e of h.fev || []) friendEvent(e.kind, e.pid, e.name); }
+  function friendsSaved() { save(); paintHomeFriends(); clearTimeout(FR.svT); FR.svT = setTimeout(() => { try { cloudSave(false); } catch (e) {} FR.hiAt = 0; }, 3000); }
+  function friendGone(pid) { S.frGone = (S.frGone || []).filter(x => x !== pid).concat(pid).slice(-300); }
+  async function friendTell(pid, op) { try { callHome(pid, 'fsend', { pid: myPid(), to: pid, name: S.set.name || 'Player', kind: op }).catch(() => {}); } catch (e) {} if (!window.P2P) return false; try { const C = await P2P.dial('me:' + pid, 12000); try { const r = await C.call(op, { pid: myPid(), name: S.set.name || 'Player' }, 6000); return !!(r && r.ok); } finally { C.close(); } } catch (e) { return false; } }
   async function friendRequest(pidIn, name) {
     const pid = String(pidIn || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!/^[a-z0-9]{12,32}$/.test(pid)) { toast('That friend code doesn’t look right.'); return; } if (pid === myPid()) { toast('That’s your own code 😂'); return; }
     S.friends = S.friends || []; let f = S.friends.find(y => y.pid === pid); if (f && !f.pending) { toast('👥 Y’all are already friends.'); return; }
-    if (!f) { f = { pid, name: name || 'Player ' + pid.slice(0, 4).toUpperCase(), added: Date.now(), last: Date.now(), pending: true }; S.friends.push(f); save(); }
+    S.frGone = (S.frGone || []).filter(x => x !== pid); if (!f) { f = { pid, name: name || 'Player ' + pid.slice(0, 4).toUpperCase(), added: Date.now(), last: Date.now(), pending: true }; S.friends.push(f); friendsSaved(); }
     toast('Sending your friend request…', 8000); const ok = await friendTell(pid, 'freq');
     toast(ok ? '👥 Friend request popped up on their phone.' : '👥 They’re not on right now. Your request goes through when they open the game.', 4000); paintHomeFriends();
   }
@@ -1569,12 +1581,13 @@
   // the friends list right on the main screen: who's on, tap to open the full list
   function paintHomeFriends() {
     let el = $('hFr'); const home = $('home'); if (!home) return;
-    if (!el) { el = document.createElement('div'); el.id = 'hFr'; el.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;width:min(300px,calc(50vw - 150px));max-height:19vh;overflow:auto;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 8px;font:700 12px system-ui;color:#fff;z-index:3;text-align:left'; home.appendChild(el); }
-    el.style.display = HPAGE === 0 ? '' : 'none';
+    if (!el) { el = document.createElement('div'); el.id = 'hFr'; el.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:58px;width:clamp(150px,calc(50vw - 150px),300px);max-height:calc(30vh - 40px);overflow:auto;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 8px;font:700 12px system-ui;color:#fff;z-index:3;text-align:left'; home.appendChild(el); }
+    let cb = $('hChatB'); if (!cb) { cb = document.createElement('button'); cb.id = 'hChatB'; cb.textContent = '💬 Chat'; cb.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;width:clamp(150px,calc(50vw - 150px),300px);height:44px;background:#7c3aed;color:#fff;border:0;border-radius:12px;font:900 16px system-ui;z-index:3;box-shadow:0 3px 0 #4c1d95'; home.appendChild(cb); cb.onclick = e => { e.stopPropagation(); sfx('click'); NEED(() => window.CREW && CREW.chatOpen()); }; }
+    el.style.display = cb.style.display = HPAGE === 0 ? '' : 'none';
     const F = (S.friends || []).slice().sort((a, b) => ((FR.st[b.pid] || {}).on ? 1 : 0) - ((FR.st[a.pid] || {}).on ? 1 : 0) || (b.last || 0) - (a.last || 0));
-    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><span style="display:flex;gap:5px"><button id="hFrChat" style="background:#7c3aed;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">💬 Chat</button><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></span></div>' +
+    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span>👥 Friends' + (F.length ? ' (' + F.filter(f => (FR.st[f.pid] || {}).on).length + ' on)' : '') + '</span><span style="display:flex;gap:5px"><button id="hFrAdd" style="background:#22c55e;color:#fff;border:0;border-radius:8px;font:800 12px system-ui;padding:3px 8px">➕ Add</button></span></div>' +
       (F.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px 10px">' + F.slice(0, 12).map(f => '<div data-hf="' + f.pid + '" style="cursor:pointer;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis">' + (f.pending ? '⏳' : (FR.st[f.pid] || {}).on ? '🟢' : '⚫') + ' ' + esc(f.name) + (f.pending ? ' <span style="opacity:.6">(sent)</span>' : '') + '</div>').join('') + '</div>' : '<div style="opacity:.7;font-weight:600">No friends yet. Tap ➕ Add, or tap ➕ on a name in the 🌍 Lobby.</div>');
-    $('hFrAdd').onclick = e => { e.stopPropagation(); sfx('click'); addFriend(); }; $('hFrChat').onclick = e => { e.stopPropagation(); NEED(() => window.CREW && CREW.chatOpen()); };
+    $('hFrAdd').onclick = e => { e.stopPropagation(); sfx('click'); addFriend(); };
     for (const r of el.querySelectorAll('[data-hf]')) r.onclick = e => { e.stopPropagation(); sfx('click'); friendMenu((S.friends || []).find(f => f.pid === r.dataset.hf)); };
     el.style.cursor = 'pointer'; el.onclick = () => { sfx('click'); NEED(friendsList); }; /* tap anywhere on the box: the full friends list */
   }
@@ -1604,7 +1617,7 @@
     for (const b of document.querySelectorAll('#dlgBox [data-fi]')) b.onclick = () => { closeDialog(); friendInvite(F.find(f => f.pid === b.dataset.fi)); };
     for (const b of document.querySelectorAll('#dlgBox [data-fm]')) b.onclick = () => { closeDialog(); setTimeout(() => friendMenu(F.find(f => f.pid === b.dataset.fm)), 50); };
     for (const b of document.querySelectorAll('#dlgBox [data-fg]')) b.onclick = () => { const f = F.find(x => x.pid === b.dataset.fg); closeDialog(); setTimeout(() => giftFriend(f), 60); };
-    for (const b of document.querySelectorAll('#dlgBox [data-fr]')) b.onclick = () => { S.friends = (S.friends || []).filter(f => f.pid !== b.dataset.fr); save(); friendsList(); };
+    for (const b of document.querySelectorAll('#dlgBox [data-fr]')) b.onclick = () => { friendGone(b.dataset.fr); S.friends = (S.friends || []).filter(f => f.pid !== b.dataset.fr); friendsSaved(); friendsList(); };
     friendsTick().then(() => { if ($('dlg').classList.contains('on') && $('dlgBox').querySelector('.frRow')) {} });
   }
   // tap a friend: send coins, invite, join, (owner) gifts, remove
@@ -1625,11 +1638,11 @@
   }
   function friendMenu(f) {
     if (!f) return; const x = FR.st[f.pid] || {};
-    if (f.pending) { dialog('<h3>⏳ ' + esc(f.name) + '</h3><p class="sub">Your friend request hasn’t been accepted yet.</p>', [['Cancel request', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['OK', 'btn']]); return; }
+    if (f.pending) { dialog('<h3>⏳ ' + esc(f.name) + '</h3><p class="sub">Your friend request hasn’t been accepted yet.</p>', [['Cancel request', 'btn ghost', () => { friendGone(f.pid); S.friends = (S.friends || []).filter(y => y.pid !== f.pid); friendsSaved(); }], ['OK', 'btn']]); return; }
     const b = (isOwner() ? [['💰 Send coins', 'btn green', () => setTimeout(() => coinsAsk(f), 50)]] : []).concat([['🃏 Invite to my game', 'btn blue', () => friendInvite(f)]]);
     if (x.on) b.push(['Join their game', 'btn', async () => { let code = x.code; if (!code) { toast('Checking their table…', 8000); const h = await friendHi(f); code = h && h.code; } if (!code) { toast(esc(f.name) + ' doesn’t have a table open. Invite them to yours instead.', 4000); return; } if (NET.code) netLeave(); netJoin(code); }]);
     if (isOwner()) b.push(['🎁 Owner gifts', 'btn', () => setTimeout(() => giftFriend(f), 50)]);
-    b.push(['Remove friend', 'btn ghost', () => { S.friends = (S.friends || []).filter(y => y.pid !== f.pid); save(); paintHomeFriends(); }], ['‹ Back', 'btn ghost']);
+    b.push(['Remove friend', 'btn ghost', () => { friendGone(f.pid); S.friends = (S.friends || []).filter(y => y.pid !== f.pid); friendsSaved(); }], ['‹ Back', 'btn ghost']);
     dialog('<h3>' + (x.on ? '🟢 ' : '⚫ ') + esc(f.name) + '</h3><p class="sub">' + (x.on ? 'On right now' : 'Not on right now') + '</p>', b);
   }
   // the owner gives a friend money or stuff; they get it the next time their game checks in (within a minute while it's open)
@@ -1692,7 +1705,9 @@
     if (f) { try { const r = await fetch(f + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (j.ok || !/full|didn’t answer/.test(j.error || '')) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; } } catch (e) { if (!/Failed to fetch|NetworkError|JSON|didn’t answer/i.test(e.message)) throw e; } } // saves come from the fast server; Google is the backup
     const r = await fetch(NET_URL + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
   const cloudData = () => { const d = JSON.parse(JSON.stringify(S)); delete d.acct; delete d.net; delete d.cloudAt; return d; };
-  function applyCloud(d) { const acct = S.acct; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, d, { acct }); S.set = Object.assign({}, DEF_SET, S.set || {}); if (!S.look || !S.look.anime) S.look = Object.assign({}, ANIME.DEFAULT); if (!Array.isArray(S.gad)) S.gad = ['watergun', 'laser']; S.gad = S.gad.map((id, k) => GADGETS.byId(id) ? id : (k ? 'laser' : 'watergun')); save(); toast('Your saved progress is back!'); goHome(); }
+  function applyCloud(d) { const acct = S.acct, keepF = (S.friends || []).slice(), keepG = (S.frGone || []).slice(); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, d, { acct });
+    { const gone = new Set((S.frGone || []).concat(keepG)), F = (S.friends || []).slice(); for (const f of keepF) { const g = F.find(y => y.pid === f.pid); if (!g) F.push(f); else if (g.pending && !f.pending) g.pending = false; } S.frGone = [...gone].slice(-300); S.friends = F.filter(f => !gone.has(f.pid) || keepF.some(k => k.pid === f.pid && !keepG.includes(f.pid))); }
+    S.set = Object.assign({}, DEF_SET, S.set || {}); if (!S.look || !S.look.anime) S.look = Object.assign({}, ANIME.DEFAULT); if (!Array.isArray(S.gad)) S.gad = ['watergun', 'laser']; S.gad = S.gad.map((id, k) => GADGETS.byId(id) ? id : (k ? 'laser' : 'watergun')); save(); toast('Your saved progress is back!'); goHome(); }
   let cloudLast = '';
   async function cloudSave(loud) {
     if (!S.acct || !S.acct.tok || !SESS.mine) return;

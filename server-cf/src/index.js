@@ -13,7 +13,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
+const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3', 'st1', 'in3', 'bw1', 'es1', 'es2', 'hg1'], TH_CAP = { pl1: 40, cv1: 30, st1: 60 };
 
 export default {
@@ -221,7 +221,18 @@ export class Hub {
       if (this.on.size > 200000) for (const [k, v] of this.on) if (now - v.at > 6 * 3600e3) this.on.delete(k);
       const inv = (this.inv.get(me) || []).filter(x => now - x.at < 15 * 60000); this.inv.delete(me);
       const gifts = (await this.state.storage.get('g_' + me)) || []; if (gifts.length) await this.state.storage.delete('g_' + me);
-      return json({ ok: true, gifts, invites: inv }); }
+      // friends, kept on the server too (phone-to-phone alone can miss): who I list, who lists me, and requests waiting for me
+      const St = this.state.storage, fev = (await St.get('fq_' + me)) || []; if (fev.length) await St.delete('fq_' + me);
+      let fadd = []; if (p.fr !== undefined) { const have = [...new Set(String(p.fr || '').split(',').map(pid).filter(x => x && x !== me))].slice(0, 300), gone = new Set(String(p.fx || '').split(',').map(pid).filter(Boolean)), old = (await St.get('fl_' + me)) || [];
+        const mine = [...new Set(have.concat(old))].filter(x => !gone.has(x)).slice(0, 300); // a friend only leaves the list when you remove them, never because a phone forgot
+        if (mine.join() !== old.join()) { await St.put('fl_' + me, mine); for (const x of mine) if (!old.includes(x)) { const L = (await St.get('fr_' + x)) || []; if (!L.includes(me)) { L.push(me); await St.put('fr_' + x, L.slice(-500)); } }
+          for (const x of old) if (!mine.includes(x)) { const L = (await St.get('fr_' + x)) || []; if (L.includes(me)) await St.put('fr_' + x, L.filter(y => y !== me)); } }
+        const hv = new Set(have); fadd = [...new Set(mine.concat((await St.get('fr_' + me)) || []))].filter(x => !hv.has(x) && !gone.has(x) && x !== me).slice(0, 50).map(x => { const v = this.on.get(x); return { pid: x, name: v ? v.name : '' }; }); }
+      let fpend = []; if (p.fp !== undefined) { const gone = new Set(String(p.fx || '').split(',').map(pid).filter(Boolean)), hp = String(p.fp || '').split(',').map(pid).filter(x => x && x !== me), hv = new Set(String(p.fr || '').split(',').map(pid).filter(Boolean).concat(hp)), old = (await St.get('fp_' + me)) || [];
+        const all = [...new Set(hp.concat(old))].filter(x => !gone.has(x) && !hv.has(x) || hp.includes(x)).slice(0, 100); if (all.join() !== old.join()) await St.put('fp_' + me, all); fpend = all.filter(x => !hv.has(x)).map(x => { const v = this.on.get(x); return { pid: x, name: v ? v.name : '' }; }); } // my own waiting requests come back too
+      return json({ ok: true, gifts, invites: inv, fev, fadd, fpend }); }
+    if (op === 'fsend') { const me = pid(p.pid), to = pid(p.to), kind = p.kind === 'faccept' ? 'faccept' : 'freq'; if (!me || !to || me === to) return json({ ok: false });
+      const k = 'fq_' + to, L = ((await this.state.storage.get(k)) || []).filter(x => !(x.pid === me && x.kind === kind) && now - x.at < 30 * 864e5); L.push({ pid: me, name: clean(p.name, 14) || 'Player', kind, at: now }); await this.state.storage.put(k, L.slice(-50)); return json({ ok: true }); }
     if (op === 'fstat') { const ids = String(p.pids || '').split(',').map(pid).filter(Boolean).slice(0, 100);
       return json({ ok: true, list: ids.map(x => { const v = this.on.get(x), on = !!v && now - v.at < 75000; return { pid: x, on, name: v ? v.name : '', ago: v ? now - v.at : -1, code: on && v.open ? v.code : '' }; }) }); }
     if (op === 'finv') { const me = pid(p.pid), to = pid(p.to), code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (!me || !to || !code) return json({ ok: false, error: 'Couldn’t send that invite.' });

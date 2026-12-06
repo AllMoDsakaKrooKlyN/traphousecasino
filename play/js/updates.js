@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [198, 'Friends fixed', ['👥 Friends you add now always show up in your list, even if they were offline when you added them, and they stay there when you switch phones.', '💬 Chat is its own big button now, with your friends list right above it.', '🔧 Bug fixes and maintenance.']],
     [197, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [196, 'Out of town crib', ['🏡 Southside’s crib is now called the Out of town crib.', '🔧 Bug fixes and maintenance.']],
     [195, 'Real lanes & the bus stop', ['🎳 Bowling now happens right on the lane in Strike City Lanes: same alley, same neon, the other lanes next to you. Watch the ball roll down and the pins fly.', '🚏 Who runs each city moved off the home screen. See it at the 🚏 Bus stop, where you can ride to any city or challenge for it, and in each city itself.', '🔧 Bug fixes and maintenance.']],
