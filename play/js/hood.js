@@ -394,7 +394,7 @@
       // the throwing arm swings forward
       if (root.EMOTES) EMOTES.active[seat] = { e: { move: 'throwdice', spd: 1 }, t0: performance.now(), dur: 1.0 };
       vals.forEach((v, i) => {
-        const outer = W3.group(from.slice()), inner = dieNode(W3, col); outer.scl = [1.5, 1.5, 1.5]; outer.kids.push(inner); sc.kids.push(outer);
+        const outer = W3.group(from.slice()), inner = dieNode(W3, col); { const z = 1.5 * (root.ZDICE || 1); outer.scl = [z, z, z]; } outer.kids.push(inner); sc.kids.push(outer);
         const rest = [hit[0] + (i - (vals.length - 1) / 2) * 0.8 + (Math.random() - 0.5) * 0.3, 0.26, -0.7 + Math.random() * 0.7], yaw = Math.random() * 6.28;
         const spin = [8 + Math.random() * 8, 6 + Math.random() * 6, 7 + Math.random() * 7].map(x => x * (Math.random() < 0.5 ? -1 : 1));
         DICE3.list.push({ outer, inner, v, t: -i * 0.06, from, hit: [hit[0] + (i - 1) * 0.3, hit[1] + Math.random() * 0.2, hit[2]], rest, yaw, spin, sfx: [0, 0] });
