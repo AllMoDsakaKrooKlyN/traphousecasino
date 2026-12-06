@@ -75,7 +75,7 @@
   const ONLINE = { n: null, at: 0 };
   async function onlineTick() { if (!isOwner()) { const b = $('ownOnline'); if (b) b.remove(); return; } try { const u = fastSrv(); if (!u) return; const j = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvStat' }) }).then(r => r.json()); if (j && j.ok) { ONLINE.n = Math.max(0, (+j.online || 0)); ONLINE.today = +j.today || 0; ONLINE.ever = +j.ever || 0; ONLINE.at = Date.now(); }
       /* don't count the owner: count from the who's-on list, leaving yourself out */ try { const w = await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'srvWho', tok: S.acct.tok }) }).then(r => r.json()); if (w && w.ok) { const me = myPid(), t = Date.now(); ONLINE.n = (w.list || []).filter(x => x.pid !== me && t - (x.at || 0) < 4 * 60000).length; } } catch (e) {} } catch (e) {}
-    if (S.acct && S.acct.tok && Date.now() - (ONLINE.accAt || 0) > 5 * 60000) { ONLINE.accAt = Date.now(); try { const a = await callAt(NET_URL, 'acctN', { tok: S.acct.tok }); ONLINE.accts = +a.n || 0; } catch (e) {} } paintOnline(); }
+    if (S.acct && S.acct.tok && Date.now() - (ONLINE.accAt || 0) > 5 * 60000) { ONLINE.accAt = Date.now(); try { const a = await callAt((() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL, 'acctN', { tok: S.acct.tok }); ONLINE.accts = +a.n || 0; } catch (e) {} } paintOnline(); }
   function paintOnline() { let b = $('ownOnline'); if (!isOwner() || ONLINE.n === null || mode !== 'home') { if (b) b.style.display = 'none'; return; }
     // a small chip that sits in the row of top buttons (it takes its own space, so it never covers anything)
     const row = document.querySelector('#home .topbar > div:last-child'); if (!row) return;
@@ -386,7 +386,7 @@
     coins: n => { S.coins += n; save(); paintCoins(); }, buyIn: n => { if (isOwner() || S.rich) return n; const t = Math.min(n, Math.max(0, S.coins)); S.coins -= t; save(); paintCoins(); return t; }, leave: () => goHome()
   };
   if (TG()) TG().attach(tgApi);
-  if (window.PAY) PAY.attach({ url: () => NET_URL, owner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', who: () => S.acct && S.acct.tok ? 'g' + S.acct.tok.slice(0, 12) : 'd' + S.dev, name: () => S.set.name || 'Player',
+  if (window.PAY) PAY.attach({ url: () => (() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL, owner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '', who: () => S.acct && S.acct.tok ? 'g' + S.acct.tok.slice(0, 12) : 'd' + S.dev, name: () => S.set.name || 'Player',
     state: () => S, save: () => save(), addCoins: n => { S.coins += n; save(); paintCoins(); }, addBags: n => { S.bags = (S.bags || 0) + n; save(); paintCoins(); cloudSave(true); }, bagHtml: (n, sm) => bagHtml(n, sm), dialog, toast, sfx, openUrl: u => { try { if (window.BWApp && BWApp.openUrl) BWApp.openUrl(u); else window.open(u, '_blank'); } catch (e) { window.open(u, '_blank'); } } });
   const isTableGame = () => TG() && TG().GAMES.some(g => g.id === S.game);
   // Bid Whist and Spades: Hood rules or Regular rules before each game
@@ -978,7 +978,7 @@
   let updSeen = 0;
   async function checkUpdate() {
     try { if (!window.BWApp || !BWApp.versionCode) return; const mine = +BWApp.versionCode() || 0; if (!mine) return;
-      const j = await (await fetch(NET_URL + '?get=appver')).json(); if (!j || !j.n || !j.url || j.n <= mine || updSeen === j.n) return; updSeen = j.n;
+      const j = await (await fetch(((() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL) + '?get=appver')).json(); if (!j || !j.n || !j.url || j.n <= mine || updSeen === j.n) return; updSeen = j.n;
       const inApp = !!BWApp.installApk;
       const i = await dialog('<h3>⬆️ App update</h3><p class="sub">' + (inApp ? 'The Android part of the game got an upgrade. Tap <b>Update</b>: it downloads right here, then Android asks once. Tap <b>Update</b> there too.' : 'A new Trap House Casino is out (version ' + j.n + '; you have ' + mine + '). Tap <b>Update</b>, let it download, then open it and tap <b>Install</b>.') + ' Your coins, stuff and friends stay.</p>', [['Update', 'btn green'], ['Later', 'btn ghost']]);
       if (i === 0) { if (inApp) { toast('Downloading the update…', 4000); BWApp.installApk(j.url); } else { try { BWApp.openUrl(j.url); } catch (e) { window.open(j.url, '_blank'); } } }
@@ -998,7 +998,7 @@
   // Older game files? Before you play, check what's online and offer the update (with a download of the app if the files alone can't do it).
   const NEWEST = { at: 0, v: 0, minApp: 0, asked: 0 };
   async function newestFiles() { if (Date.now() - NEWEST.at < 60000) return NEWEST; try { const j = await (await fetch('https://allmodsakakrooklyn.github.io/traphousecasino/www.json?t=' + Date.now(), { cache: 'no-store' })).json(); NEWEST.v = +j.v || 0; NEWEST.minApp = +j.minApp || 0; NEWEST.at = Date.now(); } catch (e) {} return NEWEST; }
-  async function appDownload() { try { const j = await (await fetch(NET_URL + '?get=appver')).json(); if (j && j.url) { if (window.BWApp && BWApp.installApk) { toast('Downloading the update…', 4000); BWApp.installApk(j.url); } else if (window.BWApp && BWApp.openUrl) BWApp.openUrl(j.url); else window.open(j.url, '_blank'); return; } } catch (e) {} toast('Couldn’t reach the update. Try again in a minute.'); }
+  async function appDownload() { try { const j = await (await fetch(((() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL) + '?get=appver')).json(); if (j && j.url) { if (window.BWApp && BWApp.installApk) { toast('Downloading the update…', 4000); BWApp.installApk(j.url); } else if (window.BWApp && BWApp.openUrl) BWApp.openUrl(j.url); else window.open(j.url, '_blank'); return; } } catch (e) {} toast('Couldn’t reach the update. Try again in a minute.'); }
   async function updateGate() { // true = go ahead and play
     const mine = parseInt(RUNV, 10) || 0, N = await newestFiles(); if (!N.v || !mine || N.v <= mine) return true;
     const app = window.BWApp && BWApp.versionCode ? (+BWApp.versionCode() || 0) : 0, needApp = !!app && N.minApp > app;
@@ -1687,7 +1687,7 @@
   }
   function openServers() { toast('Checking your servers…', 6000); serversMenu().then(() => toast('', 1)); }
   setTimeout(srvRefresh, 3000);
-  async function netCallRaw(op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})), f = (() => { try { return op === 'pload' ? fastSrv() : ''; } catch (e) { return ''; } })();
+  async function netCallRaw(op, params) { const q = new URLSearchParams(Object.assign({ op }, params || {})), f = (() => { try { return fastSrv(); } catch (e) { return ''; } })(); // everything goes to the fast server first; Google is the backup
     if (f) { try { const r = await fetch(f + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (j.ok || !/full|didn’t answer/.test(j.error || '')) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; } } catch (e) { if (!/Failed to fetch|NetworkError|JSON|didn’t answer/i.test(e.message)) throw e; } } // saves come from the fast server; Google is the backup
     const r = await fetch(NET_URL + '?' + q.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
   const cloudData = () => { const d = JSON.parse(JSON.stringify(S)); delete d.acct; delete d.net; delete d.cloudAt; return d; };
@@ -1705,7 +1705,7 @@
   const DEVID = (() => { let d = ''; try { d = localStorage.getItem('bw_devid') || ''; } catch (e) {} if (!/^[a-z0-9]{12,24}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => (x % 36).toString(36)).join(''); try { localStorage.setItem('bw_devid', d); } catch (e) {} } return d; })();
   const SESS = { mine: true, tok: '', busy: false };
   async function sessCheck(take) { if (!S.acct || !S.acct.tok || isOwner() || SESS.busy) return; SESS.busy = true;
-    try { const j = await callAt(NET_URL, 'sess', { tok: S.acct.tok, dev: DEVID, take: take ? 1 : '' }); SESS.mine = !!j.mine; } catch (e) {} SESS.busy = false;
+    try { const j = await callAt((() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL, 'sess', { tok: S.acct.tok, dev: DEVID, take: take ? 1 : '' }); SESS.mine = !!j.mine; } catch (e) {} SESS.busy = false;
     let L = $('sessLock'); if (SESS.mine) { if (L) { L.remove(); try { if (window.BWhide) BWhide(false); } catch (e) {} } return; }
     if (!L) { L = document.createElement('div'); L.id = 'sessLock'; L.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(5,3,10,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:system-ui';
       L.innerHTML = '<div style="font-size:54px">🔒</div><div style="font:900 22px system-ui;color:#ffcc33">Your account is open somewhere else</div><div style="max-width:440px;font-size:15px;opacity:.9">You can only play on one phone or browser at a time. Playing here closes it on the other one.</div><button class="btn green" id="sessTake" style="width:auto;padding:12px 26px">📱 Play here instead</button>';
@@ -1858,7 +1858,7 @@
     local: g => lc(g), seatXY: l => seatXY(l), outside: () => !!(window.HOOD && ['street', 'curb', 'lot'].includes((PLACES.byId(HOOD.roomFor(S, 'game')) || {}).hood)), catalog: () => fullCatalog(), rebuild: () => { rebuildScene(); }, paintCoins: () => paintCoins(),
     freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
   function gameNameOf(id) { if (id === 'whist') return '🂡 Bid Whist'; if (id === 'spades') return '♠ Spades'; const g = TG() && TG().GAMES.find(x => x.id === id); return g ? g.icon + ' ' + g.name : String(id); }
-  if (window.TERMS) TERMS.attach({ state: () => S, save: () => save(), sfx, toast, dialog, pid: () => myPid(), google: () => googleStart(), call: async (op, p) => { const r = await fetch(NET_URL, { method: 'POST', body: JSON.stringify(Object.assign({ op }, p || {})) }); return r.json(); }, // passwords go in the body, never in the address
+  if (window.TERMS) TERMS.attach({ state: () => S, save: () => save(), sfx, toast, dialog, pid: () => myPid(), google: () => googleStart(), call: async (op, p) => { const body = JSON.stringify(Object.assign({ op }, p || {})), f = (() => { try { return fastSrv(); } catch (e) { return ''; } })(); if (f) { try { const r = await fetch(f, { method: 'POST', body }); return await r.json(); } catch (e) {} } const r = await fetch(NET_URL, { method: 'POST', body }); return r.json(); }, // passwords go in the body, never in the address
     signedIn: (acct, data) => { S.acct = acct; save(); paintAcct(); paintCoins(); if (data) { applyCloud(data); S.cloudAt = data.at || Date.now(); save(); paintCoins(); } else cloudSave(false); } });
   if (window.PROFILE) PROFILE.attach({ report: o => reportAsk(o), muteSet, isMuted, isBlocked, state: () => S, save: () => save(), pid: () => myPid(), name: () => S.set.name || 'You', lookJson: () => myLookJson(), isFriend: pid => !!(S.friends || []).find(f => f.pid === pid && !f.pending), gameName: gameNameOf,
     friendRequest: (pid, name) => friendRequest(pid, name).then(() => { try { paintNetPlates(); } catch (e) {} }), dialog, toast, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, inGame: () => mode === 'game',

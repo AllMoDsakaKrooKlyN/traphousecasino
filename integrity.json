@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "603cff9e21c534990147af82c1b7cd2235dabf8d5e4e7952a63b89c9e1b5512d",
-   "size": 270723
+   "sha256": "8a80fa138e8c6ebffb3cc638f6c774bdd9fba1f5f5a6d737d3be815efa0f7075",
+   "size": 271301
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -273,8 +273,8 @@
    "size": 85490
   },
   "play/js/updates.js": {
-   "sha256": "751e0d1478f10442357270b905b74fdbe1ab7f6e046c20d1e15096aca839873b",
-   "size": 32607
+   "sha256": "1b45eafcdf762ddf895ca6ac6bcded5b043c2f781b9ebab84da01ad455d0f6d9",
+   "size": 32806
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -297,7 +297,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "49d7ac459790bd263dec212b9b71f59c0b5d55947c3c9593127ccfe8dadeff08",
+   "sha256": "ff723e85fab483a28f9c5ff042a5a6a7512ac866e2496d6d939abdc0e558b812",
    "size": 4
   },
   "privacy.html": {
@@ -305,21 +305,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "f59a0ce49a90f8886493d786995c48f5b40056639853647a21c6b017a188eb86",
-   "size": 39350
+   "sha256": "36c280728b627cb54cb2c0f8e45610c39097f67a9cb5633ff37a6557b0ee8d92",
+   "size": 43149
   },
   "server.js": {
-   "sha256": "9b2e7dbc1addf94b375e8e68e82104592d8d1fab40508c03da3e5941ac8691cf",
-   "size": 74535
+   "sha256": "ba01a7d6e964ddf058ab54340e1e9499f21e7c6144bd9fc10aefb454c53080ee",
+   "size": 82541
   },
-  "www-192.zip": {
-   "sha256": "50916dc11e8a5d5c2700f3119426095e5485d71e9dcfd0ca622fde2b2ba6462b",
-   "size": 2210777
+  "www-193.zip": {
+   "sha256": "10dad6e36d1c4294ef40e03783aa388df21326f7b6bb5411509c6a97ddf1c226",
+   "size": 2210915
   },
   "www.json": {
-   "sha256": "ea030f4f0b2e209390aab57288c53d9d87b541639682c519299d261696c47ebc",
+   "sha256": "6646aeb74d3871a7746945f82ffdf153f0a914332df4b95d0741c20783f480e6",
    "size": 118
   }
  },
- "made": "2026-12-06T02:21:42Z"
+ "made": "2026-12-06T04:34:37Z"
 }

@@ -7,8 +7,11 @@ compatibility_date = "2025-01-01"
 [vars]
 # the original Google server: accounts, saved progress, payments and gift codes stay there (everybody keeps their stuff)
 GOOGLE_URL = "https://script.google.com/macros/s/AKfycbwkZbTcpEqUPAWh8T-6YZGFpz6HqP8Z7D1oM0Y6rWZ4phENTl8zHyd4YzFzMvGUJVv3/exec"
-# when a day gets this busy, the app falls back to the Google servers on its own
-DAILY_LIMIT = "90000"
+# no soft cap: on the free plan Cloudflare stops at its own daily limit (then phones fall back to Google);
+# on the paid plan there is no limit, so paying is all it takes to make room for more players
+DAILY_LIMIT = "1000000000000"
+# this server's own address (payment pages send people back here)
+SELF_URL = "https://traphouse-server.ianztime.workers.dev"
 
 [[durable_objects.bindings]]
 name = "HUB"

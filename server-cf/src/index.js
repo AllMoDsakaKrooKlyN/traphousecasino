@@ -2,6 +2,7 @@
    Check-ins (who's online), friend status, invites and the owner's gifts run here. Everything else (Google sign-in,
    saved progress, payments, gift codes) is passed straight through to the original Google server, so nobody loses anything.
    If this server is down or the day gets too busy, the app goes back to the Google servers by itself, and both share one player pool. */
+import { moved, MOVED } from './moved.js';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
 const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: CORS });
 // Encryption: a save is stored under a fingerprint of the player's sign-in key and locked with a key made from it,
@@ -22,14 +23,30 @@ export default {
     if (req.method === 'POST') { try { const t = await req.text(); if (t) p = Object.assign(p, JSON.parse(t)); } catch (e) {} }
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return env.HUB.get(env.HUB.idFromName('main')).fetch(req);
     const op = String(p.op || '');
-    if (!MINE.has(op)) { // pass it through to Google (accounts, saves, payments, codes, old tables)
-      try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + url.searchParams.toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
+    if (req.method === 'GET' && p.get) return page(p, env);
+    if (MOVED.has(op)) return env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
+    if (!MINE.has(op)) { if (p.via === 'g') return json({ ok: false, error: 'Unknown request.' }); p.via = 'c'; // pass it through to Google (accounts, saves, payments, codes, old tables)
+      try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + new URLSearchParams(p).toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
       catch (e) { return json({ ok: false, error: 'The main server didn’t answer.' }); }
     }
     const hub = env.HUB.get(env.HUB.idFromName('main'));
     return hub.fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
   }
 };
+
+// pages that open in a browser: the app download (newest build on the game website), its version, and "thanks for paying"
+async function page(p, env) {
+  const html = (h, t) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (t || 'Trap House Casino') + '</title>' + h, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  const app = async () => { try { const a = await (await fetch('https://allmodsakakrooklyn.github.io/traphousecasino/app.json?t=' + Math.floor(Date.now() / 600000), { cf: { cacheTtl: 600 } })).json(); const m = String(a.file || '').match(/(\d+)\.apk$/i); return m ? { n: +m[1], file: a.file, url: 'https://allmodsakakrooklyn.github.io/traphousecasino/app/' + (a.path || ('TrapHouseCasino-' + m[1] + '.apk')) } : null; } catch (e) { return null; } };
+  if (p.get === 'appver') { const a = await app(); return json({ ok: true, id: '', file: a ? a.file : '', n: a ? a.n : 0, url: a ? a.url : '', drive: '', err: a ? '' : 'no app.json' }); }
+  if (p.get === 'paid') return html('<div style="font-family:system-ui;text-align:center;padding:40px"><h2>Thanks!</h2><p>Go back to Trap House Casino. Your coins show up as soon as the payment clears.</p></div>');
+  if (p.get === 'app') { const a = await app(), code = String(p.join || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const open = code ? 'intent://join/' + code + '#Intent;scheme=bidwhist;package=com.allmods.bidwhist;' + (a ? 'S.browser_fallback_url=' + encodeURIComponent(a.url) + ';' : '') + 'end' : '';
+    return html('<style>body{font-family:system-ui,sans-serif;text-align:center;padding:28px 18px;background:#140d22;color:#f4efff}p{color:#cbbfe6;max-width:360px;margin:8px auto}a.b{display:block;margin:14px auto;max-width:330px;padding:16px;border-radius:14px;color:#1b1030;text-decoration:none;font-weight:800;font-size:18px;background:#ffd35a}a.g{background:#7ee0a1}small{color:#9d8fc0}</style><h2>🎲 Trap House Casino</h2>' +
+      (code ? '<p>You’re invited to table <b style="color:#ffd35a;letter-spacing:3px">' + e(code) + '</b></p>' : '') + (open ? '<a class="b g" href="' + e(open) + '">Open the table in Trap House Casino</a>' : '') +
+      (a ? '<a class="b" href="' + e(a.url) + '">Download Trap House Casino for Android</a><p><small>After it downloads, open the file and tap <b>Install</b>.</small></p>' : '<p>The app isn’t uploaded yet.</p>')); }
+  return json({ ok: false, error: 'Unknown page.' });
+}
 
 // One hub keeps everybody's check-ins in memory (fast) and the gifts and the owner key on disk (safe).
 export class Hub {
@@ -38,7 +55,8 @@ export class Hub {
   async keyOk(key) { const have = await this.state.storage.get('key'); if (!have || !key) return false; if (have === key) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return true; } return have === 'h:' + await sha('owner:' + key); }
   async devKey() { let k = await this.state.storage.get('devkey'); if (!k) { const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); k = { pub: await crypto.subtle.exportKey('jwk', kp.publicKey), priv: await crypto.subtle.exportKey('jwk', kp.privateKey) }; await this.state.storage.put('devkey', k); } return k; }
   async isOwner(tok) { this.own = this.own || new Map(); const c = this.own.get(tok); if (c && Date.now() - c.at < 10 * 60000) return c.owner;
-    let owner = false; try { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); const g = await r.json(); owner = !!(g.ok && g.owner); } catch (e) {}
+    const mig = await this.state.storage.get('mig'); if (mig && mig.ready) { const r = await moved(this, 'acctN', { tok }, Date.now()).then(x => x.json()).catch(() => null); const owner = !!(r && r.ok); this.own.set(tok, { owner, at: Date.now() }); return owner; }
+    let owner = false; try { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok, via: 'c' }), { redirect: 'follow' }); const g = await r.json(); owner = !!(g.ok && g.owner); } catch (e) {}
     this.own.set(tok, { owner, at: Date.now() }); return owner; }
   // ---------- theaters & drive-ins: one websocket per person (text chat only, up to 100 a room, nothing saved) ----------
   thBroadcast(room, obj, skip) { const msg = JSON.stringify(obj); for (const w of this.state.getWebSockets(room)) if (w !== skip) { try { w.send(msg); } catch (e) {} } }
@@ -114,7 +132,8 @@ export class Hub {
       const pair = new WebSocketPair(); this.state.acceptWebSocket(pair[1], [room]); pair[1].serializeAttachment({ room }); return new Response(null, { status: 101, webSocket: pair[0] }); }
     const p = await req.json().catch(() => ({})), op = String(p.op || ''), now = Date.now(), d = new Date().toISOString().slice(0, 10);
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
-    if (this.hits > (+this.env.DAILY_LIMIT || 90000) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
+    if (this.hits > (+this.env.DAILY_LIMIT || 1e12) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
+    if (MOVED.has(op)) return moved(this, op, p, now);
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (op.startsWith('crew')) return this.crew(op, p, now, pid, clean);
     // jail phone calls: a locked-up player calls a friend, the friend sees the collect call and can post their bail
@@ -126,7 +145,7 @@ export class Hub {
     if (op === 'pfGet') { const ids = String(p.pids || p.pid || '').split(',').map(pid).filter(Boolean).slice(0, 30), out = {}; for (const k of ids) { const r = await this.state.storage.get('pf_' + k); if (r) out[k] = { pic: r.pic || '', ban: r.ban || '', bio: r.bio || '', at: r.at }; } return json({ ok: true, pf: out }); }
     if (op === 'pfPut') { const tok = String(p.tok || ''), me = pid(p.pid); if (!/^[a-f0-9]{32}$/.test(tok) || !me) return json({ ok: false, error: 'Sign in first.' }); const kh = await sha('pf:' + tok), r = (await this.state.storage.get('pf_' + me)) || { kh };
       if (r.kh !== kh) { // your sign-in key changed: check with the main server that this player really is yours, then move the profile over
-        let mine = false; try { const g = await (await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' })).json(); const d = g && g.ok && g.data ? (typeof g.data === 'string' ? JSON.parse(g.data) : g.data) : null; mine = !!(d && d.pid === me); } catch (e) {}
+        let mine = false; try { const g = await (await this.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'pload', tok }) }))).json(); const d = g && g.ok && g.data ? (typeof g.data === 'string' ? JSON.parse(g.data) : g.data) : null; mine = !!(d && d.pid === me); } catch (e) {}
         if (!mine) return json({ ok: false, error: 'That profile belongs to another account.' }); r.kh = kh; } const img = (v, max) => typeof v === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= max ? v : null;
       if (p.pic !== undefined) { if (p.pic === '') r.pic = ''; else { const v = img(p.pic, 60000); if (!v) return json({ ok: false, error: 'That picture is too big.' }); r.pic = v; } }
       if (p.ban !== undefined) { if (p.ban === '' || /^preset:[a-z]{2,12}$/.test(p.ban)) r.ban = p.ban; else { const v = img(p.ban, 90000); if (!v) return json({ ok: false, error: 'That banner is too big.' }); r.ban = v; } }
@@ -209,18 +228,20 @@ export class Hub {
       const L = (await this.state.storage.get('g_' + to)) || []; L.push({ reward, at: now }); await this.state.storage.put('g_' + to, L.slice(-20)); return json({ ok: true }); }
     // saved progress: the first time somebody shows up here, their save comes straight from Google (nobody loses anything);
     // after that it lives here, and a copy goes back to Google every 10 minutes so Google always has a backup
+    if (op === 'pseed') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return json({ ok: false }); const id = 'q_' + await sha('id:' + tok), pep = this.env.PEPPER || ''; const rec = await this.state.storage.get(id); let me = null; if (rec) { try { me = await unseal(rec, tok, pep); } catch (e) {} }
+      if (!me) me = { data: p.data || null, checked: now }; me.owner = !!p.owner; await this.state.storage.put(id, await seal(me, tok, pep)); return json({ ok: true }); }
     if (op === 'pload' || op === 'psave') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok)) return json({ ok: false, error: 'Please sign in again.' });
       const id = 'q_' + await sha('id:' + tok), pep = this.env.PEPPER || '';
       let me = null; const rec = await this.state.storage.get(id);
       if (rec) { try { me = await unseal(rec, tok, pep); } catch (e) { me = null; } }
       else { const old = await this.state.storage.get('p_' + tok); if (old) { me = old; delete me.email; await this.state.storage.put(id, await seal(me, tok, pep)); await this.state.storage.delete('p_' + tok); } } // older plain copy: lock it up
       const put = async () => this.state.storage.put(id, await seal(me, tok, pep));
-      const fromGoogle = async () => { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok }), { redirect: 'follow' }); return r.json(); };
+      const fromGoogle = async () => { const r = await fetch(this.env.GOOGLE_URL + '?' + new URLSearchParams({ op: 'pload', tok, via: 'c' }), { redirect: 'follow' }); return r.json(); };
       if (!me || now - (me.checked || 0) > 6 * 3600e3) { try { const g = await fromGoogle(); if (!g.ok) { if (!me) return json(g); } else { const gAt = g.data && g.data.at || 0, mAt = me && me.data && me.data.at || 0; me = Object.assign(me || {}, { owner: !!g.owner, checked: now }); if (!me.data || gAt > mAt) me.data = g.data; await put(); } } catch (e) { if (!me) return json({ ok: false, error: 'The main server didn’t answer.' }); } }
       if (op === 'pload') return json({ ok: true, email: '', data: me.data, owner: !!me.owner });
       const sv = String(p.data || ''); if (sv.length > 45000) return json({ ok: false, error: 'Too much to save.' }); let data = null; try { data = JSON.parse(sv); } catch (e) { return json({ ok: false, error: 'Bad save.' }); }
       me.data = data; me.savedAt = now; const mirror = now - (me.mirrored || 0) > 10 * 60000; if (mirror) me.mirrored = now; await put();
-      if (mirror) { const job = fetch(this.env.GOOGLE_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok, data: sv }), redirect: 'follow' }).catch(() => {}); if (this.state.waitUntil) this.state.waitUntil(job); }
+      if (mirror) { const job = fetch(this.env.GOOGLE_URL, { method: 'POST', body: JSON.stringify({ op: 'psave', tok, data: sv, via: 'c' }), redirect: 'follow' }).catch(() => {}); if (this.state.waitUntil) this.state.waitUntil(job); }
       return json({ ok: true }); }
     return json({ ok: false, error: 'Unknown request.' });
   }

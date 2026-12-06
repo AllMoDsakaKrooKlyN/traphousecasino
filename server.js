@@ -29,6 +29,9 @@ function handle_(p) {
   try {
     const op = String(p.op || '');
     if (op === 'ping') return { ok: true };
+    if (op === 'cfOk') return cfOk_(p);
+    if (op === 'cfStat') return { ok: true, step: PropertiesService.getScriptProperties().getProperty('CF_STEP') || '', last: PropertiesService.getScriptProperties().getProperty('CF_LAST') || '' };
+    if (p.via !== 'c' && CF_FWD_OPS_.indexOf(op) >= 0 && cfFwdOn_()) { const f = cfFwd_(p); if (f) return f; } // moved to Cloudflare: pass it along (old phones still call here)
     if (op === 'gtake') return gTake_(p);
     if (op === 'umake') return uMake_(p);
     if (op === 'ulogin') return uLogin_(p);
@@ -458,7 +461,7 @@ function mailCheck_() {
   return hits;
 }
 // runs every minute (set up by setUpEverything)
-function mailCheckRun() { try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} try { intCheck_(); } catch (e) {} try { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' ' + encMigrate_()); } catch (e) { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' error ' + e); } }
+function mailCheckRun() { try { cfSync_(); } catch (e) { PropertiesService.getScriptProperties().setProperty('CF_LAST', new Date().toISOString() + ' error ' + e); } try { mailEvery1_(); } catch (e) {} try { lock_(mailCheck_); } catch (e) {} try { intCheck_(); } catch (e) {} try { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' ' + encMigrate_()); } catch (e) { PropertiesService.getScriptProperties().setProperty('ENC_LAST', new Date().toISOString() + ' error ' + e); } }
 // one-time switch of the receipt check from every 5 minutes to every minute
 function mailEvery1_() { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('MAIL_1M') === '1') return; ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mailCheckRun') ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); pr.setProperty('MAIL_1M', '1'); }
 function mailTrigger_() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mailCheckRun'; })) ScriptApp.newTrigger('mailCheckRun').timeBased().everyMinutes(1).create(); }
@@ -688,3 +691,46 @@ function sess_(p) { const tok = String(p.tok || ''), dev = String(p.dev || '').r
   const C = CacheService.getScriptCache(), k = 'ss_' + fp_(tok).slice(3, 27), now = Date.now(); let cur = null; try { cur = JSON.parse(C.get(k) || 'null'); } catch (e) {}
   if (p.take || !cur || cur.d === dev || now - cur.at > 6 * 60000) { C.put(k, JSON.stringify({ d: dev, at: now }), 900); return { ok: true, mine: true }; }
   return { ok: true, mine: false }; }
+
+
+/* ---------- Moving to Cloudflare (the fast server) so the game can grow to millions ----------
+   Every minute, until it's done, this sends the next batch to the fast server: first the lock key, a test that the fast server
+   locks and unlocks exactly like this one, the payment setup, levels, blocks and waiting gifts; then the accounts (still locked,
+   exactly as they are here), gift codes, coin orders and crew pictures. The fast server takes a batch only after asking this
+   server "did you send this?" (cfOk). When it's all there, this server passes those requests along to the fast server.
+   Nothing here is deleted: this stays as the backup. Progress: ?op=cfStat */
+const CF_FWD_OPS_ = ['gtake', 'umake', 'ulogin', 'sess', 'acctN', 'mkcode', 'codes', 'redeem', 'stPut', 'blkGet', 'blkHit', 'blkSync', 'crewPicGet', 'crewPicPut', 'castSig', 'payCfg', 'payAdmin', 'paySave', 'payStart', 'payCheck', 'payManual', 'payInbox', 'payDecide', 'pload', 'psave'];
+function cfUrl_() { return (srvList_().servers || []).filter(function (u) { return !/script\.google\.com/.test(u); })[0] || ''; }
+function cfFwdOn_() { const C = CacheService.getScriptCache(); let v = C.get('CF_FWD'); if (v === null) { v = PropertiesService.getScriptProperties().getProperty('CF_FWD') || '0'; C.put('CF_FWD', v, 600); } return v === '1'; }
+function cfFwd_(p) { const u = cfUrl_(); if (!u) return null; try { const q = JSON.parse(JSON.stringify(p)); q.via = 'g'; const r = UrlFetchApp.fetch(u, { method: 'post', contentType: 'text/plain', payload: JSON.stringify(q), muteHttpExceptions: true }); if (r.getResponseCode() !== 200) return null; const j = JSON.parse(r.getContentText()); return j && typeof j === 'object' ? j : null; } catch (e) { return null; } }
+function cfOk_(p) { const n = String(p.n || ''); if (!/^[A-Za-z0-9]{16,64}$/.test(n)) return { ok: false }; const C = CacheService.getScriptCache(), h = C.get('cfn_' + n); if (!h || h !== String(p.h || '')) return { ok: false }; C.remove('cfn_' + n); return { ok: true }; }
+function cfSend_(o) { const u = cfUrl_(); if (!u) throw new Error('no fast server'); const d = JSON.stringify(o), n = tok_(); CacheService.getScriptCache().put('cfn_' + n, Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, d, Utilities.Charset.UTF_8)), 600);
+  const r = UrlFetchApp.fetch(u, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ op: 'gImport', n: n, d: d }), muteHttpExceptions: true }); const j = JSON.parse(r.getContentText() || '{}'); if (!j.ok) throw new Error(j.error || ('fast server ' + r.getResponseCode())); return j; }
+function cfSync_() { const pr = PropertiesService.getScriptProperties(); let step = pr.getProperty('CF_STEP') || 'k'; if (step === 'fwd' || step === 'bad') return; const t0 = Date.now(), note = function (s) { pr.setProperty('CF_LAST', new Date().toISOString() + ' ' + s); };
+  if (pr.getProperty('ENC_DONE') !== '1') { note('waiting for encryption to finish'); return; }
+  const C = CacheService.getScriptCache(); if (C.get('CF_BUSY')) return; C.put('CF_BUSY', '1', 90);
+  try { while (Date.now() - t0 < 40000) {
+    if (step === 'k') { const all = pr.getProperties(), stats = {}, gifts = {}; Object.keys(all).forEach(function (k) { if (k.slice(0, 3) === 'ps_') stats[k.slice(3)] = all[k]; if (k.slice(0, 3) === 'fg_') { try { gifts[k.slice(3)] = JSON.parse(all[k]); } catch (e) {} } });
+      let cfg = {}; try { cfg = JSON.parse(all.PAY_CFG || '{}'); } catch (e) {}
+      const j = cfSend_({ step: 'k', key: encKey_(), owner: fp_(ownerEmail_()), vec: { fp: fp_('vec:test'), pw: pwHash_('pw-test', '0123456789abcdef'), e: enc_('{"hello":"world"}') },
+        pay: { cfg: cfg, sec: { stripeSecret: paySecret_('stripeSecret'), paypalSecret: paySecret_('paypalSecret'), squareToken: paySecret_('squareToken') } }, stats: stats, blocks: blkLoad_(), gifts: gifts });
+      if (!j.compat) { pr.setProperty('CF_STEP', 'bad'); note('fast server locks differently: staying on Google'); return; } step = 'a'; pr.setProperty('CF_STEP', step); pr.setProperty('CF_ROW', '2'); continue; }
+    if (step === 'a') { const sh = book_(), last = sh.getLastRow(), from = +(pr.getProperty('CF_ROW') || 2);
+      if (from > last) { step = 'c'; pr.setProperty('CF_STEP', step); continue; }
+      const n = Math.min(60, last - from + 1), v = sh.getRange(from, 1, n, 7).getValues(), rows = [];
+      v.forEach(function (r) { const tk = dec_(r[1]); if (!/^[a-f0-9]{32}$/.test(tk)) return; rows.push({ f: String(r[0]).slice(0, 3) === 'h1:' ? r[0] : fp_(r[0]), k: String(r[1]).slice(0, 3) === 'e1:' ? r[1] : enc_(tk), kf: r[5] || fp_(tk), s: r[2] ? (String(r[2]).slice(0, 3) === 'e1:' ? r[2] : enc_(r[2])) : '', pw: r[6] || '', at: r[3] instanceof Date ? r[3].getTime() : 0 }); });
+      const o = { step: 'a', rows: rows }; if (from + n > last) { try { const v2 = sh.getRange(2, 1, last - 1, 1).getValues(), seen = {}; let c = 0; v2.forEach(function (r) { const k = String(r[0] || ''); if (k && !seen[k] && !ownerCell_(k)) { seen[k] = 1; c++; } }); o.count = c; } catch (e) {} }
+      cfSend_(o); pr.setProperty('CF_ROW', String(from + n)); note('accounts sent through row ' + (from + n - 1)); continue; }
+    if (step === 'c') { const sh = codeSheet_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
+      cfSend_({ step: 'c', codes: v.filter(function (r) { return r[0]; }).map(function (r) { return { code: String(r[0]), reward: String(r[1]), uses: +r[2] || 0, at: r[3] instanceof Date ? r[3].getTime() : 0, note: String(r[4] || ''), used: String(r[5] || '').split(',').filter(String) }; }) });
+      step = 'o'; pr.setProperty('CF_STEP', step); continue; }
+    if (step === 'o') { const sh = orderSheet_(), last = sh.getLastRow(), v = last > 1 ? sh.getRange(Math.max(2, last - 499), 1, Math.min(500, last - 1), 11).getValues() : [];
+      cfSend_({ step: 'o', orders: v.filter(function (r) { return r[0]; }).map(function (r) { return { id: String(r[0]), who: String(r[1]), name: String(r[2] || ''), usd: +r[3] || 0, coins: +r[4] || 0, method: String(r[5]), st: String(r[6]), note: String(r[7] || ''), at: r[8] instanceof Date ? r[8].getTime() : 0, ext: String(r[9] || '') }; }) });
+      step = 'p'; pr.setProperty('CF_STEP', step); pr.setProperty('CF_PIC', '0'); continue; }
+    if (step === 'p') { const dir = crewPicDir_(), it = dir.getFiles(), all = []; while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && /\.txt$/.test(f.getName())) all.push(f); }
+      all.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; }); const from = +(pr.getProperty('CF_PIC') || 0);
+      if (from >= all.length) { step = 'done'; pr.setProperty('CF_STEP', step); continue; }
+      const pics = {}; all.slice(from, from + 15).forEach(function (f) { pics[f.getName().replace(/\.txt$/, '')] = f.getBlob().getDataAsString(); }); cfSend_({ step: 'p', pics: pics }); pr.setProperty('CF_PIC', String(from + 15)); continue; }
+    if (step === 'done') { const sh = book_(), last = sh.getLastRow(), from = +(pr.getProperty('CF_ROW') || 2); if (from <= last) { step = 'a'; pr.setProperty('CF_STEP', step); continue; } // accounts made while the rest was moving
+      cfSend_({ step: 'done' }); pr.setProperty('CF_STEP', 'fwd'); pr.setProperty('CF_FWD', '1'); CacheService.getScriptCache().put('CF_FWD', '1', 600); note('moved: the fast server answers now'); return; }
+    return; } } finally { C.remove('CF_BUSY'); } }
