@@ -11,7 +11,7 @@
   function build(id, o) { ({ bw1: lanes, es1: wings, es2: rooftop, hg1: golf })[id](o); }
 
   // ---------- Strike City Lanes: four lanes down the room, pins under the neon, a ball return, the seats and the scoreboards ----------
-  function lanes(o) { const { W3, m, G, toon, add, bx, cy, spots, npc } = o;
+  function lanes(o) { const { W3, m, G, toon, add, bx, cy, spots, npc } = o; o.T.bwPins = [];
     const carpet = W3.canvasTex('bwCarpet', 256, 256, (x, w, h) => { x.fillStyle = '#0e0a24'; x.fillRect(0, 0, w, h); const c = ['#22d3ee', '#ff2e9a', '#fde047', '#a855f7']; for (let i = 0; i < 70; i++) { x.fillStyle = c[i % 4]; x.save(); x.translate(Math.random() * w, Math.random() * h); x.rotate(Math.random() * 6); x.fillRect(-7, -2, 14, 4); x.restore(); } for (let i = 0; i < 30; i++) { x.strokeStyle = c[(i + 1) % 4]; x.lineWidth = 2; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 5 + Math.random() * 6, 0, 7); x.stroke(); } });
     add(m('bwFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: carpet, spec: 0.1 }), [0, 0, 0]);
     const wallT = W3.canvasTex('bwWall', 512, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#120a30'); g.addColorStop(1, '#2a0f3a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.font = '900 40px Impact, sans-serif'; x.textAlign = 'center'; x.shadowColor = '#ff2e9a'; x.shadowBlur = 16; x.fillStyle = '#ffd1ec'; x.fillText('STRIKE CITY LANES', w / 2, 60); x.shadowColor = '#22d3ee'; x.fillStyle = '#cffafe'; x.font = '800 22px Impact, sans-serif'; x.fillText('EASTSIDE · OPEN TIL 4AM · NO SOCKS NO SHOES', w / 2, 96); });
@@ -21,7 +21,7 @@
     for (let i = 0; i < 4; i++) { const lx = -6.3 + i * 4.2; // a lane: wood, gutters, pins, the hood with neon over the pins
       add(m('bwLane', G.plane(2.6, 15)), W3.mat([1, 1, 1], { tex: wood, spec: 2.2, shin: 160 }), [lx, 0.06, -2.5]);
       for (const sx of [-1, 1]) { bx(toon('#1f2937', { spec: 1 }), [lx + sx * 1.6, 0.03, -2.5], [0.6, 0.06, 15]); bx(toon('#2b2b33'), [lx + sx * 1.98, 0.2, -2.5], [0.24, 0.4, 15]); }
-      for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) { const px = lx + (k - r / 2) * 0.55, pz = -8.4 - r * 0.42; cy(toon('#f8fafc', { spec: 2 }), [px, 0.06, pz], [0.13, 0.62, 0.13]); add(m('sph', G.sphere(8)), toon('#f8fafc', { spec: 2 }), [px, 0.75, pz], [0, 0, 0], [0.11, 0.13, 0.11]); bx(toon('#dc2626'), [px, 0.56, pz], [0.24, 0.05, 0.24]); }
+      for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) { const px = lx + (k - r / 2) * 0.55, pz = -8.4 - r * 0.42, pn = [cy(toon('#f8fafc', { spec: 2 }), [px, 0.06, pz], [0.13, 0.62, 0.13]), add(m('sph', G.sphere(8)), toon('#f8fafc', { spec: 2 }), [px, 0.75, pz], [0, 0, 0], [0.11, 0.13, 0.11]), bx(toon('#dc2626'), [px, 0.56, pz], [0.24, 0.05, 0.24])]; if (i === 1) (o.T.bwPins = o.T.bwPins || []).push(...pn); } // lane 2 is the one you bowl on; its pins step aside for the real ones
       bx(toon('#111'), [lx, 3.3, -9.4], [4.2, 1.6, 1.8]); bx(W3.mat(['#ff2e9a', '#22d3ee', '#fde047', '#a855f7'][i], { unlit: true }), [lx, 2.48, -8.5], [4.2, 0.12, 0.08]);
       const num = W3.canvasTex('bwNum' + i, 128, 64, (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.font = '900 46px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fde047'; x.fillText(String(i * 2 + 1), w / 2, 50); });
       bx(W3.mat([1, 1, 1], { tex: num, unlit: true }), [lx, 3.4, -8.48], [1.4, 0.7, 0.04]);

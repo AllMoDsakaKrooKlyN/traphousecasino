@@ -122,7 +122,7 @@
     T.nodes = []; T.picks = [];
     T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : T.room[0] === 'cv1' ? SCREEN_VIP : null) : SCREEN_IN; T.dancers = []; T.vipAt = null; T.bar = null; T.stage = null; T.screen = null;
     if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else if (isSpot()) spot(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
-    W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
+    W3.scene = scene; T.scene = scene; T.W3 = W3; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
   }
   // name on the driver's window (or over a seat): a little plate with their name
@@ -406,6 +406,7 @@
     if (!T.on) return; const t = performance.now() / 1000; if (T.pfN !== T.scr) { T.pfN = T.scr; paintFit(); }
     if (T.exit) T.exit.hidden = Math.sin(t * 7) + Math.sin(t * 13.3) > 1.5;
     if (T.dancers && T.dancers.length && root.EMOTES && EMOTES.MOVES) for (const d of T.dancers) { const P = d.P; try { if (!d.b0) d.b0 = P.parts.body.pos.slice(); P.parts.body.pos = d.b0.slice(); P.parts.body.rot = [0, 0, 0]; for (const k in P.parts.bones || {}) P.parts.bones[k].rot = [0, 0, 0]; const ph = (t + d.ph) % 16, mv = ph < 4 ? 'wine' : ph < 7 ? 'shimmy' : ph < 11 ? d.mv : 'bounce'; (EMOTES.MOVES[mv] || EMOTES.MOVES.wine)(P, 0.5, t + d.ph); d.spin.rot = [0, d.ph + t * 0.35, 0]; } catch (e) {} } // the dancers work the pole
+    if (root.BOWL && root.BOWL.cam) { const c = root.BOWL.cam(dt, T); if (c) { R.cam.far = 260; R.cam.near = 0.1; A.camTo(c.pos, c.at, c.fov); try { R.cam.pos = c.pos.slice(); R.cam.at = c.at.slice(); } catch (e) {} return; } } // bowling: your lane, from behind the ball
     const cp = Math.cos(T.pitch), pos = [T.focus[0] + Math.sin(T.yaw) * cp * T.dist, T.focus[1] + Math.sin(T.pitch) * T.dist, T.focus[2] + Math.cos(T.yaw) * cp * T.dist];
     const Bd = BOUNDS[T.room[0]]; if (Bd) { pos[0] = Math.max(-Bd[0], Math.min(Bd[0], pos[0])); pos[1] = Math.max(1, Math.min(Bd[1], pos[1])); pos[2] = Math.max(Bd[2], Math.min(Bd[3], pos[2])); } // stay inside the building
     let at = T.focus; const fov = isDrive() ? 50 : 54;

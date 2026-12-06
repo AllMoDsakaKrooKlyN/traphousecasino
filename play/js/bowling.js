@@ -39,7 +39,7 @@
       bet = BETS[j]; if (!bet) return; if (!A.isOwner()) { if ((S.coins || 0) < bet) { A.toast('You don’t have 🪙' + bet.toLocaleString() + '.'); return; } S.coins -= bet; A.save(); A.paintCoins(); } }
     const pl = i === 1 ? [{ name: 'Player 1', rolls: [] }, { name: 'Player 2', rolls: [] }] : i === 0 ? [{ name: 'You', rolls: [] }, { name: house[0], rolls: [], cpu: house[1] }] : [{ name: 'You', rolls: [] }];
     start({ pl, bet, spot }); }
-  function start(o) { const g = { pl: o.pl, bet: o.bet, spot: o.spot, turn: 0, pins: rack(), ball: null, bx: MID + 30, rolling: false, standBefore: 10, msg: '', over: false, cpuT: 0, t: 0 };
+  function start(o) { const TT = root.THEATER && root.THEATER._T; const g = { three: !!(TT && TT.on && TT.room && TT.room[0] === 'bw1' && TT.scene && root.G3), pl: o.pl, bet: o.bet, spot: o.spot, turn: 0, pins: rack(), ball: null, bx: MID + 30, rolling: false, standBefore: 10, msg: '', over: false, cpuT: 0, t: 0 };
     B.run = g; ui(); say(g, g.pl.length > 1 ? (g.pl[0].name === 'You' ? 'You’re up.' : g.pl[0].name + ' is up.') : 'Line it up and let it roll.'); paint(g); requestAnimationFrame(t => loop(g, t)); }
   function say(g, t) { g.msg = t; const el = document.getElementById('bwMsg'); if (el) el.textContent = t; }
 
@@ -93,7 +93,7 @@
   function loop(g, now) { if (B.run !== g) return; const dt = Math.min(0.033, (now - (g.last || now)) / 1000); g.last = now;
     if (g.rolling) step(g, dt); else if (!g.over && g.pl[g.turn].cpu) { g.cpuT += dt; if (g.cpuT > 1.2) { g.cpuT = -99; cpuRoll(g); } }
     draw(g); requestAnimationFrame(t => loop(g, t)); }
-  function draw(g) { const c = document.getElementById('bwC'); if (!c) return; const x = c.getContext('2d');
+  function draw(g) { if (g.three) return; const c = document.getElementById('bwC'); if (!c) return; const x = c.getContext('2d');
     x.fillStyle = '#0b0718'; x.fillRect(0, 0, W, H);
     // gutters, the lane, the boards, the arrows, the foul line, the deck
     x.fillStyle = '#1f2430'; x.fillRect(LX0 - 22, 0, 22, H); x.fillRect(LX1, 0, 22, H); x.fillStyle = '#2c3240'; x.fillRect(LX0 - 20, 0, 3, H); x.fillRect(LX1 + 17, 0, 3, H);
@@ -121,8 +121,11 @@
         Array.from({ length: 10 }, (_, f) => { const F = fr[f], n = f === 9 ? 3 : 2; return '<div style="flex:' + (f === 9 ? 1.4 : 1) + ';min-width:0;border:1px solid #334155;border-radius:4px;font:800 13px system-ui;text-align:center;background:#f8fafc;color:#111"><div style="display:flex;justify-content:flex-end;gap:1px;height:16px;border-bottom:1px solid #cbd5e1">' + Array.from({ length: n }, (_, k) => '<span style="min-width:11px;border-left:1px solid #cbd5e1;color:' + (F && /X|\//.test(markText(F, k)) ? '#dc2626' : '#111') + '">' + (F ? markText(F, k) : '') + '</span>').join('') + '</div><div style="height:17px;line-height:17px;font:900 14px system-ui;color:#111">' + (F && F.cum != null ? F.cum : '') + '</div></div>'; }).join('') + '</div>'; }).join('') + (g.bet ? '<div style="font-size:11px;text-align:right;opacity:.8">🪙' + g.bet.toLocaleString() + ' on it</div>' : ''); }
 
   function ui() { const g = B.run, el = document.createElement('div'); el.id = 'bwUI'; el.style.cssText = 'position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 10%,#2a1050,#07040f 75%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-family:system-ui;color:#fff;touch-action:none;user-select:none;padding-top:max(8px,env(safe-area-inset-top))';
-    el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;width:min(96vw,520px)"><button class="btn ghost" id="bwQuit" style="padding:5px 10px;width:auto">‹ Quit</button><div id="bwMsg" style="flex:1;font:800 14px system-ui;color:#fde68a;text-align:center"></div></div>' +
-      '<div id="bwCard" style="width:min(96vw,520px)"></div><canvas id="bwC" width="' + W + '" height="' + H + '" style="height:calc(100vh - ' + (g.pl.length * 40 + 72) + 'px);max-width:96vw;aspect-ratio:' + W + '/' + H + ';border-radius:10px;box-shadow:0 10px 40px #000"></canvas>';
+    if (g.three) el.style.background = 'transparent';
+    el.innerHTML = (g.three ? '<canvas id="bwC" width="' + W + '" height="' + H + '" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></canvas>' : '') +
+      '<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(96vw,520px);' + (g.three ? 'background:rgba(8,6,18,.82);border-radius:14px;padding:6px 8px;pointer-events:auto' : '') + '"><div style="display:flex;align-items:center;gap:8px;width:100%"><button class="btn ghost" id="bwQuit" style="padding:5px 10px;width:auto">‹ Quit</button><div id="bwMsg" style="flex:1;font:800 14px system-ui;color:#fde68a;text-align:center"></div></div>' +
+      '<div id="bwCard" style="width:100%"></div></div>' + (g.three ? '<div style="position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:20px;padding:6px 14px;font:700 13px system-ui;color:#e0f2fe;pointer-events:none;white-space:nowrap">↔ slide to line up · ↑ swipe up to roll · curve it to hook</div>' :
+      '<canvas id="bwC" width="' + W + '" height="' + H + '" style="height:calc(100vh - ' + (g.pl.length * 40 + 72) + 'px);max-width:96vw;aspect-ratio:' + W + '/' + H + ';border-radius:10px;box-shadow:0 10px 40px #000"></canvas>');
     document.body.appendChild(el);
     document.getElementById('bwQuit').onclick = async () => { if (g.bet && !g.over && g.pl[1] && g.pl[1].cpu) { const i = await A.dialog('<h3>Walk away?</h3><p>You lose your 🪙' + g.bet.toLocaleString() + ' bet.</p>', [['Walk away', 'btn'], ['Keep bowling', 'btn green']]); if (i !== 0) return; } stop(); };
     const c = document.getElementById('bwC'), pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, performance.now()]; }; let d = null;
@@ -138,6 +141,28 @@
       const third = Math.max(2, Math.floor(P.length / 3)), a1 = Math.atan2(P[third][0] - P[0][0], P[0][1] - P[third][1] || 1), a2 = Math.atan2(e2[0] - P[P.length - third][0], P[P.length - third][1] - e2[1] || 1);
       const spin = Math.max(-1, Math.min(1, (a2 - a1) * 1.4)); roll(g, g.bx, ang, speed, spin); });
     paint(g); }
-  function stop() { B.run = null; const el = document.getElementById('bwUI'); if (el) el.remove(); }
-  root.BOWL = { attach(a) { A = a; }, play, stop, _B: B, _frames: frames, _total: total, _where: where, _paint: paint };
+  function stop() { B.run = null; const el = document.getElementById('bwUI'); if (el) el.remove(); { const tu = document.getElementById('thUI'); if (tu) tu.style.display = ''; } try { const T = root.THEATER._T; (T.bwPins || []).forEach(n => n.hidden = false); if (B.g3 && T.scene) T.scene.kids = T.scene.kids.filter(k => k !== B.g3.root); } catch (e) {} B.g3 = null; }
+
+  // ---------- in the alley: your lane (lane 3), real pins and the ball, seen from behind the foul line ----------
+  const LX = -2.1, KX = 2.6 / (LX1 - LX0), ZH = -7.6, ZF = 4.2, KL = (ZF - ZH) / (FOUL - HEAD), SY = 0.06;
+  const X3 = x => LX + (x - MID) * KX, Z3 = y => y <= HEAD ? ZH - (HEAD - y) * KX : ZH + (y - HEAD) * KL;
+  function g3build(T) { const W3 = T.W3, G = root.G3, m = W3.m, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 2, shin: 120, outline: 0.008 }, o || {}));
+    const rootG = W3.group([0, 0, 0], [0, 0, 0], []), white = toon('#f8fafc'), red = toon('#dc2626'), pins = [];
+    const cyl = m('bwPinCyl', (() => { const c = G.cylinder(1, 1, 1, 14); c.P = c.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return c; })());
+    for (let i = 0; i < 10; i++) { const yaw = W3.group([0, 0, 0]), lay = W3.group([0, 0, 0]); yaw.kids.push(lay);
+      lay.kids.push(W3.node(cyl, white, [0, 0.3, 0], [0, 0, 0], [0.13, 0.6, 0.13])); lay.kids.push(W3.node(cyl, white, [0, 0.64, 0], [0, 0, 0], [0.07, 0.14, 0.07])); lay.kids.push(W3.node(m('sph', G.sphere(10)), white, [0, 0.76, 0], [0, 0, 0], [0.085, 0.1, 0.085])); lay.kids.push(W3.node(cyl, red, [0, 0.6, 0], [0, 0, 0], [0.085, 0.04, 0.085]));
+      rootG.kids.push(yaw); pins.push({ yaw, lay }); }
+    const ball = W3.group([0, 0, 0]), bm = toon('#7c3aed', { spec: 3.2, shin: 220 }); ball.kids.push(W3.node(m('sph', G.sphere(16)), bm, [0, 0, 0], [0, 0, 0], [0.26, 0.26, 0.26]));
+    for (const [dx, dy] of [[0, 0.16], [-0.07, 0.1], [0.07, 0.1]]) ball.kids.push(W3.node(m('sph', G.sphere(8)), toon('#111'), [dx, dy, 0.21], [0, 0, 0], [0.035, 0.035, 0.035]));
+    rootG.kids.push(ball); T.scene.kids.push(rootG); return { root: rootG, pins, ball, scene: T.scene, cz: 8.6 }; }
+  function cam(dt, T) { const g = B.run; if (!g || !g.three || !T || !T.on || !T.scene) return null;
+    if (!B.g3 || B.g3.scene !== T.scene) B.g3 = g3build(T); const q = B.g3; (T.bwPins || []).forEach(n => n.hidden = true);
+    g.pins.forEach((p, i) => { const n = q.pins[i]; n.yaw.hidden = !!p.gone; if (p.gone) return; n.yaw.pos = [X3(p.x), SY + (p.down ? 0.13 : 0), Z3(p.y)];
+      if (p.down) { n.yaw.rot = [0, -(p.a || 0), 0]; n.lay.rot = [0, 0, Math.PI / 2]; n.lay.pos = [-0.4, 0, 0]; } else { n.yaw.rot = [0, 0, 0]; n.lay.rot = [0, 0, 0]; n.lay.pos = [0, 0, 0]; } });
+    const b = g.ball, bx = b ? b.x : g.bx, by = b ? b.y : FOUL + 30; q.ball.hidden = !!(b && b.y < PIT - 20); q.ball.pos = [X3(bx), SY + 0.26 - (b && b.gut ? 0.12 : 0), Z3(by)]; q.ball.rot = [b ? -b.rot : 0, 0, 0];
+    // the camera stays behind the ball, slides down the lane with it, and stops short of the pins so you see them fall
+    const want = b ? Math.max(0.8, Z3(by) + 4.2) : 8.6; q.cz += (want - q.cz) * Math.min(1, dt * (b ? 3 : 2));
+    const tu = document.getElementById('thUI'); if (tu && tu.style.display !== 'none') tu.style.display = 'none'; // the room's chat and buttons step aside while you bowl
+    return { pos: [LX + (b ? (X3(bx) - LX) * 0.25 : (X3(g.bx) - LX) * 0.35), 2.3 - (8.6 - q.cz) * 0.06, q.cz], at: [LX, -0.2, -7.4], fov: 46 }; }
+  root.BOWL = { attach(a) { A = a; }, play, stop, cam, _B: B, _frames: frames, _total: total, _where: where, _paint: paint };
 })(window);
