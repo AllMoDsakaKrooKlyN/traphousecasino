@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [205, 'Glow Zone Laser Tag', ['🔫 New in Uptown: Glow Zone Laser Tag, first person. Stick on the left to move, drag to look, FIRE, RELOAD, SWITCH, DUCK, THROW and SCOPE on the right.', '🗺️ Three arenas: Neon Projects, Glow Alley and Rooftop Blacklight.', '🧟 Crackhead Apocalypse: six blocks of the city at night and waves of crackheads coming for you (3 Suspicious Bags a run).', '🎒 Loadout: your main gun in your hands, your second gun on your back and a tactical. 180 guns in 6 kinds, each one levels up to 10 and unlocks a laser pointer, mags, sights, grip, muzzle brake and gold.', '🧨 Tacticals that don’t hurt anybody: Flash Pop, Glitter Bomb and Decoy Speaker.']],
     [204, 'Uptown stores', ['💎 Frozen Assets Jewelers: big boy chains, iced watches, grillz, earrings and piercings.', '🧥 Drip Lab Boutique: fits in fabrics nobody else has (croc, fox fur, cashmere, gold pavé and more).', '👟 Sole Kings: sneaker colorways made only for Uptown.', '🕶️ Top Shelf Shades & Hats, 🏎️ Uptown Exotic Motors (cars, rims, paint) and 🐅 Exotic Kingdom Pets.', '🛍️ Everything in Uptown’s stores is only sold there, only for Suspicious Bags.']],
     [203, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [202, 'Airport sign', ['✈️ Uptown has an airport button now. Flights are coming soon.']],
