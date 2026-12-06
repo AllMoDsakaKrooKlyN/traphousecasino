@@ -174,8 +174,7 @@ async function pay(hub, op, p, now, mig, ownerOk, clean) {
     for (const id of await orders()) { const o = await order(id); if (!o || (o.st !== 'paid' && o.st !== 'delivered')) continue; const d = new Date((o.at || 0) - 5 * 3600e3).toISOString().slice(0, 10);
       out.total += o.usd; out.orders++; if (d.slice(0, 7) === mon) out.month += o.usd; if (d === day) out.today += o.usd; out.byMethod[o.method] = Math.round(((out.byMethod[o.method] || 0) + o.usd) * 100) / 100; }
     for (const k of ['total', 'month', 'today']) out[k] = Math.round(out[k] * 100) / 100; return out; };
-  if (op === 'payAdmin') { if (!(await ownerOk(p.tok))) return json({ ok: false, error: 'Only the owner.' }); const ever = (await S.get('seenN')) || 0, today = hub.today ? hub.today.size : 0;
-    return json({ ok: true, players: { total: ever, active: today, new24: 0, quiet: Math.max(0, ever - today), newToday: 0, newWeek: 0, onToday: today, since: '', mine: 0 }, stats: await stats(), cfg: await cfg(), secrets: await secOn(), methods: PAY_METHODS }); }
+  if (op === 'payAdmin') { if (!(await ownerOk(p.tok))) return json({ ok: false, error: 'Only the owner.' }); return json({ ok: true, players: await playerStats(hub, now), stats: await stats(), cfg: await cfg(), secrets: await secOn(), methods: PAY_METHODS }); }
   if (op === 'payStart') { const who = String(p.who || '').slice(0, 40), c = await cfg(), bag = p.cur === 'bag', bp = bag ? c.bagPacks[+p.pack] : null, pack = bag ? (bp && { usd: bp.usd, coins: -bp.bags }) : c.packs[+p.pack], method = String(p.method || '');
     if (!who || !pack) return json({ ok: false, error: 'Pick a pack.' });
     const what = pack.coins < 0 ? (-pack.coins) + ' Suspicious Bag' + (pack.coins < -1 ? 's' : '') : pack.coins.toLocaleString('en-US') + ' Bid Whist coins';
@@ -228,6 +227,18 @@ async function gImport(hub, p, now) {
   if (b.step === 'c') { await S.put('codes', b.codes || []); mig.step = 'c'; await S.put('mig', mig); return json({ ok: true }); }
   if (b.step === 'o') { const L = []; for (const o of b.orders || []) { await S.put('po:' + o.id, o); L.push(o.id); } const have = (await S.get('poList')) || []; await S.put('poList', have.filter(x => !L.includes(x)).concat(L).slice(-3000)); mig.step = 'o'; await S.put('mig', mig); return json({ ok: true }); }
   if (b.step === 'p') { for (const k in (b.pics || {})) if (!(await S.get('cp:' + k))) await S.put('cp:' + k, b.pics[k]); mig.pics = (mig.pics || 0) + Object.keys(b.pics || {}).length; mig.step = 'p'; await S.put('mig', mig); return json({ ok: true }); }
+  if (b.step === 's') { for (const r of b.rows || []) { if (!r.f) continue; const k = 'sn:' + r.f, have = await S.get(k); if (!have || have.a > r.a) await S.put(k, { a: r.a, d: have && have.d > r.d ? have.d : r.d, o: r.o || (have && have.o) || 0 }); } mig.seen = (mig.seen || 0) + (b.rows || []).length; await S.put('mig', mig); return json({ ok: true }); }
   if (b.step === 'done') { mig.ready = true; mig.step = 'done'; mig.at = now; await S.put('mig', mig); return json({ ok: true, ready: true }); }
   return json({ ok: false, error: 'Unknown batch.' });
 }
+
+// ---------- counting players (the same way Google did): once ever and once a day per player; the owner's phones don't count ----------
+const nyDay = t => new Date(t - 5 * 3600e3).toISOString().slice(0, 10);
+export async function seenMark(hub, pid, own, now) { hub.sn = hub.sn || new Map(); const day = nyDay(now), ck = pid + (own ? 'o' : ''); if (hub.sn.get(ck) === day) return; hub.sn.set(ck, day); if (hub.sn.size > 300000) hub.sn.clear();
+  const S = hub.state.storage, mig = (await S.get('mig')) || {}; if (!mig.ready) return; const k = 'sn:' + await lockbox(mig.key).fp('pid:' + pid), r = (await S.get(k)) || { a: now, d: '', o: 0 };
+  if (r.d !== day || (own && !r.o)) { r.d = day; if (own) r.o = 1; await S.put(k, r); } }
+async function playerStats(hub, now) { const S = hub.state.storage, day = nyDay(now), wk = nyDay(now - 6 * 864e5), all = []; let cur;
+  do { const m = await S.list({ prefix: 'sn:', limit: 1000, startAfter: cur }); for (const [k, v] of m) { all.push(v); cur = k; } if (m.size < 1000) break; } while (true);
+  const them = all.filter(r => !r.o), active = them.filter(r => r.d >= wk).length;
+  return { total: them.length, active, new24: them.filter(r => r.a >= now - 864e5).length, quiet: them.length - active, newToday: them.filter(r => nyDay(r.a) === day).length, newWeek: them.filter(r => nyDay(r.a) >= wk).length, onToday: them.filter(r => r.d === day).length,
+    since: all.length ? nyDay(Math.min(...all.map(r => r.a))) : day, mine: all.length - them.length }; }

@@ -706,7 +706,12 @@ function cfFwd_(p) { const u = cfUrl_(); if (!u) return null; try { const q = JS
 function cfOk_(p) { const n = String(p.n || ''); if (!/^[A-Za-z0-9]{16,64}$/.test(n)) return { ok: false }; const C = CacheService.getScriptCache(), h = C.get('cfn_' + n); if (!h || h !== String(p.h || '')) return { ok: false }; C.remove('cfn_' + n); return { ok: true }; }
 function cfSend_(o) { const u = cfUrl_(); if (!u) throw new Error('no fast server'); const d = JSON.stringify(o), n = tok_(); CacheService.getScriptCache().put('cfn_' + n, Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, d, Utilities.Charset.UTF_8)), 600);
   const r = UrlFetchApp.fetch(u, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ op: 'gImport', n: n, d: d }), muteHttpExceptions: true }); const j = JSON.parse(r.getContentText() || '{}'); if (!j.ok) throw new Error(j.error || ('fast server ' + r.getResponseCode())); return j; }
-function cfSync_() { const pr = PropertiesService.getScriptProperties(); let step = pr.getProperty('CF_STEP') || 'k'; if (step === 'fwd' || step === 'bad') return; const t0 = Date.now(), note = function (s) { pr.setProperty('CF_LAST', new Date().toISOString() + ' ' + s); };
+function cfSync_() { const pr = PropertiesService.getScriptProperties(); let step = pr.getProperty('CF_STEP') || 'k';
+  if (step === 'fwd' && pr.getProperty('CF_SEEN') !== '1') { // the player counts (who came to the game and when), sent once
+    const sh = seenSheet_(), last = sh.getLastRow(), from = +(pr.getProperty('CF_SEENROW') || 2), d = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'America/New_York', 'yyyy-MM-dd') : String(x); };
+    for (let r = from; r <= last; r += 400) { const v = sh.getRange(r, 1, Math.min(400, last - r + 1), 4).getValues(); cfSend_({ step: 's', rows: v.filter(function (x) { return x[0]; }).map(function (x) { return { f: String(x[0]), a: x[1] instanceof Date ? x[1].getTime() : Date.parse(String(x[1]) + 'T12:00:00-05:00') || 0, d: d(x[2]), o: x[3] ? 1 : 0 }; }) }); pr.setProperty('CF_SEENROW', String(r + 400)); }
+    pr.setProperty('CF_SEEN', '1'); pr.setProperty('CF_LAST', new Date().toISOString() + ' player counts sent'); return; }
+  if (step === 'fwd' || step === 'bad') return; const t0 = Date.now(), note = function (s) { pr.setProperty('CF_LAST', new Date().toISOString() + ' ' + s); };
   if (pr.getProperty('ENC_DONE') !== '1') { note('waiting for encryption to finish'); return; }
   const C = CacheService.getScriptCache(); if (C.get('CF_BUSY')) return; C.put('CF_BUSY', '1', 90);
   try { while (Date.now() - t0 < 40000) {

@@ -2,7 +2,7 @@
    Check-ins (who's online), friend status, invites and the owner's gifts run here. Everything else (Google sign-in,
    saved progress, payments, gift codes) is passed straight through to the original Google server, so nobody loses anything.
    If this server is down or the day gets too busy, the app goes back to the Google servers by itself, and both share one player pool. */
-import { moved, MOVED } from './moved.js';
+import { moved, MOVED, seenMark } from './moved.js';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
 const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: CORS });
 // Encryption: a save is stored under a fingerprint of the player's sign-in key and locked with a key made from it,
@@ -213,7 +213,7 @@ export class Hub {
       { const day = new Date(now - 5 * 3600e3).toISOString().slice(0, 10); if (this.cday !== day) { this.cday = day; this.today = new Set((await this.state.storage.get('today_' + day)) || []); } } // read today's list from disk, even right after a restart
       return json({ ok: true, hits: this.hits, online: live.size, today: this.today ? this.today.size : 0, ever: (await this.state.storage.get('seenN')) || 0 }); }
     if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
-    if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' });
+    if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); try { await seenMark(this, me, String(p.o) === '1', now); } catch (e) {}
       this.on.set(me, { name: clean(p.name, 14) || 'Player', at: now, code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), open: String(p.open) === '1' });
       if (this.on.size > 200000) for (const [k, v] of this.on) if (now - v.at > 6 * 3600e3) this.on.delete(k);
       const inv = (this.inv.get(me) || []).filter(x => now - x.at < 15 * 60000); this.inv.delete(me);
