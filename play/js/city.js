@@ -39,11 +39,11 @@
   function ui() { let u = document.getElementById('ctUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'ctUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui;color:#fff'; document.body.appendChild(u); paintUI(); }
   function paintUI() { const u = document.getElementById('ctUI'); if (!u) return; const c = CITIES[C.i], b = C.blocks[C.i], S = A.state(), mine = b && S.crew && S.crew.id === b.id;
     const pill = 'pointer-events:auto;background:rgba(0,0,0,.6);border:2px solid #ffcc33;border-radius:30px;color:#ffcc33;padding:7px 14px;font:900 15px system-ui;cursor:pointer';
-    u.innerHTML = '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:8px"><button id="ctHome" style="' + pill + '">‹ Home</button><button id="ctBus" style="' + pill + '">🚏 Bus stop</button></div>' +
+    u.innerHTML = '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:8px"><button id="ctHome" style="' + pill + '">‹ Home</button><button id="ctBus" style="' + pill + '">🚏 Bus stop</button>' + (root.CITYSPOTS && root.CITYSPOTS.SPOTS[C.i] ? '<button id="ctSpots" style="' + pill + ';border-color:#22d3ee;color:#a5f3fc">📍 Spots</button>' : '') + '</div>' +
       '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));max-width:44vw;text-align:right;background:rgba(0,0,0,.55);border-radius:14px;padding:6px 12px"><div style="font:900 20px system-ui;color:#ffcc33">' + esc(c.name) + '</div><div style="font-size:12.5px;opacity:.9">' + (b ? 'Run by <b>' + esc(b.by || b.name) + ' [' + esc(b.tag) + ']</b><br>' + esc(b.name) + (b.wins ? ' · held off ' + b.wins + ' challenge' + (b.wins > 1 ? 's' : '') : '') : 'Nobody runs this block.') + '</div></div>' +
       '<div style="position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center">' + (mine ? '<div style="background:rgba(0,0,0,.6);border-radius:30px;padding:9px 16px;font:900 15px system-ui;color:#86efac">👑 Your crew runs this block</div>' :
         '<button id="ctHit" style="pointer-events:auto;background:linear-gradient(135deg,#ef4444,#991b1b);border:2px solid #fecaca;border-radius:30px;color:#fff;padding:10px 20px;font:900 17px system-ui;box-shadow:0 0 18px rgba(239,68,68,.6);cursor:pointer">⚔️ ' + (b ? 'Challenge [' + esc(b.tag) + ']' : 'Take this block') + '</button>') + '</div>';
-    u.querySelector('#ctHome').onclick = () => { A.sfx('click'); close(); A.back(); }; u.querySelector('#ctBus').onclick = () => { A.sfx('click'); busStop(); };
+    u.querySelector('#ctHome').onclick = () => { A.sfx('click'); close(); A.back(); }; u.querySelector('#ctBus').onclick = () => { A.sfx('click'); busStop(); }; const sp = u.querySelector('#ctSpots'); if (sp) sp.onclick = () => { A.sfx('click'); root.CITYSPOTS.menu(C.i); };
     const h = u.querySelector('#ctHit'); if (h) h.onclick = challenge; }
 
   async function challenge() { if (C.busy) return; const S = A.state(), c = CITIES[C.i], b = C.blocks[C.i];
@@ -122,5 +122,5 @@
     return scene; }
   let t = 0; function frame(dt) { if (!C.on) return; t += dt; const R = A.R(); if (R) R.cam.far = 260; const s = Math.sin(t * 0.18); A.camTo([-3 + s * 2.2, 4.2, 19], [s * 0.8, 4.6, -3], 52); }
 
-  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, active: () => C.on, CITIES, _C: C };
+  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, active: () => C.on, CITIES, _C: C, _A: () => A };
 })(window);

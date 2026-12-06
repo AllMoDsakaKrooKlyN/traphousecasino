@@ -21,6 +21,13 @@
     ['cb3', '🍸 Lil Mike’s After Hours', 'spot', 'Basement spot that opens when everything else closes. Free to walk in.']];
   ROOMS.push(['ar1', '🕹️ Lil Ray’s Arcade', 'spot', 'Seven cabinets, sticky buttons, the change machine works sometimes.'],
     ['ph1', '🎱 Slim Jimmy’s Billiards', 'spot', 'Dive pool hall. Crooked cues, cheap beer, Slim Jimmy takes all bets.'], ['ph2', '🎱 The Velvet Cue Lounge', 'spot', 'Upscale tables, dim lights, Miss Velvet don’t miss much.'], ['ph3', '🎱 Old Man Pockets’ Pool Hall', 'spot', 'Been open since forever. Old Man Pockets has seen every trick.']);
+  // the other cities (ride the bus): Eastside has the lanes, a theater and two hangouts; Southside has Hood Golf
+  ROOMS.push(['in3', '🎬 Eastside Cinema', 'inside', 'One screen, cracked leather seats, the popcorn machine never turns off.'],
+    ['bw1', '🎳 Strike City Lanes', 'spot', 'Eight lanes, neon over the pins, shoe rental smells like it. Big Earl takes bets.'],
+    ['es1', '🍗 Big Mama’s Wing Spot', 'spot', 'Open all night. Lemon pepper wet, the TV always on the game, booths by the window.'],
+    ['es2', '🌃 The Rooftop on 9th', 'spot', 'Up the back stairs: string lights, couches, the whole city lit up behind you.'],
+    ['hg1', '⛳ Hood Golf', 'spot', 'Hitting bays over a lit-up field of targets. Hit ’em close for big points. Lil Birdie takes bets.']);
+  const CITY_ROOMS = { in3: 0, bw1: 0, es1: 0, es2: 0, hg1: 1 }; // which bus city each one is in (CITY.CITIES index)
   const POOLS = { ph1: ['#2a1a10', '#22c55e', 'SLIM JIMMY’S BILLIARDS · CASH GAMES DAILY'], ph2: ['#1a0d20', '#a855f7', 'THE VELVET CUE LOUNGE · DRESS NICE'], ph3: ['#2a2418', '#f59e0b', 'OLD MAN POCKETS’ POOL HALL · EST. LONG AGO'] };
   const CLUBS = { cb1: 1, cv1: 1, cb2: 1, cb3: 1 }, isClub = () => T.room && CLUBS[T.room[0]];
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
@@ -28,7 +35,7 @@
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
   const roomOf = id => ROOMS.find(r => r[0] === id);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
-  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5] };
+  const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5], in3: [19, 11.4, -13, 17.4], bw1: [14, 7.6, -9.4, 9.5], es1: [14, 7.6, -9.4, 9.5], es2: [14, 9, -9.4, 9.5], hg1: [14, 9, -9.4, 9.5] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
 
   // ---------- picking a theater ----------
@@ -38,7 +45,7 @@
     try { const j = await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'bcGet' }) }).then(r => r.json()); if (j.lob) T.lob = j.lob; } catch (e) {}
     const playing = T.lob.movie && T.lob.movie.yt ? '▶️ Now showing: <b>' + esc(T.lob.movie.title || 'something good') + '</b>' : '⬛ Nothing on the screen yet. Hang out and chat till it starts.';
     A.dialog('<h3>🎬 Movies</h3><p class="sub">No mics, no cameras, just the movie and the chat. Up to 100 people in each one. Tap anybody to see who they are and add them.</p><p>' + playing + '</p>',
-      ROOMS.filter(r => r[2] !== 'spot' || r[0] === 'bb1').map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
+      ROOMS.filter(r => (r[2] !== 'spot' || r[0] === 'bb1') && !(r[0] in CITY_ROOMS)).map(r => [r[1] + ' <small style="opacity:.8">· ' + (counts[r[0]] || 0) + '/100</small><br><small style="font-weight:600;opacity:.75">' + esc(r[3]) + '</small>', 'btn' + (r[2] === 'drive' ? ' green' : ''), () => setTimeout(() => enter(r[0]), 40)])
         .concat(A.isOwner() ? [['📺 Put something on the screen', 'btn purple', () => setTimeout(ownerScreen, 40)]] : []).concat([['Close', 'btn ghost']]));
   }
   async function poolMenu() { // every pool hall in one place
@@ -75,7 +82,7 @@
     if (CLUBS[id] && !(await gate(id))) return;
     const r = roomOf(id); if (!r || !(A.fast() || T.testFast)) { A.toast('Movies need the internet.'); return; }
     leave(true); T.on = true; T.room = r; T.roster = new Map(); T.chat = []; T.me = 0; T.retry = 0; T.drivers = new Map();
-    T.yaw = 0; T.pitch = isDrive() ? 0.3 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false;
+    T.yaw = 0; T.pitch = isDrive() ? 0.3 : id === 'hg1' ? 0.16 : isSpot() ? 0.38 : 0.2; T.dist = isDrive() ? 46 : id === 'hg1' ? 30 : isSpot() ? (id === 'ck1' ? 22 : 15) : 19; T.focus = homeFocus(); T.fit = false; T.clean = false; T.chatOpen = false;
     A.enter(); buildUI(); connect();
   }
   function connect() {
@@ -97,11 +104,12 @@
   async function drinks() { const pct = (root.GC ? root.GC('drinkPct') : 100) / 100, DRINKS2 = DRINKS.map(d => [d[0], d[1], Math.round(d[2] * pct)]); const S = A.state(), i = await A.dialog('<h3>🍹 The bar</h3><p class="sub">The bartender nods at you. What you drinking?</p>', DRINKS2.map(d => [d[0] + ' ' + d[1] + ' · 🪙' + d[2].toLocaleString(), 'btn']).concat([['‹ Back', 'btn ghost']]));
     const d = DRINKS2[i]; if (!d) return; if (!A.isOwner()) { if ((S.coins || 0) < d[2]) { A.toast('You need 🪙' + d[2].toLocaleString() + '.'); return; } S.coins -= d[2]; A.save(); A.paintCoins(); }
     A.toast(d[0] + ' ' + d[1] + '. Cheers.', 2500); try { if (T.ws && T.ws.readyState === 1) T.ws.send(JSON.stringify({ t: 'say', text: d[0] + ' got a ' + d[1] })); } catch (e) {} }
-  function homeFocus() { return isDrive() ? [0, 2, 10] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
+  function homeFocus() { return isDrive() ? [0, 2, 10] : T.room[0] === 'hg1' ? [0, 2, -25] : isSpot() ? (T.room[0] === 'ck1' ? [0, 2, 5] : [0, 2.2, -1]) : [0, 3.5, -5]; }
   function leave(quiet) {
     const was = T.on; T.on = false; clearInterval(T.ping); if (T.ws) { const w = T.ws; T.ws = null; try { w.close(); } catch (e) {} }
     const ui = document.getElementById('thUI'); if (ui) ui.remove(); killScreen(); fullOff(); T.nodes = []; T.picks = []; try { const R = A.R(); if (R) { delete R.cam.far; delete R.cam.near; } } catch (e) {}
-    if (was && !quiet) A.goHome();
+    const city = T.room && CITY_ROOMS[T.room[0]];
+    if (was && !quiet) { A.goHome(); if (city !== undefined && root.CITY) setTimeout(() => root.CITY.open(city), 60); } // back out onto that city's block
   }
   // the owner changed what's on: everybody's screen follows
   function lob(L) { if (!L || typeof L !== 'object') return; const old = T.lob.movie && T.lob.movie.yt + T.lob.movie.at, now2 = L.movie && L.movie.yt + L.movie.at; T.lob = L; if (T.on && old !== now2) { killScreen(); paintInfo(); } }
@@ -342,6 +350,7 @@
     if (CLUBS[id]) club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (POOLS[id]) poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (id === 'ar1') arcadeRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
+    else if (root.CITYSPOTS && root.CITYSPOTS.has(id)) root.CITYSPOTS.build(id, { W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT, npc: (look, at, ry) => npc(W3, scene, look, at, ry), T, R: () => A.R() });
     else if (id === 'bb1') {
       room('spWallBB', '#e8e1cf', 'UNCLE RELL’S CUTS · NO CUSSIN (WE CUSS)', '#b8102e', tile('spTileBB', '#111', '#eee'));
       // the TV up on the wall (it shows whatever is on in the theaters), the mirror, the chairs, the waiting bench
@@ -402,7 +411,7 @@
     let at = T.focus; const fov = isDrive() ? 50 : 54;
     if (T.fit && T.scr) { const S = T.scr, tn = Math.tan(fov * Math.PI / 360), Hh = Math.max(1, innerHeight), Ww = Math.max(1, innerWidth), band = T.clean ? Hh * 0.96 : Hh - 128, px = Math.max(80, Math.min(band, Ww * 0.96 * S.h / S.w)), d = S.h * Hh / (2 * tn * px); // the whole screen fits between the top buttons and the chat line, nothing over it
       pos[0] = S.c[0]; pos[1] = S.c[1]; pos[2] = S.c[2] + d; at = [S.c[0], pos[1], S.c[2]]; }
-    R.cam.far = 260; R.cam.near = 0.2; A.camTo(pos, at, fov);
+    R.cam.far = T.room && T.room[0] === 'hg1' ? 450 : 260; R.cam.near = 0.2; A.camTo(pos, at, fov);
     placeScreen(R);
   }
   function proj(R, v) { const q = R.project(v), c = R.cam, f = [c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]], d = [v[0] - c.pos[0], v[1] - c.pos[1], v[2] - c.pos[2]];
@@ -444,6 +453,9 @@
     document.getElementById('thWho').onclick = () => whoList();
     if (POOLS[T.room[0]] && root.POOL) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;pointer-events:auto';
       const b = document.createElement('button'); b.className = 'btn green'; b.style.cssText = 'padding:7px 14px;font-size:15px;width:auto'; b.textContent = '🎱 Rack ’em up'; b.onclick = () => { const t = (T.tables || [])[0]; if (t) { T.fit = false; T.focus = t.slice(); T.dist = 9; T.pitch = 0.6; } setTimeout(() => root.POOL.play(T.room[0]), 500); }; bar.appendChild(b); ui.appendChild(bar); }
+    const game = { bw1: [root.BOWL, '🎳 Bowl'], hg1: [root.HGOLF, '⛳ Hit balls'] }[T.room[0]];
+    if (game && game[0]) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;pointer-events:auto';
+      const b = document.createElement('button'); b.className = 'btn green'; b.style.cssText = 'padding:7px 14px;font-size:15px;width:auto'; b.textContent = game[1]; b.onclick = () => game[0].play(T.room[0]); bar.appendChild(b); ui.appendChild(bar); }
     if (T.room[0] === 'ar1' && root.ARCADE) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:94vw';
       root.ARCADE.GAMES.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.style.cssText = 'padding:5px 10px;font-size:13px;width:auto;border:2px solid ' + g.col; b.textContent = g.icon + ' ' + g.name; b.onclick = () => root.ARCADE.play(g.id); bar.appendChild(b); }); ui.appendChild(bar); }
     if (isClub()) { const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 46px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;max-width:92vw';
@@ -497,5 +509,5 @@
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) card(best.p); }
 
-  root.THEATER = { attach(a) { A = a; }, menu, poolMenu, enter, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+  root.THEATER = { attach(a) { A = a; }, menu, poolMenu, enter, CITY_ROOMS, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
 })(window);
