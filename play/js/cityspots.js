@@ -4,7 +4,9 @@
 (function (root) {
   'use strict';
   const IDS = { bw1: 1, es1: 1, es2: 1, hg1: 1 };
-  const SPOTS = { 0: [['bw1', '🎳', 'Lanes'], ['in3', '🎬', 'Cinema'], ['es1', '🍗', 'Wings'], ['es2', '🌃', 'Rooftop']], 1: [['hg1', '⛳', 'Hood Golf']] };
+  const SPOTS = { 0: [['bw1'], ['in3'], ['es1'], ['es2']], 1: [['hg1'], ['@crib', '🏡 Out of Town Spot', 'Your other crib: a small house with a huge garage. Store your cars, stash what can’t get stolen, upgrade it.', () => root.CRIB && root.CRIB.open()]],
+    2: [['@chop', '🔧 Northside Chop Shop', 'Motors, pipes, nitrous and alarms. Only sold here. It all shows on your car.', () => root.CHOP && root.CHOP.shop()], ['@body', '🩹 Body shop', 'Car got jacked? The cops bring it back beat up. Get it fixed here.', () => root.CHOP && root.CHOP.body()],
+      ['@bike', '🏍️ Two Wheel Kings', '200 bikes, no two alike. Buy one and race it.', () => root.BIKES && root.BIKES.shop()], ['@drag', '🏁 The Strip on Kessler Ave', 'Street drag racing. Race for coins or put your title up.', () => root.DRAG && root.DRAG.open()]] };
 
   function build(id, o) { ({ bw1: lanes, es1: wings, es2: rooftop, hg1: golf })[id](o); }
 
@@ -112,8 +114,8 @@
 
   // ---------- the Spots button on a city's block ----------
   function menu(i) { const L = SPOTS[i]; if (!L || !root.THEATER) return; const A = root.CITY && root.CITY._A ? root.CITY._A() : null; const R = root.THEATER.ROOMS;
-    const pick = L.map(s => R.find(r => r[0] === s[0])).filter(Boolean); if (!A) return;
-    A.dialog('<h3>📍 Spots in ' + (root.CITY.CITIES[i] || {}).name + '</h3><p class="sub">Walk in and hang out. Everybody inside sees you.</p>', pick.map(r => [r[1] + '<br><small style="font-weight:600;opacity:.75">' + r[3] + '</small>', 'btn', () => setTimeout(() => { root.CITY.close(); root.THEATER.enter(r[0]); }, 40)]).concat([['‹ Back', 'btn ghost']])); }
+    if (!A) return; const pick = L.map(s => s[0][0] === '@' ? [s[1], s[2], () => s[3]()] : (r => r && [r[1], r[3], () => { root.CITY.close(); root.THEATER.enter(r[0]); }])(R.find(r => r[0] === s[0]))).filter(Boolean);
+    A.dialog('<h3>📍 Spots in ' + (root.CITY.CITIES[i] || {}).name + '</h3>', pick.map(r => [r[0] + '<br><small style="font-weight:600;opacity:.75">' + r[1] + '</small>', 'btn', () => setTimeout(r[2], 40)]).concat([['‹ Back', 'btn ghost']])); }
 
   root.CITYSPOTS = { has: id => !!IDS[id], build, menu, SPOTS };
 })(window);

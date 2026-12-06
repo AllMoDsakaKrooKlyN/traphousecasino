@@ -34,12 +34,15 @@
   // ---------- going there ----------
   async function open(i) { if (!hood()) return A.toast('Turn on “All the way hood” in Settings to ride to the other blocks.');
     C.i = i; C.on = true; A.enter(); ui(); A.sfx('click'); if (Date.now() - C.at > 20000) { await refresh(); A.rebuild(); } sync(); }
-  function close() { C.on = false; const u = document.getElementById('ctUI'); if (u) u.remove(); }
+  // a place on this block with its own 3D scene (the drag strip, the shops, the crib): it takes over the block until it's done
+  function sub(o) { const was = C.sub; if (was && was !== o) { try { was.close && was.close(); } catch (e) {} } C.sub = o; const u = document.getElementById('ctUI'); if (u) u.remove(); A.rebuild(); }
+  function endSub() { const o = C.sub; C.sub = null; try { o && o.close && o.close(); } catch (e) {} if (C.on) { ui(); A.rebuild(); } }
+  function close() { if (C.sub) { const o = C.sub; C.sub = null; try { o.close && o.close(); } catch (e) {} } C.on = false; const u = document.getElementById('ctUI'); if (u) u.remove(); }
 
   function ui() { let u = document.getElementById('ctUI'); if (u) u.remove(); u = document.createElement('div'); u.id = 'ctUI'; u.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;font-family:system-ui;color:#fff'; document.body.appendChild(u); paintUI(); }
   function paintUI() { const u = document.getElementById('ctUI'); if (!u) return; const c = CITIES[C.i], b = C.blocks[C.i], S = A.state(), mine = b && S.crew && S.crew.id === b.id;
     const pill = 'pointer-events:auto;background:rgba(0,0,0,.6);border:2px solid #ffcc33;border-radius:30px;color:#ffcc33;padding:7px 14px;font:900 15px system-ui;cursor:pointer';
-    u.innerHTML = '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:8px"><button id="ctHome" style="' + pill + '">‹ Home</button><button id="ctBus" style="' + pill + '">🚏 Bus stop</button>' + (root.CITYSPOTS && root.CITYSPOTS.SPOTS[C.i] ? '<button id="ctSpots" style="' + pill + ';border-color:#22d3ee;color:#a5f3fc">📍 Spots</button>' : '') + '</div>' +
+    u.innerHTML = '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;max-width:54vw"><button id="ctHome" style="' + pill + '">‹ Home</button><button id="ctBus" style="' + pill + '">🚏 Bus stop</button>' + (root.CITYSPOTS && root.CITYSPOTS.SPOTS[C.i] ? '<button id="ctSpots" style="' + pill + ';border-color:#22d3ee;color:#a5f3fc">📍 Spots</button>' : '') + '</div>' +
       '<div style="position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));max-width:44vw;text-align:right;background:rgba(0,0,0,.55);border-radius:14px;padding:6px 12px"><div style="font:900 20px system-ui;color:#ffcc33">' + esc(c.name) + '</div><div style="font-size:12.5px;opacity:.9">' + (b ? 'Run by <b>' + esc(b.by || b.name) + ' [' + esc(b.tag) + ']</b><br>' + esc(b.name) + (b.wins ? ' · held off ' + b.wins + ' challenge' + (b.wins > 1 ? 's' : '') : '') : 'Nobody runs this block.') + '</div></div>' +
       '<div style="position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center">' + (mine ? '<div style="background:rgba(0,0,0,.6);border-radius:30px;padding:9px 16px;font:900 15px system-ui;color:#86efac">👑 Your crew runs this block</div>' :
         '<button id="ctHit" style="pointer-events:auto;background:linear-gradient(135deg,#ef4444,#991b1b);border:2px solid #fecaca;border-radius:30px;color:#fff;padding:10px 20px;font:900 17px system-ui;box-shadow:0 0 18px rgba(239,68,68,.6);cursor:pointer">⚔️ ' + (b ? 'Challenge [' + esc(b.tag) + ']' : 'Take this block') + '</button>') + '</div>';
@@ -57,7 +60,7 @@
     catch (e) { C.busy = false; A.toast(esc(e.message || 'No connection.')); } }
 
   // ---------- the block ----------
-  function build(W3) {
+  function build(W3) { if (C.sub && C.sub.build) return C.sub.build(W3);
     const m = W3.m, G = root.G3, c = CITIES[C.i], b = C.blocks[C.i], scene = W3.group([0, 0, 0], [0, 0, 0], []), toon = (col, o) => W3.mat(col, Object.assign({ toon: 2, spec: 0.25, shin: 24, outline: 0.01 }, o || {}));
     const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => add(m('box', G.box(1, 1, 1)), mat, p, r, s);
     const cy = (mat, p, s, r) => add(m('cylC16', (() => { const g = G.cylinder(1, 1, 1, 16); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s);
@@ -120,7 +123,7 @@
     W3.scene = scene; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     A.camTo([-3, 4.2, 19], [0, 4.6, -3], 52);
     return scene; }
-  let t = 0; function frame(dt) { if (!C.on) return; t += dt; const R = A.R(); if (R) R.cam.far = 260; const s = Math.sin(t * 0.18); A.camTo([-3 + s * 2.2, 4.2, 19], [s * 0.8, 4.6, -3], 52); }
+  let t = 0; function frame(dt) { if (!C.on) return; if (C.sub) { if (C.sub.frame) C.sub.frame(dt); return; } t += dt; const R = A.R(); if (R) R.cam.far = 260; const s = Math.sin(t * 0.18); A.camTo([-3 + s * 2.2, 4.2, 19], [s * 0.8, 4.6, -3], 52); }
 
-  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, active: () => C.on, CITIES, _C: C, _A: () => A };
+  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, active: () => C.on, sub, endSub, CITIES, _C: C, _A: () => A };
 })(window);

@@ -222,13 +222,24 @@
     c_decal: { name: '🔥 Decals', list: uniq(DECALS) }, c_plate: { name: '🔖 Plate', list: uniq(PLATES) }, c_extra: { name: '🎲 Extras', list: uniq(EXTRAS) }, c_spk: { name: '🔊 Speakers', list: uniq(SPEAKERS) }, c_amp: { name: '🎛️ Amps', list: uniq(AMPLIST) },
     c_spin: { name: '🌀 Spinner mod', mod: 1, list: [['none', 'No spinner mod', 0, {}], ['spin', 'Spinner mod: any rims you put on spin', 0, { spin: 1 }]] },
     c_sw: { name: '🕹️ Switches', mod: 1, list: [['none', 'No switches', 0, {}], ['sw', 'Hydraulic switches: a controller pops up at the table and your car moves with your finger', 0, { sw: 1 }], ['sw2', 'Pro switches: faster, higher hops and a 3-wheel button', 0, { sw: 2 }]] },
-    c_glowsw: { name: '🌈 Glow switch', mod: 1, list: [['none', 'No glow switch', 0, {}], ['gsw', 'Underglow switch: change the color under your car while you play', 0, { gsw: 1 }]] }
+    c_glowsw: { name: '🌈 Glow switch', mod: 1, list: [['none', 'No glow switch', 0, {}], ['gsw', 'Underglow switch: change the color under your car while you play', 0, { gsw: 1 }]] },
+    // Northside chop shop only (they show on the car; hp makes it faster on the drag strip). Bought in Northside, never in the Garage.
+    c_motor: { name: '🔧 Motor', mod: 1, north: 1, list: [['none', 'Whatever came in it', 0, { hp: 0 }], ['rebuilt', 'Rebuilt stock motor', 6000, { hp: 40 }], ['cam', 'Lumpy cam & headers', 14000, { hp: 80, look: 'headers' }],
+      ['stacks', 'Velocity stacks through the hood', 26000, { hp: 130, look: 'stacks' }], ['scoop', 'Big hood scoop & 4-barrel', 34000, { hp: 160, look: 'scoop' }], ['turbo', 'Single turbo, pipes through the grille', 48000, { hp: 210, look: 'turbo' }],
+      ['twin', 'Twin turbos poking out the hood', 70000, { hp: 280, look: 'twin' }], ['blower', 'Blower sticking out the hood', 95000, { hp: 350, look: 'blower' }], ['blower2', 'Polished blower with a bug catcher', 140000, { hp: 430, look: 'blower2' }],
+      ['tunnel', 'Tunnel ram, two carbs up top', 180000, { hp: 500, look: 'tunnel' }], ['monster', 'The Monster: twin blowers, chrome everything', 300000, { hp: 650, look: 'monster' }]] },
+    c_pipes: { name: '🔥 Pipes', mod: 1, north: 1, list: [['none', 'Under the car like normal', 0, { hp: 0 }], ['side', 'Side pipes under the doors', 9000, { hp: 15, look: 'side' }], ['sidec', 'Chrome side pipes', 16000, { hp: 20, look: 'side', chrome: 1 }],
+      ['zoomies', 'Zoomies out the front fenders', 24000, { hp: 30, look: 'zoomies' }], ['dumps', 'Open dumps behind the front wheels', 12000, { hp: 20, look: 'dumps' }], ['stackx', 'Stacks out the bed (big rig style)', 20000, { hp: 15, look: 'stackx' }],
+      ['flame', 'Flame-thrower tips (they spit fire)', 40000, { hp: 25, look: 'flame' }], ['headerx', 'Headers coming out the hood', 32000, { hp: 35, look: 'headerx' }]] },
+    c_nos: { name: '💨 Nitrous', mod: 1, north: 1, list: [['none', 'No juice', 0, { hp: 0 }], ['one', 'One bottle in the back seat', 15000, { hp: 0, nos: 1 }], ['two', 'Two bottles', 32000, { hp: 0, nos: 2 }], ['three', 'Three bottles (blue)', 55000, { hp: 0, nos: 3 }]] },
+    c_alarm: { name: '🚨 Alarm', mod: 1, north: 1, list: [['none', 'No alarm', 0, {}], ['basic', 'Chirp alarm (stops most of them)', 5000, { al: 0.6 }], ['kill', 'Alarm and kill switch (stops nearly all)', 15000, { al: 0.9 }], ['gps', 'Alarm, kill switch and GPS tracker (stops all of them)', 40000, { al: 1 }]] },
+    c_dmg: { name: '🩹 Damage', mod: 1, north: 1, list: [['none', 'Clean', 0, {}], ['jacked', 'Got jacked: dirty, glass busted, rims bent', 0, { d: 1 }]] }
   };
   if (BGx) { BGx.add('c_spin', 'spin', 3); BGx.add('c_sw', 'sw', 4); BGx.add('c_sw', 'sw2', 8); BGx.add('c_glowsw', 'gsw', 3); RIMS.forEach(r => { if (/^donk3[46]_/.test(r[0])) BGx.add('c_rims', r[0], /^donk36/.test(r[0]) ? 3 : 2); }); TIRES.forEach(t => { if (/^monster_/.test(t[0])) BGx.add('c_tires', t[0], 2); }); }
   const ORDER = Object.keys(G);
   const byId = (cat, v) => { const g = G[cat]; if (!g) return null; return g.list.find(x => x[0] === v) || null; };
   const price = (cat, v) => { const x = byId(cat, v); return x ? x[2] : 0; };
-  const DEFAULT = { c_car: 'hoop1' }; ORDER.slice(1).forEach(k => DEFAULT[k] = G[k].list[0][0]);
+  const DEFAULT = { c_car: 'hoop1' }; ORDER.slice(1).forEach(k => DEFAULT[k] = G[k].list[0][0]); const NORTH = ORDER.filter(k => G[k].north);
   const cfgOf = c => { const o = Object.assign({}, DEFAULT); if (c) for (const k of ORDER) if (c[k] && byId(k, c[k])) o[k] = c[k]; return o; };
   // the short form that rides along with a player's look online
   const pack = c => { const o = {}; const f = cfgOf(c); ORDER.forEach(k => { if (f[k] !== DEFAULT[k]) o[k.slice(2)] = f[k]; }); return o; };
@@ -377,6 +388,7 @@
     if (R.tilt) body.rot = [R.s === 'three' ? R.tilt : 0, 0, R.s === 'sag' ? R.tilt : R.s === 'lean' ? R.tilt : 0];
     if (R.s === 'three') wheels[1].pos[1] += 0.25;
     g.anim = anim; g.body = body; g.L = L; g.W = Wd; g.win = { x: cx, l: cl, y: y0 + Hh + ch * 0.48, h: ch, open: !!B.open };
+    g.dims = { y0, Hh, L, Wd, cx, cl, ch, wr, wheels, open: !!B.open, truck: cs.body === 'truck' }; try { if (root.CHOP) root.CHOP.deco(W3, g, c); } catch (e) {} // Northside parts and damage
     return g;
   }
   // per frame: spinners spin, hydraulics bounce, underglow pulses, smoke drifts
@@ -412,5 +424,5 @@
   }
   const classOf = id => { const x = byId('c_car', id); return x ? x[3].cls || 'sedan' : 'hoop'; }, trunkOf = cfg => { const x = byId('c_car', cfgOf(cfg).c_car); return x ? trunkOfSpec(x[3]) : 0; };
   const GLOW_COLS = ['#2bd6ff', '#ff2bd6', '#7cff4a', '#ffe066', '#ff3b3b', '#9b5cff', '#ffffff', '#ff8a1f'];
-  root.CARS = { G, ORDER, price, byId, DEFAULT, cfgOf, pack, unpack, randomCar, build, tick, garageScene, LIST: CARS_LIST, CLASSES: CLASSES.concat([['top', '💎 Top tier']]), classOf, trunkOf, GLOW_COLS, MODS: ['c_spin', 'c_sw', 'c_glowsw'] };
+  root.CARS = { G, ORDER, price, byId, DEFAULT, cfgOf, pack, unpack, randomCar, build, tick, garageScene, LIST: CARS_LIST, CLASSES: CLASSES.concat([['top', '💎 Top tier']]), classOf, trunkOf, GLOW_COLS, NORTH, MODS: ['c_spin', 'c_sw', 'c_glowsw'] };
 })(window);
