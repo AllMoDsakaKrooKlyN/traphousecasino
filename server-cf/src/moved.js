@@ -108,7 +108,10 @@ export async function moved(hub, op, p, now) {
     if (k.reduce((t, x) => t + x, 0) > 3 * (l - 1)) return json({ ok: false, error: 'Too many points.' });
     await S.put('ps:' + id, [l].concat(k).join(',')); return json({ ok: true }); }
   const blkPub = B => B.map(b => b ? { id: b.id, name: b.name, tag: b.tag, em: b.em, col: b.col, names: b.names || [], by: b.by || '', at: b.at, wins: b.wins || 0, safe: Math.max(0, (b.safe || 0) - now) } : null);
-  const blocks = async () => (await S.get('blocks')) || [null, null, null];
+  // for now the owner's dev account stays out of the block fights: any block its crew holds goes back to empty
+  const blocks = async () => { if (!(await S.get('blkReset1'))) { await S.put('blocks', [null, null, null]); await S.put('blkReset1', Date.now()); } // one time: every city back to empty (the owner asked, Dec 6)
+    const B = (await S.get('blocks')) || [null, null, null], op_ = await S.get('ownPid'); let n = 0;
+    if (op_) B.forEach((b, i) => { if (b && Array.isArray(b.mem) && b.mem.includes(op_)) { B[i] = null; n++; } }); if (n) await S.put('blocks', B); return B; };
   if (op === 'blkGet') return json({ ok: true, blocks: blkPub(await blocks()) });
   const crewOf = async () => { const r = await hub.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'crewMine', tok: String(p.tok || ''), pid: String(p.pid || ''), name: String(p.name || '') }) })).then(x => x.json()).catch(() => null); return r && r.crew; };
   const pow = async (ids, side) => { let t = 0; for (const id of ids) { const s = await stOf(id); t += 10 + s.l * 0.5 + (side === 'a' ? s.a : s.d) * 3 + s.h * 1.5 + s.s; } return Math.round(t); };
@@ -116,6 +119,7 @@ export async function moved(hub, op, p, now) {
     B.forEach(b => { if (b && b.id === id) { b.mem = (c.mem || []).map(m => m.pid).filter(String).slice(0, 100); b.names = (c.mem || []).map(m => String(m.name || '').slice(0, 14)).slice(0, 30); b.name = c.name; b.tag = c.tag; b.em = c.em; b.col = c.col; n++; } });
     if (n) await S.put('blocks', B); return json({ ok: true, blocks: blkPub(B) }); }
   if (op === 'blkHit') { const i = Math.floor(+p.slot); if (!(i >= 0 && i < 3)) return json({ ok: false, error: 'No block there.' });
+    if ((/^[a-f0-9]{32}$/.test(String(p.tok || '')) && hub.isOwner && await hub.isOwner(String(p.tok))) || (p.pid && p.pid === await S.get('ownPid'))) return json({ ok: false, error: 'The owner sits out the block fights for now.' });
     const c = await crewOf(); if (!c) return json({ ok: false, error: 'You need a crew to take a block. Make one or join one in 👥 Crew.' });
     const id = String(c.code || c.id).toUpperCase(), mine = (c.mem || []).map(m => m.pid).filter(String).slice(0, 100); hub.blkcd = hub.blkcd || new Map();
     if (now - (hub.blkcd.get(id) || 0) < 300000) return json({ ok: false, error: 'Your crew just fought. Catch your breath. Try again in a few minutes.' });
