@@ -307,7 +307,13 @@
   }
 
   // ---------- HOME ----------
-  function goHome() {
+  // Uptown high stakes poker: its own table, nobody sits down with less than 25,000
+  function playHigh() { if (!isOwner() && (S.coins || 0) < 25000) { dialog('<h3>💎 High stakes only</h3><p>You need at least <b>🪙25,000</b> to sit down. You got 🪙' + (S.coins || 0).toLocaleString() + '.</p>'); return; }
+    if (!S.hsPrev) S.hsPrev = [S.game, S.gameSub || '']; S.game = 'poker'; const K = Object.keys((TG() && TG().POKERS) || {}); if (K.length && !K.includes(S.gameSub)) S.gameSub = K[0]; window.HIGHSTAKES = 1; save();
+    if (window.CITY) CITY.close(); startTableGame(); }
+  function hsDone() { window.HIGHSTAKES = 0; if (S.hsPrev) { S.game = S.hsPrev[0]; S.gameSub = S.hsPrev[1]; delete S.hsPrev; save(); } }
+  setTimeout(() => { if (!window.HIGHSTAKES && S.hsPrev) hsDone(); }, 0);
+  function goHome() { hsDone();
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
     if (window.PROFILE && PROFILE.active()) PROFILE.close(); if (window.BLOCK && BLOCK.active()) BLOCK.close(); if (window.STRIP && STRIP.active()) STRIP.close(); if (window.CITY && CITY.active()) CITY.close();
@@ -1898,7 +1904,7 @@
   const srvCall = async (op, p) => { const u = (() => { try { return fastSrv(); } catch (e) { return ''; } })() || NET_URL; const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op, tok: (S.acct && S.acct.tok) || '', pid: myPid(), name: S.set.name || 'Player' }, p || {})) }); return r.json(); };
   if (window.LVL) LVL.attach({ state: () => S, save: () => save(), toast, sfx, dialog, pid: () => myPid(), call: srvCall });
   window.TABLE = () => ({ mode, names: names.slice(), hood: S.set.hood !== false, me: S.set.name || 'You', dialog, toast, sfx, state: () => S, save: () => save() }); // for the cops who walk up
-  if (window.CITY) CITY.attach({ state: () => S, toast, sfx, dialog, call: srvCall, look: () => S.look, R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'city'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'city') rebuildScene(); }, back: () => goHome(), crew: () => NEED(() => CREW.open()), save: () => save(), paintCoins: () => paintCoins(), isOwner: () => isOwner(), owned: (c, v) => owned(c, v), addCoins: n => { S.coins = (S.coins || 0) + n; save(); paintCoins(); }, hustle: () => window.HUSTLE && HUSTLE.state ? HUSTLE.state() : null, cloud: () => { try { cloudSave(false); } catch (e) {} } });
+  if (window.CITY) CITY.attach({ state: () => S, toast, sfx, dialog, call: srvCall, look: () => S.look, R: () => R, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, enter: () => { endTry(false); closeDialog(); mode = 'city'; show('hangScr'); rebuildScene(); }, rebuild: () => { if (mode === 'city') rebuildScene(); }, back: () => goHome(), crew: () => NEED(() => CREW.open()), save: () => save(), paintCoins: () => paintCoins(), isOwner: () => isOwner(), owned: (c, v) => owned(c, v), addCoins: n => { S.coins = (S.coins || 0) + n; save(); paintCoins(); }, hustle: () => window.HUSTLE && HUSTLE.state ? HUSTLE.state() : null, cloud: () => { try { cloudSave(false); } catch (e) {} }, bagShop: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} }, playHigh: () => playHigh() });
   if ($('hBus')) $('hBus').onclick = () => { sfx('click'); NEED(() => CITY.busStop()); };
   if (window.THEATER) THEATER.attach({ report: o => reportAsk(o), muteSet, isMuted, clean, pid: () => myPid(), name: () => S.set.name || 'Player', lookJson: () => myLookJson(), carPack: () => window.CARS ? CARS.pack(S.car) : {}, fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, isOwner: () => isOwner(), tok: () => (S.acct && S.acct.tok) || '',
     state: () => S, save: () => save(), paintCoins: () => paintCoins(), bagHtml: (n, s2) => bagHtml(n, s2), buyBags: () => { try { if (window.PAY) PAY.bagShop(); } catch (e) {} },

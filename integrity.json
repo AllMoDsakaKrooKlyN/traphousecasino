@@ -9,16 +9,16 @@
    "size": 166850
   },
   "play/index.html": {
-   "sha256": "ccf07bcdd200bb528811f42271ea3a42faef6bbfc8cf5e346475804e6593eb3e",
-   "size": 35319
+   "sha256": "050775d8c4ee45a59901c283da91fc804c4ff96cfe00d88749985a32ab8fc5fe",
+   "size": 35358
   },
   "play/js/anime.js": {
    "sha256": "2a613dc5367a41e5066c86d2560f685ca1d1b972b1871a88296428f35f94dd04",
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "9fd1b2f942138d03000b7011d9709d11ee1894f20429c0bf13673a98fc25a8ad",
-   "size": 274630
+   "sha256": "82f9bd2bf154c5a59a498f2b9532d3eaf21d892e67bcd446214e3e924756c043",
+   "size": 275535
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -53,12 +53,12 @@
    "size": 18933
   },
   "play/js/city.js": {
-   "sha256": "b86eadb04e5b4829f61a3b62e2125722de3e45f81b1d2fd0fa08ffa9f130a061",
-   "size": 25903
+   "sha256": "efe09fb0f63942daf2c1d7b941eb7c6f90a0db3c352fa7656dc1f8faa5c2871a",
+   "size": 31595
   },
   "play/js/cityspots.js": {
-   "sha256": "6b871a9ac51534af9fd1c9192ad2619e7882aaa100c4804631bfd95c3d4dc56b",
-   "size": 21838
+   "sha256": "e7593d838f156e20122bc135b27db8fa47e3c1b00b23b6dc8e3aaeb9b0ddf704",
+   "size": 22039
   },
   "play/js/copwalk.js": {
    "sha256": "4fbd3dd903713d27d748df5785ac5a6348ddaf18fba52aa5ada6c312e20d7d8d",
@@ -177,8 +177,8 @@
    "size": 256885
   },
   "play/js/leaderboard.js": {
-   "sha256": "4de0379cf52179faab07b0227434da7a9faa7b9099259ac36f93857b0afd28b8",
-   "size": 16029
+   "sha256": "96cd6906b3f0926641988e858167628b1e9591b17534ddb57f3200b2c588b2fa",
+   "size": 16089
   },
   "play/js/leaf.js": {
    "sha256": "687d8318d06acad96b4078f4ba4138c187bf5362c12304eb76682f6dbf100cad",
@@ -248,6 +248,10 @@
    "sha256": "814d19d493a9db0767420cf86c261e6606c60e9156587463de3a333c68257ba8",
    "size": 7744
   },
+  "play/js/racetrack.js": {
+   "sha256": "8569ce2a1bd2d397f85e63b24a16d6dcf28e4ace1a99f4f3a5c0617e717a2d9f",
+   "size": 22294
+  },
   "play/js/shoes.js": {
    "sha256": "9ca410c2944c6712e87df7e83b3d128a3ad331c9c2216c66a8a4d4c16bcdad22",
    "size": 6552
@@ -265,8 +269,8 @@
    "size": 5718
   },
   "play/js/tablegames.js": {
-   "sha256": "15cf9e6bd804ba14a3d207e7e4842b6205292088cb349d142bfb07e5c42ca7c5",
-   "size": 84189
+   "sha256": "4bdd061913216772f9fcdc42780d7b22cfaf29c5c5160024dce4175c929f862e",
+   "size": 85385
   },
   "play/js/terms.js": {
    "sha256": "8206caec220fb59548759b3f6d7798feb27b8a290fa6bdbfd174334be66a7b1c",
@@ -277,8 +281,8 @@
    "size": 85790
   },
   "play/js/updates.js": {
-   "sha256": "56e9ec2ce25aa2b7ad31ffe66224385bcdd96f24299455e4c427b01a216144cd",
-   "size": 34293
+   "sha256": "df7dfb01c1ec7cb8cd3f2415255a1ca85b9f2cecff31feae9c1f9070585dbe86",
+   "size": 34703
   },
   "play/js/voice.js": {
    "sha256": "326a44a6305e8a8e090c90313583275a372e1f9c0407d564302f5c9b578a5a86",
@@ -301,7 +305,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f",
+   "sha256": "14993db977ff54ff86b0c447cbf330d1718c108468ea0f0fe2ec1fbfdb73af2b",
    "size": 4
   },
   "privacy.html": {
@@ -309,21 +313,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "dff1fd085e57f71d5cc4d25998a332a13635f4f28908d79c9bdf99e4e73fb8ea",
-   "size": 50173
+   "sha256": "c068f360ed1b4c3ae2e8a6380be91d9561b625b0690f43ab7007999a1be457fd",
+   "size": 50765
   },
   "server.js": {
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-200.zip": {
-   "sha256": "2635a0ecd28dea582e5bf44fce11ec158686845db73106c4128d4021128286a1",
-   "size": 2220750
+  "www-201.zip": {
+   "sha256": "04bd5d177cb1d69c2b344ff60d136cb7012a2f1c28b4b0b151c613fdd8250577",
+   "size": 2231626
   },
   "www.json": {
-   "sha256": "a834469993b829559f190aaaf0750672e7dc85ce1a4e26110399149f283ac0c9",
+   "sha256": "43ff6c6dc7b4299b81d963233cbb941614899c9469444ba8220615e66bcf6b45",
    "size": 118
   }
  },
- "made": "2026-12-06T18:31:07Z"
+ "made": "2026-12-06T18:49:04Z"
 }

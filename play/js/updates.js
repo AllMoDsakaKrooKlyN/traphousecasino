@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [201, 'Uptown', ['💎 New city: Uptown, the money side of town. The bus ride costs 5 Suspicious Bags.', '🃏 Uptown’s ▶ Play is high stakes poker: every hand starts with at least 🪙25,000 in front of you.', '🏇 Uptown Downs: sit up in the grandstand and bet on horse races and greyhound races (Win, Place or Show).', '◀ Go left in Uptown to hang out, ride the bus and see the places to go.']],
     [200, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [199, 'Same tabs everywhere', ['🚏 On the Hang out screen, the Bus stop and The Strip moved to the left side.', '🏙️ Every city now has the same Bus stop button on the left and its places to go on the right, laid out just like the Hang out screen.']],
     [198, 'Friends fixed', ['👥 Friends you add now always show up in your list, even if they were offline when you added them, and they stay there when you switch phones.', '💬 Chat is its own big button now, with your friends list right above it.', '🔧 Bug fixes and maintenance.']],

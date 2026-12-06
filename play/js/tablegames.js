@@ -284,15 +284,20 @@
   const lowName = v => { const r = v.map(x => -x); return r[0] === 0 ? r.slice(1).map(RNM).join('-') + ' low' : HAND_NAME[r[0]] + ' (bad for low)'; };
   async function poker(run, kind) {
     // poker is played with your real coins: you buy in, and cash out what's in front of you
-    const buy = A.buyIn(5000); if (buy <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); }
-    const chips = [buy, 5000, 5000, 5000]; let dealer = Math.floor(Math.random() * 4), paid = false;
+    const HS = !!root.HIGHSTAKES, MIN = 25000; // Uptown high stakes: every hand starts with at least 25,000 in front of you
+    let buy = A.buyIn(HS ? MIN : 5000); if (HS && buy < MIN) { if (buy > 0) A.coins(buy); await A.dialog('<h3>💎 High stakes only</h3><p>You need <b>🪙25,000</b> to sit down at this table.</p>'); A.leave(); throw new Error('quit'); }
+    if (buy <= 0) { await A.dialog('<h3>No coins to play with</h3><p>Win a game to get coins, or buy some.</p>'); A.leave(); throw new Error('quit'); }
+    const chips = HS ? [buy, MIN * 2, MIN * 2, MIN * 2] : [buy, 5000, 5000, 5000]; let dealer = Math.floor(Math.random() * 4), paid = false;
     try {
     while (true) {
+      if (HS) { for (const p of [1, 2, 3]) if (chips[p] < MIN) chips[p] = MIN * 2; // a busted baller leaves, a fresh one sits down
+        if (chips[0] < MIN) { const need = MIN - chips[0], k = await A.dialog('<h3>💎 Under 25,000</h3><p>You got <b>🪙' + chips[0].toLocaleString() + '</b> in front of you. Every hand here starts with at least <b>🪙25,000</b>.</p><p>Top up <b>🪙' + need.toLocaleString() + '</b> to keep playing, or cash out.</p>', [['💰 Top up', 'btn green'], ['Cash out', 'btn ghost']]);
+          if (k !== 0) break; const t = A.buyIn(need); if (t < need) { if (t > 0) A.coins(t); await A.dialog('<h3>Not enough coins</h3><p>You need 🪙' + need.toLocaleString() + ' more to stay at this table.</p>'); break; } chips[0] += t; buy += t; } }
       const live = [0, 1, 2, 3].filter(p => chips[p] > 0); if (chips[0] <= 0 || live.length < 2) break;
       dealer = (dealer + 1) % 4; while (chips[dealer] <= 0) dealer = (dealer + 1) % 4;
       const BAD = kind === 'badugi' || kind === 'dookie', LIM = d => kind === 'dookie' ? [3, 2, 1][d] : 4, TD = BAD || kind.startsWith('triple'), LOW = TD && kind !== 'triple6hi', NC = BAD ? 4 : kind === 'triple5' ? 5 : 6, muck = []; let drawsLeft = 3;
       const D = shuffle(deck52()), hole = [[], [], [], []], up = [[], [], [], []], board = [], put = [0, 0, 0, 0], folded = [0, 1, 2, 3].map(p => chips[p] <= 0);
-      let toCall = 0; const SB = 10, BB = 20, ANTE = 5;
+      let toCall = 0; const SB = HS ? 250 : 10, BB = HS ? 500 : 20, ANTE = HS ? 100 : 5;
       const pot = () => put.reduce((a, b) => a + b, 0);
       const pay = (p, n) => { n = Math.min(n, chips[p]); chips[p] -= n; put[p] += n; return n; };
       const order = from => [0, 1, 2, 3].map(k => (from + k) % 4);
@@ -373,7 +378,7 @@
     }
     } catch (e) { if (!paid && chips[0] > 0) { paid = true; A.coins(chips[0]); } throw e; }  // leaving mid-hand: you keep what's in front of you
     paid = true; if (chips[0] > 0) A.coins(chips[0]); const net = chips[0] - buy;
-    return endDialog(chips[0] <= 0 ? 'You’re out of chips. You lost ' + buy + ' coins.' : 'You cashed out ' + chips[0] + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run);
+    return endDialog(chips[0] <= 0 ? 'You’re out of chips. You lost ' + buy.toLocaleString() + ' coins.' : 'You cashed out ' + chips[0] + ' coins (' + (net >= 0 ? 'up ' + net : 'down ' + (-net)) + ').', 0, run);
   }
 
   /* =========================== TUNK =========================== */

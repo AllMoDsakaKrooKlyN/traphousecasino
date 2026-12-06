@@ -7,7 +7,7 @@
   const L = { cat: 'games', game: 'whist', board: 'coins', week: false, pushAt: 0, cache: {} };
   const WK = () => Math.floor((Date.now() - 345600000) / 6048e5); // weeks start Monday (server uses the same count)
   const n = v => Math.round(+v || 0).toLocaleString();
-  const EXTRA = [['bowl', '🎳 Bowling'], ['golf', '⛳ Hood Golf'], ['pool', '🎱 Pool'], ['drag', '🏁 Drag strip']];
+  const EXTRA = [['bowl', '🎳 Bowling'], ['golf', '⛳ Hood Golf'], ['pool', '🎱 Pool'], ['drag', '🏁 Drag strip'], ['horses', '🏇 Horse races'], ['dogs', '🐕 Dog races']];
   function games() { const out = [['whist', '🂡 Bid Whist'], ['spades', '♠ Spades']]; const T = root.TABLEGAMES; if (T && T.GAMES) for (const g of T.GAMES) out.push([g.id, (g.icon ? g.icon + ' ' : '') + g.name]); return out.concat(EXTRA); }
 
   // what each board shows: key on the server, how to show the number, and whether it has a weekly version
