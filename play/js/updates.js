@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [203, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [202, 'Airport sign', ['✈️ Uptown has an airport button now. Flights are coming soon.']],
     [201, 'Uptown', ['💎 New city: Uptown, the money side of town. The bus ride costs 5 Suspicious Bags.', '🃏 Uptown’s ▶ Play is high stakes poker: every hand starts with at least 🪙25,000 in front of you.', '🏇 Uptown Downs: sit up in the grandstand and bet on horse races and greyhound races (Win, Place or Show).', '◀ Go left in Uptown to hang out, ride the bus and see the places to go.']],
     [200, 'Maintenance', ['🔧 Bug fixes and maintenance.']],

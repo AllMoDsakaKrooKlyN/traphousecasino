@@ -91,6 +91,9 @@
     for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none'; if (L.shoes) delete L.shoes;
     if (L.eyeItem && BAGS.is('eyeItem', L.eyeItem)) L.eyeItem = ''; if (L.outfit && BAGS.is('outfit', L.outfit)) L.outfit = 'hoodie~plain'; if (BAGS.is('hairColor', L.hairColor)) L.hairColor = 0; return L; }; }
   function isOwner() { return !!(S.acct && S.acct.owner); }
+  // the owner's dev account owns everything in every store (cars, bikes, parts, jewelry, decor...), now and anything added later
+  function ownerOwns() { try { if (!isOwner()) return; if ((S.bags || 0) < 9999) S.bags = 99999; if (!S.own || S.own.__all) return; const T = Object.assign({}, S.own); S.own = new Proxy(T, { get: (t, k) => k === '__all' ? true : (k in t ? t[k] : (typeof k === 'string' && k.indexOf(':') > 0 ? 1 : undefined)) }); } catch (e) {} }
+  setInterval(ownerOwns, 3000); setTimeout(ownerOwns, 500);
   const OWNER_COINS = 99999999; function ownerCoins() { if ((isOwner() || S.rich) && S.coins < OWNER_COINS) { S.coins = OWNER_COINS; save(); } }
   // Suspicious Bags: only bought with real money; top-tier stuff costs bags (price() gives minus the number of bags)
   const bagHtml = (n, small) => window.BAGS ? BAGS.html(n, small) : n + ' bags';
@@ -1121,7 +1124,7 @@
   const nameUnset = () => !S.set.name || S.set.name === 'You' || S.set.name === 'Player';
   const nameLeft = () => { if (S.nameLeft === undefined) S.nameLeft = 3; return S.nameLeft; };
   const nameLeftText = () => isOwner() || S.rich ? 'Change it any time.' : nameUnset() ? 'Pick your name (free).' : nameLeft() + ' free change' + (nameLeft() === 1 ? '' : 's') + ' left' + (S.nameCards ? ' · 🪪 ' + S.nameCards + ' name card' + (S.nameCards > 1 ? 's' : '') : '');
-  function buyNameCard(then) { if (S.coins < NAME_CARD_PRICE) { dialog('<h3>Not enough coins</h3><p>A 🪪 Name Change Card costs ' + coinHtml(NAME_CARD_PRICE, 1) + '.</p>'); sfx('no'); return; }
+  function buyNameCard(then) { if (isOwner()) { S.nameCards = (S.nameCards || 0) + 1; save(); toast('🪪 Got a Name Change Card'); then && then(); return; } if (S.coins < NAME_CARD_PRICE) { dialog('<h3>Not enough coins</h3><p>A 🪪 Name Change Card costs ' + coinHtml(NAME_CARD_PRICE, 1) + '.</p>'); sfx('no'); return; }
     S.coins -= NAME_CARD_PRICE; S.nameCards = (S.nameCards || 0) + 1; save(); paintCoins(); sfx('coin'); toast('🪪 Got a Name Change Card'); then && then(); }
   function changeName(then) {
     const free = isOwner() || S.rich || nameUnset(), left = nameLeft(), cards = S.nameCards || 0;
