@@ -117,5 +117,8 @@
     if (!A) return; const pick = L.map(s => s[0][0] === '@' ? [s[1], s[2], () => s[3]()] : (r => r && [r[1], r[3], () => { root.CITY.close(); root.THEATER.enter(r[0]); }])(R.find(r => r[0] === s[0]))).filter(Boolean);
     A.dialog('<h3>📍 Spots in ' + (root.CITY.CITIES[i] || {}).name + '</h3>', pick.map(r => [r[0] + '<br><small style="font-weight:600;opacity:.75">' + r[1] + '</small>', 'btn', () => setTimeout(r[2], 40)]).concat([['‹ Back', 'btn ghost']])); }
 
-  root.CITYSPOTS = { has: id => !!IDS[id], build, menu, SPOTS };
+  // the tiles on the city's screen (like the Hang out page back home): every place in this city, one tap to go in
+  const TILE = { bw1: ['🎳', 'Bowling'], in3: ['🎬', 'Movies'], es1: ['🍗', 'Wings'], es2: ['🌃', 'Rooftop'], hg1: ['⛳', 'Hood Golf'], '@crib': ['🏡', 'Your crib'], '@chop': ['🔧', 'Chop shop'], '@body': ['🩹', 'Body shop'], '@bike': ['🏍️', 'Bikes'], '@drag': ['🏁', 'Drag strip'] };
+  function tiles(i) { const L = SPOTS[i]; if (!L) return []; return L.map(s => { const t = TILE[s[0]] || ['📍', s[0]]; return { icon: t[0], label: t[1], go: s[0][0] === '@' ? () => s[3]() : () => { root.CITY.close(); root.THEATER.enter(s[0]); } }; }); }
+  root.CITYSPOTS = { has: id => !!IDS[id], build, menu, tiles, SPOTS };
 })(window);
