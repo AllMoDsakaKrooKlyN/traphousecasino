@@ -177,8 +177,8 @@
    "size": 256885
   },
   "play/js/lasertag.js": {
-   "sha256": "afce4f66e5a86179b3d8d052bc084a3347f0d7d24f496bf043b4086098e5fa70",
-   "size": 34927
+   "sha256": "ff7cf068ecb56c595aa2559f934ac6f52071e42e89612d277a8091dc16421a42",
+   "size": 34936
   },
   "play/js/leaderboard.js": {
    "sha256": "96cd6906b3f0926641988e858167628b1e9591b17534ddb57f3200b2c588b2fa",
@@ -289,8 +289,8 @@
    "size": 85790
   },
   "play/js/updates.js": {
-   "sha256": "d41276efa1f0868b6dc58488700e87bc4fc54db62d4e79fbb69512e29f8661e0",
-   "size": 36052
+   "sha256": "fcefff28b0f9cd8ebb2756dd1721bbeb158c53f9905818b49599129719e2f986",
+   "size": 36115
   },
   "play/js/uptownshops.js": {
    "sha256": "0ef9c89ebd5240195628b5705670697b148dd4ff097f78ec9f764af24d81818b",
@@ -317,7 +317,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "c78a99d2279a1f64709a9adee6bff80120f18bdd0ae7bdc220443d5750f36a92",
+   "sha256": "5d5a4c108c8c7450f948d9e81796228b5d72d5e1d24389465c170ae0ea8608f1",
    "size": 4
   },
   "privacy.html": {
@@ -332,14 +332,14 @@
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-205.zip": {
-   "sha256": "ee0c3282aa37dbe4a2a44b7e727841a9de937f8d0f917c9a3dcf24576d4da756",
-   "size": 2263972
+  "www-206.zip": {
+   "sha256": "49e99ac478a61edf809853bf0e88c0f92acdb36901fbd18b128968ac99ea9401",
+   "size": 2263971
   },
   "www.json": {
-   "sha256": "f5c9f09112b43bfa7880a127d770d759d99c9e84ef13e500e0f8503cbca29082",
+   "sha256": "a14dedd06a493a7a57fd473a93e6067c33f48ffb73c987590894baae279f1485",
    "size": 118
   }
  },
- "made": "2026-12-06T19:27:25Z"
+ "made": "2026-12-06T19:28:49Z"
 }

@@ -58,7 +58,7 @@
     for (let x = -80; x < 80; x += 6) for (const z of [0, -54, 54]) bx(neon('#cdb43a'), [x, 0.01, z], [2.5, 0.01, 0.16]);
     wall(0, -72, 200, 2, 10, toon('#111')); wall(0, 72, 200, 2, 10, toon('#111')); wall(-90, 0, 2, 144, 10, toon('#111')); wall(90, 0, 2, 144, 10, toon('#111'));
     for (let i = 0; i < 6; i++) wall(-70 + i * 28, (i % 2 ? 27 : -27), 4.2, 2, 1.5, toon(['#7f1d1d', '#1e3a8a', '#e5e7eb'][i % 3])); // parked cars as cover
-    L.px = 0; L.pz = 27; L.yaw = 0; L.wave = 0; L.kills = 0; nextWave(); }
+    L.px = 0; L.pz = 0; L.yaw = Math.PI / 2; L.wave = 0; L.kills = 0; nextWave(); }
 
   // ---------- people: bots in vests, or crackheads (every one different) ----------
   const VEST = ['#e879f9', '#a3e635', '#facc15', '#f97316', '#38bdf8'];
