@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [240, 'Know your hand', ['🃏 Poker: what you’ve got right now (pair, two pair, straight, flush…) shows right next to your cards and updates as the cards come out.', '🔧 Bug fixes and maintenance.']],
     [239, 'Fixes', ['🃏 Poker: the table layout is back exactly how it was (board cards, and everybody’s cards at the end).', '🔧 Bug fixes and maintenance.']],
     [238, 'Fixes', ['🃏 Poker: the board cards are back on the table where they were.', '🔧 Bug fixes and maintenance.']],
     [237, 'Smoking hits now', ['😵‍💫 Lighting up counts as your first hit, every 😮‍💨 HIT stacks the high, and taking a hit when the blunt comes back around does too. Smoking emotes (big hits, bong rips, smoke rings) get you high as well.', '🌀 After you roll up, you keep it first: hit it as much as you want, then PASS when you’re ready.', '🔧 Bug fixes and maintenance.']],
