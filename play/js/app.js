@@ -142,13 +142,17 @@
   // ---------- small UI helpers ----------
   let toastT;
   function toast(m, ms) { const t = $('toast'); t.innerHTML = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms || 2200); }
+  // the same menu opening again (you bought or applied something) comes back scrolled to where you were
+  let DLGMEM = null; const dlgKey = h => (/<h3[^>]*>([\s\S]*?)<\/h3>/.exec(h) || [])[1] || '';
+  const dlgScrolls = () => [$('dlgBox')].concat([...$('dlgBox').querySelectorAll('*')]).filter(e => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY));
   function dialog(html, buttons) {
+    try { const open = $('dlg').classList.contains('on'), k0 = $('dlgBox').dataset.k; if (k0 != null && (open || (DLGMEM && DLGMEM.k === k0))) { const ys = dlgScrolls().map(e => e.scrollTop); if (ys.some(y => y > 0)) DLGMEM = { k: k0, ys, at: Date.now() }; } } catch (e) {}
     $('dlgBox').innerHTML = html + '<div class="btns">' + (buttons || [['OK', 'btn']]).map((b, i) => '<button class="' + b[1] + '" data-i="' + i + '">' + b[0] + '</button>').join('') + '</div>';
-    $('dlg').classList.add('on');
+    $('dlg').classList.add('on'); { const k = dlgKey(html); $('dlgBox').dataset.k = k; if (DLGMEM && DLGMEM.k === k && Date.now() - DLGMEM.at < 120000) { const ys = DLGMEM.ys; requestAnimationFrame(() => dlgScrolls().forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; })); } else DLGMEM = null; }
     // a back/close button on every menu: it does what the menu's Cancel/Back/Close does
     { const bs = [...$('dlgBox').querySelectorAll('[data-i]')], back = bs.reverse().find(b => /ghost/.test(b.className) && /cancel|back|close|not now|later|leave|no\b|keep/i.test(b.textContent)) || (buttons && buttons.length === 1 ? $('dlgBox').querySelector('[data-i]') : null);
       if (back) { const x = document.createElement('button'); x.className = 'dlgX'; x.setAttribute('aria-label', 'Back'); x.textContent = '‹ Back'; x.onclick = () => back.click(); $('dlgBox').prepend(x); } }
-    return new Promise(res => { for (const el of $('dlgBox').querySelectorAll('[data-i]')) el.onclick = () => { sfx('click'); $('dlg').classList.remove('on'); const b = buttons ? buttons[+el.dataset.i] : null; if (b && b[2]) b[2](); res(+el.dataset.i); }; });
+    return new Promise(res => { for (const el of $('dlgBox').querySelectorAll('[data-i]')) el.onclick = () => { try { const ys = dlgScrolls().map(e => e.scrollTop); if (ys.some(y => y > 0)) DLGMEM = { k: $('dlgBox').dataset.k, ys, at: Date.now() }; } catch (e) {} sfx('click'); $('dlg').classList.remove('on'); const b = buttons ? buttons[+el.dataset.i] : null; if (b && b[2]) b[2](); res(+el.dataset.i); }; });
   }
   const closeDialog = () => $('dlg').classList.remove('on');
   function show(id) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); }
@@ -677,7 +681,7 @@
         html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">' + esc(GEAR.G[edTab].name) + ' for the games. Everybody at your table sees yours.</p>' + GEAR.G[edTab].list.map(([v, nm, , L]) => optHtml(cur === v, !owned(edTab, v), prev(L) + esc(nm), price(edTab, v), 'data-v="' + v + '"')).join(''); }
       if (edTab === 'gad1' || edTab === 'gad2') { const k = edTab === 'gad1' ? 0 : 1; html = '<p class="sub" style="grid-column:1/-1;margin:0 0 6px">Your gadget box holds 2. Use them during a game: everyone at the table sees them.</p>' + GADGETS.GADGETS.map(g => optHtml(S.gad[k] === g.id, !owned('gad', g.id), '<span style="font-size:22px">' + gIcon(g) + '</span> ' + esc(g.name), price('gad', g.id), 'data-v="' + g.id + '"')).join(''); }
     }
-    g.innerHTML = html;
+    const gk = edKind + '|' + edTab + '|' + ITEMCAT, keepY = g.dataset.gk === gk ? g.scrollTop : 0; g.innerHTML = html; g.dataset.gk = gk; if (keepY) { g.scrollTop = keepY; requestAnimationFrame(() => { g.scrollTop = keepY; }); } // applying something keeps you where you were
     { // top-tier (Suspicious Bag) stuff goes first, under its own heading
       const bo = [...g.querySelectorAll('.opt.bagOpt')]; if (bo.length && !g.querySelector('[data-icat]')) { const first = g.querySelector('.opt'); const hd = document.createElement('p'); hd.className = 'sub'; hd.style.cssText = 'grid-column:1/-1;margin:2px 0;font-weight:800;color:#ffe08a'; hd.innerHTML = bagHtml('') + ' Top tier · only Suspicious Bags get these'; const hd2 = document.createElement('p'); hd2.className = 'sub'; hd2.style.cssText = 'grid-column:1/-1;margin:8px 0 2px;font-weight:800'; hd2.textContent = 'Everything else';
         const lead = g.firstElementChild && g.firstElementChild.tagName === 'P' ? g.firstElementChild : null; const at = lead ? lead.nextSibling : g.firstChild; g.insertBefore(hd, at); for (const b of bo) g.insertBefore(b, at); g.insertBefore(hd2, at); } }
