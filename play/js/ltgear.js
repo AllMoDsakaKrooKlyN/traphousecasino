@@ -24,7 +24,7 @@
   const TACT = [['flash', '💥 Flash Pop', 'Pops bright. Everybody close is dizzy for 4 seconds.', 0], ['glitter', '✨ Glitter Bomb', 'Sticky glitter everywhere. They slow way down for 8 seconds.', 20000], ['decoy', '📻 Decoy Speaker', 'Blasts music. They all walk to it instead of you.', 45000]];
   let A = null; const S = () => A.state();
   const owner = () => A && A.isOwner && A.isOwner();
-  const owns = id => byId(id).price === 0 || owner() || !!(S().ltGuns && S().ltGuns[id]);
+  const owns = id => byId(id).price === 0 || owner() || !!S().vip || !!(S().ltGuns && S().ltGuns[id]);
   const xp = id => (S().ltXp && S().ltXp[id]) || 0;
   const level = id => owner() ? 10 : XPL.reduce((l, v, i) => xp(id) >= v ? i + 1 : l, 1);
   const has = (id, part) => { const p = PARTS.find(x => x[1] === part); return !!p && level(id) >= p[0]; };
@@ -35,7 +35,7 @@
     return { id, name: g.name, cat: g.cat, col: g.col, pel: g.pel, dmg: g.dmg * (a.muzzle ? 1.1 : 1), rate: g.rate, mag: Math.round(g.mag * mg[2]), rl: g.rl * (a.mag === 'mag2' ? 1.2 : 1), spr: g.spr * (a.laser ? 0.75 : 1) * (a.grip ? 0.8 : 1), zoom: sg[2], sight: a.sight, laser: !!a.laser, gold: !!a.gold, grip: !!a.grip, muzzle: !!a.muzzle, magK: a.mag, kick: a.grip ? 0.6 : 1 }; }
   function addXp(id, n) { if (!id) return 0; const s = S(), b = level(id); s.ltXp = s.ltXp || {}; s.ltXp[id] = xp(id) + n; const a = level(id); return a > b ? a : 0; }
   const load = () => { const s = S(); let l = Array.isArray(s.ltLoad) ? s.ltLoad.slice(0, 2) : ['rifle0', 'pistol0']; l = l.map((id, i) => GUNS.find(g => g.id === id) && owns(id) ? id : 'pistol0'); return l; };
-  const tact = () => { const s = S(), t = TACT.find(x => x[0] === s.ltTac) || TACT[0]; return owner() || !t[3] || (s.ltTacs && s.ltTacs[t[0]]) ? t : TACT[0]; };
+  const tact = () => { const s = S(), t = TACT.find(x => x[0] === s.ltTac) || TACT[0]; return owner() || s.vip || !t[3] || (s.ltTacs && s.ltTacs[t[0]]) ? t : TACT[0]; };
 
   // ---------- the gun in 3D (points down -z, grip at the origin) ----------
   function model(W3, id) { const m = W3.m, G = root.G3, st = stats(id), g = byId(id), cat = g.cat, gold = st.gold, toon = (c, o) => W3.mat(c, Object.assign({ toon: 2, spec: 1.2, shin: 60, outline: 0.006 }, o || {})), neon = c => W3.mat(c, { unlit: true });
@@ -116,8 +116,8 @@
     el.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const k = b.dataset.tog, s = S(); s.ltAtt = s.ltAtt || {}; const c = att(id); c[k] = c[k] ? 0 : 1; s.ltAtt[id] = c; A.save(); A.sfx('click'); gunPage(id, cb); });
     el.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { const k = +b.dataset.eq, s = S(), l = load(); if (l[1 - k] === id) l[1 - k] = l[k]; l[k] = id; s.ltLoad = l; A.save(); A.sfx('win'); A.toast(k ? '🎒 On your back.' : '✋ In your hands.'); closeShop(); cb.refresh(); }); }
   async function tactShop(cb) { const s = S(), cur = tact();
-    const i = await A.dialog('<h3>🧨 Tacticals</h3><p class="sub">You throw these. They don’t hurt anybody: they mess them up so you can get away or line up your shots. 3 per round.</p>', TACT.map(t => { const own = owner() || !t[3] || (s.ltTacs && s.ltTacs[t[0]]); return [t[1] + (cur[0] === t[0] ? ' ✅' : '') + '<br><small style="font-weight:600;opacity:.8">' + esc(t[2]) + (own ? '' : ' · ' + coin(t[3])) + '</small>', cur[0] === t[0] ? 'btn' : own ? 'btn purple' : 'btn green']; }).concat([['‹ Back', 'btn ghost']]));
-    const t = TACT[i]; if (!t) return; const own = owner() || !t[3] || (s.ltTacs && s.ltTacs[t[0]]); if (!own) { if ((s.coins || 0) < t[3]) return A.toast('You need ' + coin(t[3]) + '.'); s.coins -= t[3]; s.ltTacs = s.ltTacs || {}; s.ltTacs[t[0]] = 1; A.paintCoins(); A.sfx('win'); }
+    const i = await A.dialog('<h3>🧨 Tacticals</h3><p class="sub">You throw these. They don’t hurt anybody: they mess them up so you can get away or line up your shots. 3 per round.</p>', TACT.map(t => { const own = owner() || s.vip || !t[3] || (s.ltTacs && s.ltTacs[t[0]]); return [t[1] + (cur[0] === t[0] ? ' ✅' : '') + '<br><small style="font-weight:600;opacity:.8">' + esc(t[2]) + (own ? '' : ' · ' + coin(t[3])) + '</small>', cur[0] === t[0] ? 'btn' : own ? 'btn purple' : 'btn green']; }).concat([['‹ Back', 'btn ghost']]));
+    const t = TACT[i]; if (!t) return; const own = owner() || s.vip || !t[3] || (s.ltTacs && s.ltTacs[t[0]]); if (!own) { if ((s.coins || 0) < t[3]) return A.toast('You need ' + coin(t[3]) + '.'); s.coins -= t[3]; s.ltTacs = s.ltTacs || {}; s.ltTacs[t[0]] = 1; A.paintCoins(); A.sfx('win'); }
     s.ltTac = t[0]; A.save(); cb.refresh(); }
 
   root.LTGEAR = { attach(a) { A = a; }, CATS, GUNS, byId, stats, level, addXp, load, tact, TACT, model, pic, lobby, closeShop, owns };

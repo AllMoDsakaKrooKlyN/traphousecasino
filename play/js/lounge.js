@@ -6,7 +6,7 @@
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const A = () => root.CITY && root.CITY._A ? root.CITY._A() : null;
-  const owner = () => { const a = A(); return !!(a && a.isOwner && a.isOwner()); };
+  const owner = () => { const a = A(); return !!(a && ((a.isOwner && a.isOwner()) || a.state().vip)); }; // owner or unlocked-for-all-time: free and endless
   // the cigars: [id, name, wrapper color, band color, coins, bags] (a box of 3)
   const CIGARS = [['cg0', 'Corner Store Swisher Grape', '#5b2a6e', '#facc15', 600, 0], ['cg1', 'Honey Wrap Cigarillo', '#b7791f', '#7c2d12', 900, 0], ['cg2', 'Dark Leaf Natural', '#4a2c17', '#dc2626', 1500, 0], ['cg3', 'Maduro Robusto', '#2e1a0e', '#d4af37', 3000, 0],
     ['cg4', 'Uptown Churchill', '#5a3720', '#d4af37', 6000, 0], ['cg5', 'Cuban-Style Torpedo', '#3d2414', '#16a34a', 9000, 0], ['cg6', 'Cognac-Dipped Corona', '#6b3b1b', '#c9a227', 0, 1], ['cg7', 'Black Label Toro', '#1a0f08', '#d4af37', 0, 2], ['cg8', 'Gold Leaf Presidente', '#8a6a1a', '#fde68a', 0, 3], ['cg9', 'Diamond Band Double Corona', '#2a170b', '#e0f2fe', 0, 4]];

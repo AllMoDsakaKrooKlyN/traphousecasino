@@ -154,7 +154,7 @@
   const CATN = { necklace: '⛓️ Chains', earrings: '💎 Earrings', wrist: '⌚ Watches', face: '😁 Grillz', pierce: '💍 Piercings', glasses: '🕶️ Shades', hat: '🧢 Hats', outfit: '🧥 Fits', shoes: '👟 Kicks', c_car: '🚘 Cars', c_rims: '🛞 Rims', c_paint: '🎨 Paint', p_pet: '🐕 Dogs', p_collar: '⛓️ Collars', p_vest: '🧥 Coats' };
   const WEARABLE = { necklace: 1, earrings: 1, wrist: 1, face: 1, pierce: 1, glasses: 1, hat: 1, outfit: 1, shoes: 1 };
   const V = { store: '', cat: '' };
-  const owns = (cat, id) => { const a = A(); if (!a) return false; const S = a.state(); return a.isOwner() || !!(S.own && S.own[cat + ':' + id]); };
+  const owns = (cat, id) => { const a = A(); if (!a) return false; const S = a.state(); return a.isOwner() || !!S.vip || !!(S.own && S.own[cat + ':' + id]); };
   function open(store) { const a = A(); if (!a || !STORES[store]) return; V.store = store; const cats = [...new Set((UP.items[store] || []).map(x => x[0]))]; V.cat = cats.includes(V.cat) ? V.cat : cats[0]; paint(); a.sfx('click'); }
   function close() { const el = document.getElementById('upShop'); if (el) el.remove(); }
   function paint() { const a = A(); if (!a) return; const S = a.state(), st = STORES[V.store], all = UP.items[V.store] || [], cats = [...new Set(all.map(x => x[0]))], list = all.filter(x => x[0] === V.cat);
