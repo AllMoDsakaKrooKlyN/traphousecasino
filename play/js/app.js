@@ -9,13 +9,14 @@
   const coinHtml = (n, sm) => '<span class="coin' + (sm ? ' sm' : '') + '">$</span>' + n.toLocaleString();
 
   // ---------- saved progress ----------
-  const DEF_SET = { proxOff: false, proxAuto: true, crewRoll: false, terrPush: false, noFR: false, highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
+  const DEF_SET = { proxOff: false, proxAuto: true, crewRoll: false, terrPush: false, noFR: false, highFx: true, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
   let S;
   // the save is locked on the phone (secure key store): nobody can read it or edit coins in it
   const LOCK = window.BWApp && BWApp.seal ? BWApp : null;
   try { let raw = localStorage.getItem('bidwhist') || (window.BWApp && BWApp.kept ? BWApp.kept() : '') || 'null'; if (raw.startsWith('bwv1:')) { const o = LOCK ? LOCK.open(raw.slice(5)) : ''; if (!o) localStorage.setItem('bidwhist_locked_' + Date.now(), raw); raw = o || 'null'; } S = JSON.parse(raw); } catch (e) { S = null; }
   if (!S) S = { coins: 20000, start20k: 1, own: {}, look: Object.assign({}, DEFAULT_LOOK), items: ['mug', 'none'], deck: 0, felt: '#0f6b3f', room: 'lounge', stats: { games: 0, wins: 0, hands: 0, bids: 0, made: 0, bostons: 0 }, lastDaily: '' };
   S.set = Object.assign({}, DEF_SET, S.set || {});
+  if (!S.set.hfx2) { S.set.highFx = true; S.set.hfx2 = 1; } // smoke effects on for everybody once (they can still turn it off)
   // the first person you see: braids, gold grill, gold chain, iced watch, smoking a joint
   const HOOD_LOOK = { anime: 1, g: 'boy', skin: 28, hair: 'boxbraids', hairColor: 0, eyes: 0, eyeStyle: 0, outfit: 'track~plain', color: 0, color2: 5, hat: 'none', earrings: 'e2_0', necklace: 'n9_18', face: 'f1_0', face2: 'f5_0', wrist: 'r5_3', mouth: 1, eyeItem: '', eyeSize: 'normal' };
   const plainDefault = L => { const D = ANIME.DEFAULT; return Object.keys(D).every(k => L[k] === D[k]) && !L.necklace2 && (!L.face || L.face === 'none'); };

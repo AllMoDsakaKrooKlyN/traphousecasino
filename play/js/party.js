@@ -94,8 +94,16 @@
   function facing(l) { const s = api.SEAT[l]; return [Math.sin(s.ry), Math.cos(s.ry)]; }
   function itemsOf(l) { return api.itemLayer().kids.filter(n => n.seat === l); }
   function itemWorld(it, off) { const c = Math.cos(it.rot[1]), s = Math.sin(it.rot[1]), o = off || [0, 0, 0]; return [it.pos[0] + o[0] * c + o[2] * s, it.pos[1] + o[1], it.pos[2] - o[0] * s + o[2] * c]; }
+  // the blunt sits between the holder's fingers (pointing out, the lit end away from the hand); every few seconds they bring it up to their lips, hit it and blow it out
+  function handPos(l) { const pl = api.players()[l]; if (!pl || !pl.P || !pl.P.parts) return null; const a = (pl.P.parts.arms || []).find(x => x.s === -1) || (pl.P.parts.arms || [])[0]; const w = a && a.hand && a.hand.world; return w ? [w[12], w[13], w[14]] : null; }
+  function holdTick(dt) { if (!carry || carry.moving || carry.holder < 0) return; const l = carry.holder, hp = handPos(l); if (!hp) return; const [fx, fz] = facing(l), n = carry.node;
+    carry.ht = (carry.ht == null ? 1.5 + Math.random() * 2 : carry.ht) - dt; carry.hk = Math.max(0, (carry.hk || 0) - dt);
+    if (carry.ht <= 0 && l !== 0) { carry.ht = 3.5 + Math.random() * 3; carry.hk = 1.6; setTimeout(() => { if (carry && carry.holder === l) exhale(l, true); }, 1300); }
+    const k = carry.hk > 0 ? Math.sin(Math.min(1, (1.6 - carry.hk) / 1.6) * Math.PI) : 0, m = k > 0 ? mouth(l) : null, base = [hp[0] + fx * 0.06, hp[1] + 0.01, hp[2] + fz * 0.06];
+    n.pos = m ? [base[0] + (m[0] - base[0]) * k, base[1] + (m[1] - base[1]) * k, base[2] + (m[2] - base[2]) * k] : base; n.rot = [Math.PI / 2 - k * 0.4, api.SEAT[l].ry, 0]; }
+  function hitMe() { if (carry && carry.holder === 0) { carry.hk = 1.6; setTimeout(() => exhale(0, true), 1300); } }
   function frame(dt) {
-    if (!layer) return;
+    if (!layer) return; holdTick(dt);
     const cam = R.cam.pos;
     for (const it of api.itemLayer().kids) { const off = SMOKES[it.kind]; if (!off || it.noSmoke) continue; it.smokeT = (it.smokeT || Math.random()) - dt; if (it.smokeT <= 0) { it.smokeT = it.kind === 'hookah' ? 0.5 : it.kind === 'bong' ? 2.5 : 0.28; const p = itemWorld(it, off); puff(p, [(Math.random() - 0.5) * 0.05, 0.22 + Math.random() * 0.08, (Math.random() - 0.5) * 0.05], 0.05, 2.6, 0.55); } }
     if (carry && carry.lit) { carry.smokeT = (carry.smokeT || 0) - dt; if (carry.smokeT <= 0) { carry.smokeT = 0.3; puff(carry.node.pos.map((v, i) => v + (i === 1 ? 0.04 : 0)), [0, 0.22, 0], 0.045, 2.2, 0.5); } }
@@ -118,14 +126,14 @@
       const nd = api.W3().buildItem(it.kind).kids.find(k => k.name === 'stick') || api.W3().buildItem('joint').kids.find(k => k.name === 'stick'); const g = { pos: itemWorld(it, [0.02, 0.06, 0]), rot: [0, it.rot[1], 0], scl: [1, 1, 1], kids: [nd] }; nd.pos = [0, 0, 0]; layer.kids.push(g);
       return (carry = { node: g, kind: it.kind, holder: fromSeat, lit: true, home: it }); })();
     if (!src) return false;
-    const a = carry.node.pos.slice(), b = restSpot(toSeat), m = mouth(toSeat) || b;
+    carry.moving = true; const a = carry.node.pos.slice(), b = handPos(toSeat) || restSpot(toSeat), m = mouth(toSeat) || b;
     api.tween(900, k => { const e = k * k * (3 - 2 * k); for (let j = 0; j < 3; j++) carry.node.pos[j] = a[j] + (b[j] - a[j]) * e; carry.node.pos[1] += Math.sin(k * Math.PI) * 0.6; carry.node.rot[1] += 0.05; })
       .then(() => { carry.holder = toSeat; api.sfx('click');
         // a hit: up to the lips, then blow it out
         const c0 = carry.node.pos.slice();
         return api.tween(700, k => { for (let j = 0; j < 3; j++) carry.node.pos[j] = c0[j] + (m[j] - c0[j]) * Math.sin(k * Math.PI) * 0.9; }); })
       .then(() => { setTimeout(() => exhale(toSeat, true), 500); api.bubble(toSeat, ['💨', '😮‍💨', '🔥 That’s that good', '💨 Puff puff…'][Math.floor(Math.random() * 4)], 2200);
-        passTimer = 9 + Math.random() * 12; api.paint(); });
+        passTimer = 9 + Math.random() * 12; carry.moving = false; carry.ht = 3 + Math.random() * 2; api.paint(); });
     return true;
   }
   // where a player's stuff sits: ON the tabletop in front of them (a little to their right), never past the edge or in their lap, whatever shape the table is
@@ -161,12 +169,12 @@
     for (const b of box.querySelectorAll('[data-a]')) b.onclick = () => { api.sfx('click'); b.dataset.a === 'voice' ? VOICE.menu() : b.dataset.a === 'emote' ? EMOTES.menu() : b.dataset.a === 'roll' ? (root.WEED && root.WEED.rollUp ? root.WEED.rollUp() : askPass()) : b.dataset.a === 'pass' ? askPass() : askPour(); };
   }
   function pick(title, list, go) { const nm = api.names(); api.dialog('<h3>' + title + '</h3>', list.map(l => [api.esc(l === 0 ? 'Me' : nm[l]), 'btn', () => go(l)]).concat([['Cancel', 'btn ghost']])); }
-  function askPass() { pick('<span style="display:inline-block;vertical-align:middle">' + leafSvg(26) + '</span> Pass it to…', [1, 2, 3], l => { if (startPass(0, l)) api.send('pass:' + l); }); }
+  function askPass() { pick('<span style="display:inline-block;vertical-align:middle">' + leafSvg(26) + '</span> Pass it to…', [1, 2, 3], l => { if (root.WEED && root.WEED.lit && root.WEED.lit() && root.WEED.passTo) { root.WEED.passTo(l); return; } if (startPass(0, l)) api.send('pass:' + l); }); }
   function askPour() { const who = [0, 1, 2, 3].filter(l => glassOf(l)); pick('🥃 Pour a shot for…', who, l => { if (pour(0, l)) api.send('pour:' + l); }); }
   // computer players join in
   function aiTick(dt) {
     if (api.mode() !== 'game') return;
-    if (carry && carry.holder !== 0 && !api.online()) { passTimer -= dt; if (passTimer <= 0) { passTimer = 99; const next = [0, 1, 2, 3].filter(x => x !== carry.holder)[Math.floor(Math.random() * 3)]; startPass(carry.holder, next); } }
+    if (carry && carry.holder !== 0 && !api.online() && !(root.WEED && root.WEED.lit && root.WEED.lit())) { passTimer -= dt; if (passTimer <= 0) { passTimer = 99; const next = [0, 1, 2, 3].filter(x => x !== carry.holder)[Math.floor(Math.random() * 3)]; startPass(carry.holder, next); } }
     if (!carry && !api.online()) { for (let l = 1; l < 4; l++) if (itemsOf(l).some(n => PASSABLE[n.kind]) && Math.random() < dt / 40) { startPass(l, [0, 1, 2, 3].filter(x => x !== l)[Math.floor(Math.random() * 3)]); break; } }
     if (!api.online() && Math.random() < dt / 55) { for (let l = 1; l < 4; l++) if (bottleOf(l)) { const who = [0, 1, 2, 3].filter(x => glassOf(x)); if (who.length) { pour(l, who[Math.floor(Math.random() * who.length)]); break; } } }
     // smokers take a drag now and then
@@ -184,7 +192,7 @@
 
   root.PARTY = {
     register(kind, role) { if (role === 'smoke' || role === 'vape') SMOKES[kind] = [0, 0.12, 0]; if (role === 'pass') PASSABLE[kind] = 1; if (role === 'bottle') BOTTLES[kind] = '#b8732a'; if (role === 'sip') GLASSES[kind] = 1; },
-    canPass: () => !!api && (carry ? carry.holder === 0 : itemsOf(0).some(n => PASSABLE[n.kind])), askPass: () => askPass(), ITEMS, leafSvg, get leafD() { return leafD(); }, attach(a) { api = a; R = a.R(); const cv = document.getElementById('gl'); if (cv && !cv.__party) { cv.__party = 1; cv.addEventListener('click', tap); } smokeTex = smokeTex || R.texture(smokeCanvas()); quad = quad || R.mesh({ P: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], N: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], U: [0, 1, 1, 1, 1, 0, 0, 0], I: [0, 1, 2, 0, 2, 3] }); },
+    _carry: () => carry, hitMe, passTo: (a, b) => startPass(a, b), holding: () => carry ? carry.holder : -1, canPass: () => !!api && (carry ? carry.holder === 0 : itemsOf(0).some(n => PASSABLE[n.kind])), askPass: () => askPass(), ITEMS, leafSvg, get leafD() { return leafD(); }, attach(a) { api = a; R = a.R(); const cv = document.getElementById('gl'); if (cv && !cv.__party) { cv.__party = 1; cv.addEventListener('click', tap); } smokeTex = smokeTex || R.texture(smokeCanvas()); quad = quad || R.mesh({ P: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], N: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], U: [0, 1, 1, 1, 1, 0, 0, 0], I: [0, 1, 2, 0, 2, 3] }); },
     reset(scene) { layer = { pos: [0, 0, 0], rot: [0, 0, 0], scl: [1, 1, 1], kids: [] }; scene.kids.push(layer); puffs = []; carry = null; passTimer = 0; setTimeout(paint, 50); },
     api: () => api, spawn(kind, l) { const it = api.W3().buildItem(kind); it.kind = kind; it.seat = l; it.pos = restSpot(l); it.rot = [0, api.SEAT[l].ry + 0.3, 0]; api.itemLayer().kids.push(it); paint(); return it; },
     frame(dt) { try { frame(dt); aiTick(dt); if (root.EMOTES) EMOTES.ai(dt); } catch (e) { console.log('party', e); } }, paint, remote, exhale
