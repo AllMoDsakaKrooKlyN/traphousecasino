@@ -17,7 +17,7 @@
     if (document.getElementById('tgCss')) return;
     const st = document.createElement('style'); st.id = 'tgCss';
     st.textContent = '#tg{position:absolute;inset:0;pointer-events:none;z-index:4}#tg *{box-sizing:border-box}' +
-      '#tgCenter{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:78vw;pointer-events:auto}' +
+      '#tgCenter{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:78vw;pointer-events:auto}' +
       '#tgInfo{position:absolute;left:12px;top:10px;background:rgba(10,8,20,.72);color:#fff;border-radius:12px;padding:6px 14px;font-weight:700;font-size:14px;text-align:left;max-width:min(46vw,420px)}' +
       '#tgHand{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;align-items:flex-end;pointer-events:auto;padding:0 140px}' +
       '#tgHand .it{margin:0 -10px;transition:transform .15s;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}#tgHand .it.sel{transform:translateY(-22px)}#tgHand .it.dim{filter:brightness(.5)}' +
@@ -317,10 +317,10 @@
       const showC = c => cardImg(c, cardH() * 0.62);
       const paint = (reveal) => {
         let mid = potHtml(pot());
-        if (board.length) mid += '<div style="display:flex;gap:4px">' + board.map(c => cardImg(c, Math.min(70, cardH() * 0.5))).join('') + '</div>';
+        if (board.length) mid += '<div style="display:flex;gap:4px">' + board.map(showC).join('') + '</div>';
         if (kind.startsWith('stud')) mid += '<div style="display:flex;flex-direction:column;gap:4px">' + [1, 2, 3].map(p => '<div style="display:flex;gap:2px;align-items:center"><span style="color:#fff;font:700 12px system-ui;width:60px">' + esc(A.name(p)) + '</span>' + (reveal && !folded[p] ? hole[p].map(showC).join('') : hole[p].map(() => backImg(cardH() * 0.45)).join('')) + up[p].map(c => cardImg(c, cardH() * 0.45)).join('') + '</div>').join('') + '</div>';
         else if (reveal) mid += '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">' + [1, 2, 3].filter(p => !folded[p]).map(p => '<div style="display:flex;gap:2px;align-items:center;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 5px"><span style="color:#fff;font:700 11px system-ui;margin-right:3px">' + esc(A.name(p)) + '</span>' + hole[p].map(c => cardImg(c, Math.min(56, cardH() * 0.38))).join('') + '</div>').join('') + '</div>';
-        center('<div style="display:flex;flex-direction:column;align-items:center;gap:6px">' + mid + '</div>'); { const ce = $('tgCenter'); ce.style.top = '58px'; ce.style.transform = 'translateX(-50%)'; } mine(chips[0]); // poker: the pot and the board sit up top, out of the way of your buttons info(POKERS[kind] + (TD && !folded[0] ? ' · You have <b>' + handTxt(0) + '</b>' + (drawsLeft ? ' · ' + drawsLeft + ' draw' + (drawsLeft > 1 ? 's' : '') + ' left' : '') : '') + (toCall - put[0] > 0 ? ' · To call <b>' + (toCall - put[0]) + '</b>' : ''));
+        center('<div style="display:flex;flex-direction:column;align-items:center;gap:6px">' + mid + '</div>'); mine(chips[0]); info(POKERS[kind] + (TD && !folded[0] ? ' · You have <b>' + handTxt(0) + '</b>' + (drawsLeft ? ' · ' + drawsLeft + ' draw' + (drawsLeft > 1 ? 's' : '') + ' left' : '') : '') + (toCall - put[0] > 0 ? ' · To call <b>' + (toCall - put[0]) + '</b>' : ''));
         for (let l = 1; l < 4; l++) plate(l, folded[l] ? (chips[l] ? 'folded · 🪙' + chips[l].toLocaleString() : 'out') : '🪙' + chips[l].toLocaleString() + (put[l] ? ' · bet ' + put[l].toLocaleString() : ''));
         showHand(hole[0].concat(up[0]), c => cardImg(c));
       };
