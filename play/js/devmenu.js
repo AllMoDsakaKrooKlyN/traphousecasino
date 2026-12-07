@@ -46,6 +46,15 @@
     if (!b) { b = document.createElement('button'); b.id = 'dvBtn'; b.className = 'btn'; b.textContent = '👑'; b.style.cssText = 'position:fixed;left:14px;top:calc(40% - 118px);z-index:41;width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:rgba(40,28,4,.92);border:2px solid #ffcc33;box-shadow:0 0 12px rgba(255,204,51,.5)'; b.onclick = () => { A.sfx('click'); const p = $('dvPanel'); if (p) p.remove(); else list(); }; document.body.appendChild(b); }
   }
   let PANEL = 'dvPanel';
+  // the owner's smoke-effect tester: force a high and turn each effect up or down (only changes your own screen)
+  function smokeFx() { const W = root.WEED; if (!W || !W.st) return; const S = W.st(); S.set = S.set || {}; const T = Object.assign({}, W.FXD, S.set.hfxTune || {}), F = S.set.hfxForce || 0;
+    const row = (k, lab, v, mx) => '<label style="display:block;margin:6px 0;font:700 12.5px system-ui">' + lab + ' <b id="hv_' + k + '">' + v + '%</b><input type="range" min="0" max="' + mx + '" value="' + v + '" data-hk="' + k + '" style="width:100%"></label>';
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹ Back</button><b>😵‍💫 Smoke effects tester</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">Force a high to see it right now (in a game or at the table). Each effect has its own strength. 100% is normal.</div>' +
+      row('force', '🌿 Force high (0 = off, use real hits)', F, 100) + row('wave', '🌊 Wavy', Math.round(T.wave * 100), 300) + row('blur', '🌫️ Blurry', Math.round(T.blur * 100), 300) + row('fuzz', '📺 Fuzzy / grain + dark edges', Math.round(T.fuzz * 100), 300) + row('color', '🌈 Colors drifting', Math.round(T.color * 100), 300) + row('sway', '🌀 Sway / tilt', Math.round(T.sway * 100), 300) +
+      btn('data-hreset="1"', '↩️ Put everything back to normal'));
+    p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = () => { p.remove(); list(); };
+    p.querySelectorAll('[data-hk]').forEach(r => r.oninput = () => { const k = r.dataset.hk, v = +r.value; p.querySelector('#hv_' + k).textContent = v + '%'; if (k === 'force') S.set.hfxForce = v; else { S.set.hfxTune = Object.assign({}, S.set.hfxTune || {}, { [k]: v / 100 }); } if (v && k === 'force' && S.set.highFx === false) S.set.highFx = true; W.save(); });
+    p.querySelector('[data-hreset]').onclick = () => { S.set.hfxTune = {}; S.set.hfxForce = 0; W.save(); p.remove(); smokeFx(); }; }
   function panel(html, id) { id = id || PANEL; // the online list gets its own window, so the table menu clearing itself doesn't close it
     let p = $(id); if (!p) { p = document.createElement('div'); p.id = id; document.body.appendChild(p); }
     p.style.cssText = 'position:fixed;left:64px;top:calc(40% - 118px);z-index:43;width:min(280px,72vw);max-height:62vh;overflow:auto;background:rgba(14,10,4,.97);border:1px solid #ffcc33;border-radius:14px;padding:8px;color:#fff;font:600 13px system-ui;box-shadow:0 10px 34px rgba(0,0,0,.7)';
@@ -56,7 +65,7 @@
     const P = people();
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
-      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-gs="1"', '⚙️ Game settings (jail, raids, arcade, pool, clubs, crews…)') + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
+      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-gs="1"', '⚙️ Game settings (jail, raids, arcade, pool, clubs, crews…)') + btn('data-hfx="1"', '😵‍💫 Smoke effects tester (just for you)') + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
       '<div class="sub" style="margin:8px 0 6px">Tap somebody at the table.</div>' +
       (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
     p.querySelector('[data-x]').onclick = () => p.remove();
@@ -64,6 +73,7 @@
     p.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { A.sfx('click'); announce(b.dataset.bc); });
     p.querySelectorAll('[data-lob]').forEach(b => b.onclick = () => { A.sfx('click'); lobMenu(b.dataset.lob); });
     p.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { A.sfx('click'); gameSettings(); });
+    p.querySelectorAll('[data-hfx]').forEach(b => b.onclick = () => { A.sfx('click'); smokeFx(); });
   }
   // ---------- the whole lobby: sit-and-earn, random drops ----------
   let LOB = {};
