@@ -65,7 +65,7 @@
     const P = people();
     const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffcc33">👑 Owner menu</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       '<div style="margin:6px 0 2px;font:800 12px system-ui;color:#ffcc33">📢 Everybody online</div>' + btn('data-bc="msg"', '📢 Send everybody a message') + btn('data-bc="inv"', '🎟️ Invite everybody to my table (first to tap Join gets the seat)') + btn('data-bc="upd"', '⏳ Update coming (1-minute countdown)') +
-      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-gs="1"', '⚙️ Game settings (jail, raids, arcade, pool, clubs, crews…)') + btn('data-hfx="1"', '😵‍💫 Smoke effects tester (just for you)') + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
+      '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🌐 Whole lobby (stays on till you turn it off)</div>' + btn('data-gs="1"', '⚙️ Game settings (jail, raids, arcade, pool, clubs, crews…)') + btn('data-hfx="1"', '😵‍💫 Smoke effects tester (just for you)') + btn('data-mylv="1"', '⭐ Set my level') + btn('data-lob="earn"', '💵 Sit-and-earn: <b>' + (LOB.earn ? money(LOB.earn) + ' every 10 min' : 'off') + '</b>') + btn('data-lob="bags"', '👜 Random bag drops: <b>' + (LOB.bags ? LOB.bags + ' bag' + (LOB.bags === 1 ? '' : 's') + ' each' : 'off') + '</b>') + btn('data-lob="gear"', '🎖️ Random drops of your 300 gear: <b>' + (LOB.gear ? 'on' : 'off') + '</b>') +
       '<div class="sub" style="margin:8px 0 6px">Tap somebody at the table.</div>' +
       (P.length ? P.map(x => btn('data-p="' + x.seat + '"', (x.me ? '🫵 ' : x.ai ? '🤖 ' : '🧑🏾 ') + esc(x.name) + (x.me ? ' (you)' : ''))).join('') : '<p>Nobody at the table yet.</p>'));
     p.querySelector('[data-x]').onclick = () => p.remove();
@@ -74,6 +74,7 @@
     p.querySelectorAll('[data-lob]').forEach(b => b.onclick = () => { A.sfx('click'); lobMenu(b.dataset.lob); });
     p.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { A.sfx('click'); gameSettings(); });
     p.querySelectorAll('[data-hfx]').forEach(b => b.onclick = () => { A.sfx('click'); smokeFx(); });
+    p.querySelectorAll('[data-mylv]').forEach(b => b.onclick = async () => { A.sfx('click'); if (!root.LVL) return; const v = root.LVL.st(), n = Math.round(+prompt('What level should you be? (1-999). You’re level ' + v.l + ' now.', v.l)); if (!(n >= 1 && n <= 999)) return; v.l = n; v.xp = 0; const sp = v.a + v.d + v.h + v.u + v.s, room = 3 * (n - 1); if (sp > room) { v.a = v.d = v.h = v.u = v.s = 0; } root.LVL.paint(); if (root.WEED && root.WEED.save) root.WEED.save(); A.toast('⭐ You’re level ' + n + ' now.'); });
   }
   // ---------- the whole lobby: sit-and-earn, random drops ----------
   let LOB = {};
