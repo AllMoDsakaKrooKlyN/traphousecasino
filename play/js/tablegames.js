@@ -17,7 +17,7 @@
     if (document.getElementById('tgCss')) return;
     const st = document.createElement('style'); st.id = 'tgCss';
     st.textContent = '#tg{position:absolute;inset:0;pointer-events:none;z-index:4}#tg *{box-sizing:border-box}' +
-      '#tgCenter{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:78vw;pointer-events:auto}' +
+      '#tgCenter{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:78vw;pointer-events:auto}' +
       '#tgInfo{position:absolute;left:12px;top:10px;background:rgba(10,8,20,.72);color:#fff;border-radius:12px;padding:6px 14px;font-weight:700;font-size:14px;text-align:left;max-width:min(46vw,420px)}' +
       '#tgHand{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;align-items:flex-end;pointer-events:auto;padding:0 140px}' +
       '#tgHand .it{margin:0 -10px;transition:transform .15s;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}#tgHand .it.sel{transform:translateY(-22px)}#tgHand .it.dim{filter:brightness(.5)}' +
@@ -28,7 +28,11 @@
       '.tgPileBox{position:relative;width:min(70vw,560px);height:min(42vh,260px);background:rgba(0,0,0,.18);border-radius:18px}.tgPileBox img{position:absolute;height:44px;cursor:pointer;transition:left .15s,top .15s,transform .15s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}' +
       '.tgCross{flex-direction:column;flex-wrap:nowrap;gap:0;max-width:94vw}.tgCross .cM{display:flex;align-items:center}.tgCross .cL,.tgCross .cR{display:flex;align-items:center}.tgCross .cU,.tgCross .cD{display:flex;flex-direction:column;align-items:center}' +
       '#tgHand.dom{padding:0 150px 0 110px}#tgHand.dom .it{margin:0 3px}' +
-      '.tgChips{color:#ffe08a;font:800 15px system-ui;text-shadow:0 2px 4px #000}.tgSpread{display:flex;gap:2px;background:rgba(0,0,0,.25);padding:4px;border-radius:8px;cursor:pointer}';
+      '.tgChips{color:#ffe08a;font:800 15px system-ui;text-shadow:0 2px 4px #000}' +
+      '.tgPot{display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .9s cubic-bezier(.3,.7,.3,1),opacity .9s}.tgPot .stk{display:flex;gap:3px;align-items:flex-end}.tgPot .col{display:flex;flex-direction:column-reverse}.tgPot .chp{width:26px;height:7px;border-radius:50%;margin-top:-3px;border:2px solid rgba(255,255,255,.8);box-shadow:0 1px 2px rgba(0,0,0,.6)}' +
+      '.tgPot .amt{background:rgba(0,0,0,.72);border:2px solid #facc15;color:#fde68a;border-radius:14px;padding:4px 14px;font:900 19px system-ui;text-shadow:0 2px 3px #000}' +
+      '#tgMine{position:absolute;left:max(96px,env(safe-area-inset-left));bottom:calc(var(--tgh,120px) + 12px);background:rgba(0,0,0,.72);border:2px solid #86efac;color:#dcfce7;border-radius:14px;padding:5px 12px;font:900 15px system-ui;pointer-events:none}' +
+      '.tgWin{position:fixed;z-index:60;transform:translate(-50%,-50%);color:#4ade80;font:900 30px system-ui;text-shadow:0 0 10px #000,0 3px 0 #052e16;pointer-events:none;animation:tgUp 2.6s ease-out forwards}@keyframes tgUp{0%{opacity:0;margin-top:20px}15%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-50px}}.tgSpread{display:flex;gap:2px;background:rgba(0,0,0,.25);padding:4px;border-radius:8px;cursor:pointer}';
     document.head.appendChild(st);
   }
   function screen() {
@@ -40,7 +44,12 @@
   function info(t) { $('tgInfo').innerHTML = t; }
   function center(h) { $('tgCenter').innerHTML = h; }
   function plate(l, t) { A.plateText(l, t); }
-  const cardH = () => Math.min(innerHeight * 0.24, 130);
+  const zHand = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zHand')) || 1; // the card size setting
+  const cardH = () => Math.min(innerHeight * 0.24, 130) * zHand();
+  // the pot as real chip stacks: the more that's in, the taller and wider it gets
+  const potHtml = (n, id) => { const C = ['#ef4444', '#22c55e', '#3b82f6', '#111827', '#a855f7', '#f59e0b'], stacks = Math.max(1, Math.min(6, Math.ceil(Math.log10(Math.max(10, n)) - 0.5))), per = Math.max(2, Math.min(14, Math.round(Math.log2(Math.max(2, n)) * 0.9)));
+    let h = '<div class="tgPot" id="' + (id || 'tgPot') + '"><div class="stk">'; for (let s2 = 0; s2 < stacks; s2++) { h += '<div class="col">'; const cnt = Math.max(1, per - ((s2 * 3) % 5)); for (let k = 0; k < cnt; k++) h += '<div class="chp" style="background:' + C[(s2 + k) % C.length] + '"></div>'; h += '</div>'; } return h + '</div><div class="amt">POT 🪙' + Math.round(n).toLocaleString() + '</div></div>'; };
+  const mine = n => { let m = document.getElementById('tgMine'); if (!m) { const tg = document.getElementById('tg'); if (!tg) return; m = document.createElement('div'); m.id = 'tgMine'; tg.appendChild(m); } m.style.display = n == null ? 'none' : ''; if (n == null) return; m.textContent = '🪙 ' + Math.round(n).toLocaleString(); requestAnimationFrame(() => { const it = document.querySelector('#tgHand .it'), r = it && it.getBoundingClientRect(); if (r && r.width) { m.style.left = Math.max(8, r.left - m.offsetWidth - 14) + 'px'; m.style.bottom = '14px'; } else { m.style.left = ''; m.style.bottom = ''; } }); }; // your chips, right next to your cards
   const cardImg = (c, h) => '<img class="tgCard" src="' + DECKS.cardURL(A.deck(), c) + '" style="height:' + (h || cardH()) + 'px">';
   const backImg = h => '<img class="tgCard" src="' + DECKS.cardURL(A.deck(), null) + '" style="height:' + (h || cardH() * 0.7) + 'px">';
   // shows my hand; resolves with {i} (a hand item) or {b} (a dock button)
@@ -307,12 +316,12 @@
       const strength = p => { if (TD) return tdStrength(p); const h = hole[p].concat(up[p]); if (kind === 'holdem' || kind === 'omaha') { if (!board.length) { const r = h.map(c => c.r).sort((a, b) => b - a); return (r[0] + r[1]) / 28 + (r[0] === r[1] ? 0.3 : 0) + (h[0].s === h[1].s ? 0.05 : 0); } return best(hole[p], board, kind === 'omaha')[0] / 5 + 0.15; } return rank5(h.length >= 5 ? h.slice(0, 5) : h.concat(D.slice(0, 5 - h.length)))[0] / 5 + (h.length < 5 ? 0.1 : 0.2); };
       const showC = c => cardImg(c, cardH() * 0.62);
       const paint = (reveal) => {
-        let mid = '<div class="tgChips">Pot ' + pot() + '</div>';
-        if (board.length) mid += '<div style="display:flex;gap:4px">' + board.map(showC).join('') + '</div>';
+        let mid = potHtml(pot());
+        if (board.length) mid += '<div style="display:flex;gap:4px">' + board.map(c => cardImg(c, Math.min(70, cardH() * 0.5))).join('') + '</div>';
         if (kind.startsWith('stud')) mid += '<div style="display:flex;flex-direction:column;gap:4px">' + [1, 2, 3].map(p => '<div style="display:flex;gap:2px;align-items:center"><span style="color:#fff;font:700 12px system-ui;width:60px">' + esc(A.name(p)) + '</span>' + (reveal && !folded[p] ? hole[p].map(showC).join('') : hole[p].map(() => backImg(cardH() * 0.45)).join('')) + up[p].map(c => cardImg(c, cardH() * 0.45)).join('') + '</div>').join('') + '</div>';
-        else if (reveal) mid += '<div style="display:flex;flex-direction:column;gap:4px">' + [1, 2, 3].filter(p => !folded[p]).map(p => '<div style="display:flex;gap:2px;align-items:center"><span style="color:#fff;font:700 12px system-ui;width:60px">' + esc(A.name(p)) + '</span>' + hole[p].map(c => cardImg(c, cardH() * 0.45)).join('') + '</div>').join('') + '</div>';
-        center(mid); info(POKERS[kind] + ' · Your chips <b>' + chips[0] + '</b>' + (TD && !folded[0] ? ' · You have <b>' + handTxt(0) + '</b>' + (drawsLeft ? ' · ' + drawsLeft + ' draw' + (drawsLeft > 1 ? 's' : '') + ' left' : '') : '') + (toCall - put[0] > 0 ? ' · To call <b>' + (toCall - put[0]) + '</b>' : ''));
-        for (let l = 1; l < 4; l++) plate(l, folded[l] ? (chips[l] ? 'folded · ' + chips[l] : 'out') : chips[l] + ' chips' + (put[l] ? ' · in ' + put[l] : ''));
+        else if (reveal) mid += '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">' + [1, 2, 3].filter(p => !folded[p]).map(p => '<div style="display:flex;gap:2px;align-items:center;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 5px"><span style="color:#fff;font:700 11px system-ui;margin-right:3px">' + esc(A.name(p)) + '</span>' + hole[p].map(c => cardImg(c, Math.min(56, cardH() * 0.38))).join('') + '</div>').join('') + '</div>';
+        center('<div style="display:flex;flex-direction:column;align-items:center;gap:6px">' + mid + '</div>'); { const ce = $('tgCenter'); ce.style.top = '58px'; ce.style.transform = 'translateX(-50%)'; } mine(chips[0]); // poker: the pot and the board sit up top, out of the way of your buttons info(POKERS[kind] + (TD && !folded[0] ? ' · You have <b>' + handTxt(0) + '</b>' + (drawsLeft ? ' · ' + drawsLeft + ' draw' + (drawsLeft > 1 ? 's' : '') + ' left' : '') : '') + (toCall - put[0] > 0 ? ' · To call <b>' + (toCall - put[0]) + '</b>' : ''));
+        for (let l = 1; l < 4; l++) plate(l, folded[l] ? (chips[l] ? 'folded · 🪙' + chips[l].toLocaleString() : 'out') : '🪙' + chips[l].toLocaleString() + (put[l] ? ' · bet ' + put[l].toLocaleString() : ''));
         showHand(hole[0].concat(up[0]), c => cardImg(c));
       };
       async function bettingRound(first) {
@@ -369,8 +378,10 @@
       inHand.forEach(p => { val[p] = BAD ? badugiVal(hole[p]) : TD ? (LOW ? lowVal(hole[p]) : best(hole[p], [])) : kind === 'holdem' ? best(hole[p], board) : kind === 'omaha' ? best(hole[p], board, true) : best(hole[p].concat(up[p]), []); });
       const levels = [...new Set(put.filter(x => x > 0))].sort((a, b) => a - b); let prev = 0; const won = [0, 0, 0, 0];
       for (const lv of levels) { const potPart = put.reduce((s, x) => s + Math.max(0, Math.min(x, lv) - prev), 0); const elig = inHand.filter(p => put[p] >= lv); if (elig.length) { elig.sort((a, b) => cmp(val[b], val[a])); const top = elig.filter(p => cmp(val[p], val[elig[0]]) === 0); top.forEach(p => won[p] += Math.floor(potPart / top.length)); } prev = lv; }
-      won.forEach((w, p) => chips[p] += w);
+      const potWas = pot(); won.forEach((w, p) => chips[p] += w);
       paint(true); const champ = won.indexOf(Math.max(...won));
+      try { const pe = document.getElementById('tgPot'); if (pe) pe.querySelector('.amt').textContent = 'POT 🪙' + potWas.toLocaleString(); const xyOf = p => { if (p === 0) { const m = document.getElementById('tgMine'), r = m && m.getBoundingClientRect(); if (r && r.width) return [r.left + r.width / 2, r.top]; } return A.plateXY ? A.plateXY(p) : null; }, xy = xyOf(champ); if (pe && xy) { const r0 = pe.getBoundingClientRect(); setTimeout(() => { pe.style.transform = 'translate(' + (xy[0] - (r0.left + r0.width / 2)) + 'px,' + (xy[1] - (r0.top + r0.height / 2)) + 'px) scale(.85)'; pe.querySelector('.amt').textContent = '🏆 ' + (champ === 0 ? 'YOU take' : A.name(champ) + ' takes') + ' 🪙' + potWas.toLocaleString(); pe.querySelector('.amt').style.borderColor = '#4ade80'; }, 300); }
+        [0, 1, 2, 3].forEach(p => { const profit = won[p] - put[p]; if (won[p] > 0 && profit > 0 && xy) { const q = xyOf(p), d = document.createElement('div'); d.className = 'tgWin'; d.textContent = '+🪙' + profit.toLocaleString(); d.style.left = q[0] + 'px'; d.style.top = (q[1] - 40) + 'px'; setTimeout(() => { document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }, 1100); } }); } catch (e) {} // the pot slides to the winner, and they see how much they really came up
       info((champ === 0 ? '🎉 You win ' : esc(A.name(champ)) + ' wins ') + Math.max(...won) + (inHand.length > 1 ? ' with ' + (TD ? handTxt(champ) : HAND_NAME[val[champ][0]]) : ''));
       A.hop(champ); if (champ === 0) A.sfx('win');
       const r = await ask(hole[0].concat(up[0]), c => cardImg(c), { buttons: [['next', 'Next hand'], ['leave', 'Cash out', 'g']], dim: false }); alive(run);
@@ -657,6 +668,6 @@
       let again = true; while (again) { again = await (g.id === 'poker' ? poker(run, POKERS[sub] ? sub : 'holdem') : g.id === 'dominoes' ? dominoes(run, sub || 'prison') : g.run(run, mode)); } A.leave(); }
     catch (e) { if (e.message !== 'quit') { console.error(e); A.toast('Something went wrong: ' + esc(e.message)); A.leave(); } }
   }
-  function stop() { RUNID++; if (root.BOARDGAMES) root.BOARDGAMES.closePanel(); const el = document.getElementById('tg'); if (el) { el.style.display = 'none'; $('tgHand').innerHTML = ''; $('tgDock').innerHTML = ''; $('tgCenter').innerHTML = ''; } }
+  function stop() { mine(null); { const ce = document.getElementById('tgCenter'); if (ce) { ce.style.top = ''; ce.style.transform = ''; } } RUNID++; if (root.BOARDGAMES) root.BOARDGAMES.closePanel(); const el = document.getElementById('tg'); if (el) { el.style.display = 'none'; $('tgHand').innerHTML = ''; $('tgDock').innerHTML = ''; $('tgCenter').innerHTML = ''; } }
   root.TABLEGAMES = { GAMES, POKERS, DOMS, attach(a) { A = a; }, play, stop, rank5, best, _h: { A: () => A, alive, sleep, endDialog, screen, info, center } };
 })(window);

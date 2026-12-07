@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [236, 'Poker you can read', ['🃏 The card size setting works in poker and the other table games now (high stakes too).', '🪙 Real chip stacks in the middle that grow as people bet, with a big POT number.', '🏆 When the hand ends, the pot slides to whoever won and says who took it, and a green number pops up showing how much they came up (not counting what they put in).', '💰 Your chips show right next to your cards.', '🔧 Bug fixes and maintenance.']],
     [235, 'Fixes', ['🧍 The people hanging out in front of the crack houses are real-size now too.', '🔧 Bug fixes and maintenance.']],
     [234, 'Real-size people outside', ['🧍 Outside on the crew blocks, people are real-size now next to the cars, houses and streets, so you fit in your car. Walkers, cops and hustlers too.', '🔧 Bug fixes and maintenance.']],
     [233, 'Real car controls', ['🚗 Driving through the block now has real controls: a big ⛽ GAS pedal, ⏪ BRAKE / REVERSE (hold it to stop, keep holding to back up), and a 🚪 Get out button. The stick steers.', '🔧 Bug fixes and maintenance.']],

@@ -398,7 +398,7 @@
   }
   const tgApi = {
     inGame: () => mode === 'game', speed: () => SPEED(), difficulty: () => S.set.difficulty, gear: c => window.GEAR ? GEAR.look(c, (S.gear || {})[c]) : {}, deck: () => S.deck, name: l => names[l], bubble: (l, t, ms) => bubble(l, t, ms), sfx, toast, dialog,
-    plateText: (l, t) => { const e = document.querySelector('#pl' + l + ' .tm'); if (e) e.textContent = t; },
+    plateText: (l, t) => { const e = document.querySelector('#pl' + l + ' .tm'); if (e) e.textContent = t; }, plateXY: l => l === 0 ? [innerWidth / 2, innerHeight * 0.62] : plateXY(l),
     turn: l => { turnSeat = l; }, hop: l => { if (players[l] && players[l].P) players[l].hop = 1; }, reach: l => { const pl = players[l]; if (pl && pl.P) tween(240, k => pl.reach = Math.sin(k * Math.PI)); },
     state: () => S, save: () => { save(); try { cloudSave(false); } catch (e) {} paintCoins(); }, coinHtml: (n, s2) => coinHtml(n, s2), owner: () => isOwner(),
     coins: n => { S.coins += n; save(); paintCoins(); }, buyIn: n => { if (isOwner() || S.rich) return n; const t = Math.min(n, Math.max(0, S.coins)); S.coins -= t; save(); paintCoins(); return t; }, leave: () => goHome()
