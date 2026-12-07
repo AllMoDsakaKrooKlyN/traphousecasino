@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [233, 'Real car controls', ['🚗 Driving through the block now has real controls: a big ⛽ GAS pedal, ⏪ BRAKE / REVERSE (hold it to stop, keep holding to back up), and a 🚪 Get out button. The stick steers.', '🔧 Bug fixes and maintenance.']],
     [232, 'Uptown: pay once', ['💎 Getting into Uptown is a one-time 5 Suspicious Bags now. Pay once and you ride up free for good.', '🎰 Leaving a game you played Uptown takes you back to Uptown, not the main screen.', '🔧 Bug fixes and maintenance.']],
     [231, 'Fixes', ['🔧 Bug fixes and maintenance.']],
     [230, 'Block Party: bots, ladders, speed', ['🤖 Block Party has computer players now: when there aren’t enough people, bots fill each team up to 4 (so you can always play, even alone). They leave as real people join.', '🪜 Glowing ladders on the side of some houses: walk up to one and tap Climb up to get on the roof and shoot down. Tap Climb down to get back.', '⚙️ New Speed button in laser tag: set how fast you move, how fast the FIRE stick turns you, and how fast dragging turns you. Moving is slower by default now.', '🔧 Bug fixes and maintenance.']],
