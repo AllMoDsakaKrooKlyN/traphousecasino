@@ -149,8 +149,8 @@
    "size": 69260
   },
   "play/js/hoodblock.js": {
-   "sha256": "ce8ac2d625d893b7a2e8841c48676725689f2e5b03f4f159f7bcb4972066c1a3",
-   "size": 83676
+   "sha256": "ebf71464ba02b60924f4463d5caf4346e91fd2892f830538a1472655371cfdfd",
+   "size": 83783
   },
   "play/js/hoodgolf.js": {
    "sha256": "615092da5f9b0167a3d361c8a1ef594165eb419a3efeb235961b3b1e3583a916",
@@ -329,8 +329,8 @@
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "7163cd6ae22f8e0a850f2d5c7e717ae18d926283f0d7f0110c364d0406c51662",
-   "size": 52233
+   "sha256": "34d5e11a5a30f5e689801b0ad1c424af24041d01eb68a43fe54a8e3fe3ecd904",
+   "size": 52373
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -369,7 +369,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "fc68f3b1c9b809ce39d3142d79d18a22df73914008f0378eb23a487f12c895de",
+   "sha256": "b16377786788b35d5d5cd87fce0c0eb3f3f5bbd83ab6b9b1375dde697d23e796",
    "size": 4
   },
   "privacy.html": {
@@ -384,14 +384,14 @@
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-234.zip": {
-   "sha256": "d8be2a3c6bfc8725c9d0b170c28b8ff548c34b777be0604c6517eabdf446cb7a",
-   "size": 2639768
+  "www-235.zip": {
+   "sha256": "3df7c35fd6d47945e99358993f2431527d58900117b2da98220b8e36f386e7ca",
+   "size": 2639828
   },
   "www.json": {
-   "sha256": "d1735caddd1d53fca6d851f05540c3feda5592e6b6fabeceba5c6b96f9f5ef36",
+   "sha256": "0d655a65b28142e903bd8b3b6126187248c8244d090ca94fe0fcf6a6ed852263",
    "size": 118
   }
  },
- "made": "2026-12-07T05:01:56Z"
+ "made": "2026-12-07T05:22:18Z"
 }

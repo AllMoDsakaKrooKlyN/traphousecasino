@@ -116,7 +116,7 @@
       scene.kids.push(g); });
     // the people who stay out here: crackheads on the porches, a bum by the fire barrel, somebody digging in the dumpster
     const NPCL = [{ hair: 'afro', outfit: 'hoodie', color: '#6b6358' }, { hair: 'bald', outfit: 'tank', color: '#8a7a6a' }, { hair: 'braids', outfit: 'tee', color: '#5a5f66' }];
-    let nn = 0; for (const s2 of spots.filter(q => q[0] === 'crack').slice(0, 4)) { npc(Object.assign({}, root.ANIME ? root.ANIME.randomLook() : {}, NPCL[nn % 3]), [s2[1], 0.4, s2[2]], s2[3]); nn++; }
+    let nn = 0; for (const s2 of spots.filter(q => q[0] === 'crack').slice(0, 4)) { { const P = npc(Object.assign({}, root.ANIME ? root.ANIME.randomLook() : {}, NPCL[nn % 3]), [s2[1], 0.4, s2[2]], s2[3]); if (P) { const k = 0.85 * 0.62; P.scl = [k, k, k]; P.pos = [0, (P.standY || 2.62) * k, 0]; } } nn++; }
     for (let k = spots.length - 1; k >= 0; k--) if (spots[k][0] === 'crack') spots.splice(k, 1);
     for (const bxp of [[-30 + rnd() * 10, -29], [40 + rnd() * 10, -29]]) { cy(toon('#3f3f46', { spec: 0.6 }), [bxp[0], 0.6, bxp[1]], [0.45, 1.2, 0.45]); const fl = add(m('flame', G.cylinder(0.38, 0.02, 1, 8)), W3.mat('#fb923c', { unlit: true, alpha: 0.85, blend: true }), [bxp[0], 1.2, bxp[1]], [0, 0, 0], [1, 0.9, 1]); HB.fires.push(fl); npc(Object.assign({}, root.ANIME ? root.ANIME.randomLook() : {}, NPCL[1]), [bxp[0] + 1.3, 0, bxp[1] + 0.6], -Math.PI / 2 - 0.4); }
     for (const dx of [-55, 12, 66]) { bx(toon('#1f5130', { spec: 0.4 }), [dx, 0.8, -31], [3.2, 1.6, 1.8]); }

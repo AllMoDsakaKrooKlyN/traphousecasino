@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [235, 'Fixes', ['🧍 The people hanging out in front of the crack houses are real-size now too.', '🔧 Bug fixes and maintenance.']],
     [234, 'Real-size people outside', ['🧍 Outside on the crew blocks, people are real-size now next to the cars, houses and streets, so you fit in your car. Walkers, cops and hustlers too.', '🔧 Bug fixes and maintenance.']],
     [233, 'Real car controls', ['🚗 Driving through the block now has real controls: a big ⛽ GAS pedal, ⏪ BRAKE / REVERSE (hold it to stop, keep holding to back up), and a 🚪 Get out button. The stick steers.', '🔧 Bug fixes and maintenance.']],
     [232, 'Uptown: pay once', ['💎 Getting into Uptown is a one-time 5 Suspicious Bags now. Pay once and you ride up free for good.', '🎰 Leaving a game you played Uptown takes you back to Uptown, not the main screen.', '🔧 Bug fixes and maintenance.']],
