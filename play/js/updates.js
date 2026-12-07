@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [242, 'Fixes', ['🔧 Closet pictures no longer flash your character on a black screen, and they stop the second you leave the closet.']],
     [241, 'Faster closet pictures', ['🖼️ Closet, garage and pet pictures load a lot faster: the ones on screen come first, the rest draw in the background, and they’re saved on your phone so next time they show up right away.', '🔧 Bug fixes and maintenance.']],
     [240, 'Know your hand', ['🃏 Poker: what you’ve got right now (pair, two pair, straight, flush…) shows right next to your cards and updates as the cards come out.', '🔧 Bug fixes and maintenance.']],
     [239, 'Fixes', ['🃏 Poker: the table layout is back exactly how it was (board cards, and everybody’s cards at the end).', '🔧 Bug fixes and maintenance.']],
