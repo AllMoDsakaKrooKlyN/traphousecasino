@@ -325,7 +325,7 @@
     if (window.CITY) CITY.close(); startTableGame(); }
   function hsDone() { window.HIGHSTAKES = 0; if (S.hsPrev) { S.game = S.hsPrev[0]; S.gameSub = S.hsPrev[1]; delete S.hsPrev; save(); } }
   setTimeout(() => { if (!window.HIGHSTAKES && S.hsPrev) hsDone(); }, 0);
-  function goHome() { hsDone();
+  function goHome() { hsDone(); { const ci = window.CITY && CITY._C ? CITY._C.inCity : null; if (ci != null) setTimeout(() => { if (window.CITY && CITY._C.inCity === ci && !CITY.active() && mode !== 'game') CITY.open(ci); }, 120); } // left a game while you were Uptown: back to Uptown, not the main screen
     if (window.HANG && HANG.active() && mode === 'hang') { HANG.leave(true); }
     if (window.THEATER && THEATER.active()) { THEATER.leave(true); }
     if (window.PROFILE && PROFILE.active()) PROFILE.close(); if (window.BLOCK && BLOCK.active()) BLOCK.close(); if (window.STRIP && STRIP.active()) STRIP.close(); if (window.CITY && CITY.active()) CITY.close();
