@@ -149,8 +149,8 @@
    "size": 69260
   },
   "play/js/hoodblock.js": {
-   "sha256": "83e1fb7f4aedd08dbea0b7faf2000645659d2f4adfa10661b0e6bda7eb12dcea",
-   "size": 83662
+   "sha256": "ce8ac2d625d893b7a2e8841c48676725689f2e5b03f4f159f7bcb4972066c1a3",
+   "size": 83676
   },
   "play/js/hoodgolf.js": {
    "sha256": "615092da5f9b0167a3d361c8a1ef594165eb419a3efeb235961b3b1e3583a916",
@@ -329,8 +329,8 @@
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "42f5864b2ecc859000c6aa9c2e88b6a2d2082de6fc158fc14d47284f9bb9205f",
-   "size": 52002
+   "sha256": "7163cd6ae22f8e0a850f2d5c7e717ae18d926283f0d7f0110c364d0406c51662",
+   "size": 52233
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -345,8 +345,8 @@
    "size": 13781
   },
   "play/js/walk.js": {
-   "sha256": "6af66f4fcff2f603ad4855e8366f4f13fa2354727ce0c55599ec7fe78f106162",
-   "size": 67221
+   "sha256": "93f16aa48fcdb0a71e307f21f787e13135d084d3d6c7fa0c570328e3192c4ba8",
+   "size": 67418
   },
   "play/js/wardrobe.js": {
    "sha256": "1676a56a8fba8f328d59911bd60efe0179c9c34fa8a040090b6e926d8af3307a",
@@ -369,7 +369,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "5f8064636753265c7f1b1ee075df77e1ae9bce7e94831de583784a0c13eb902f",
+   "sha256": "fc68f3b1c9b809ce39d3142d79d18a22df73914008f0378eb23a487f12c895de",
    "size": 4
   },
   "privacy.html": {
@@ -384,14 +384,14 @@
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-233.zip": {
-   "sha256": "3e9265033b9121e67ce436905dfb09252adc2cb0f4f12f07699bf0d6856cb4f3",
-   "size": 2639612
+  "www-234.zip": {
+   "sha256": "d8be2a3c6bfc8725c9d0b170c28b8ff548c34b777be0604c6517eabdf446cb7a",
+   "size": 2639768
   },
   "www.json": {
-   "sha256": "896d403fe0d4b572af10e901b8b41a50f1c2ca5e69b244db9839e5fe943b0108",
+   "sha256": "d1735caddd1d53fca6d851f05540c3feda5592e6b6fabeceba5c6b96f9f5ef36",
    "size": 118
   }
  },
- "made": "2026-12-07T04:59:29Z"
+ "made": "2026-12-07T05:01:56Z"
 }
