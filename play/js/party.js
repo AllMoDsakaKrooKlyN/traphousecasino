@@ -132,7 +132,7 @@
         // a hit: up to the lips, then blow it out
         const c0 = carry.node.pos.slice();
         return api.tween(700, k => { for (let j = 0; j < 3; j++) carry.node.pos[j] = c0[j] + (m[j] - c0[j]) * Math.sin(k * Math.PI) * 0.9; }); })
-      .then(() => { setTimeout(() => exhale(toSeat, true), 500); api.bubble(toSeat, ['💨', '😮‍💨', '🔥 That’s that good', '💨 Puff puff…'][Math.floor(Math.random() * 4)], 2200);
+      .then(() => { if (toSeat === 0 && root.WEED && root.WEED.fxHit) root.WEED.fxHit(); setTimeout(() => exhale(toSeat, true), 500); api.bubble(toSeat, ['💨', '😮‍💨', '🔥 That’s that good', '💨 Puff puff…'][Math.floor(Math.random() * 4)], 2200);
         passTimer = 9 + Math.random() * 12; carry.moving = false; carry.ht = 3 + Math.random() * 2; api.paint(); });
     return true;
   }

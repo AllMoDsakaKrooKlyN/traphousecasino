@@ -180,6 +180,7 @@
   const DUR = { twerk: 5, shimmy: 4, wine: 5, grind: 5, bounce: 4, roll: 6, rolljoint: 5, bong: 4.5, bighit: 4, rings: 4, woozy: 4.5, chug: 3.2, armsup: 3, sway: 4.5, milly: 4.5, shoulders: 4 };
   function play(l, id, strain) {
     const e = byId(id), api = root.PARTY && PARTY.api(); if (!e || !api) return;
+    if (l === 0 && root.WEED && root.WEED.fxHit && /^(smoke|bighit|rings|light|bong|cough|woozy)$/.test(e.move) && !/cig|hookah|vape cloud/i.test(e.label)) root.WEED.fxHit(22, e.move === 'bighit' || e.move === 'bong' ? 1.4 : 1); // smoking emotes get you high too
     active[l] = { e, t0: performance.now(), dur: e.dur || DUR[e.move] || 3, strain };
     const at = api.seatXY(l); GADGETS.play({ id: 'emote', icon: e.emoji, kind: 'pop', color: '#fff' }, at, at, e.label);
     if (e.move === 'roll' || e.move === 'rolljoint') api.bubble(l, '🌀 Rolling up…', 3000);

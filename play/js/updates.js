@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [237, 'Smoking hits now', ['😵‍💫 Lighting up counts as your first hit, every 😮‍💨 HIT stacks the high, and taking a hit when the blunt comes back around does too. Smoking emotes (big hits, bong rips, smoke rings) get you high as well.', '🌀 After you roll up, you keep it first: hit it as much as you want, then PASS when you’re ready.', '🔧 Bug fixes and maintenance.']],
     [236, 'Poker you can read', ['🃏 The card size setting works in poker and the other table games now (high stakes too).', '🪙 Real chip stacks in the middle that grow as people bet, with a big POT number.', '🏆 When the hand ends, the pot slides to whoever won and says who took it, and a green number pops up showing how much they came up (not counting what they put in).', '💰 Your chips show right next to your cards.', '🔧 Bug fixes and maintenance.']],
     [235, 'Fixes', ['🧍 The people hanging out in front of the crack houses are real-size now too.', '🔧 Bug fixes and maintenance.']],
     [234, 'Real-size people outside', ['🧍 Outside on the crew blocks, people are real-size now next to the cars, houses and streets, so you fit in your car. Walkers, cops and hustlers too.', '🔧 Bug fixes and maintenance.']],
