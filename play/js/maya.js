@@ -187,8 +187,8 @@
     // things worn on the head: placed on a holder the size of the old head, so hats, earrings and other hair fit
     const hold = world.group([0, 0.075, 0.012]); hold.scl = [1.08 / K, 1.08 / K, 1.08 / K]; head.kids.push(hold);
     const toon = (c, o) => world.mat(c, Object.assign({ toon: 2, outline: 0.006, spec: 0.4, shin: 36 }, o || {}));
-    if (!useModelHair) { const hh = world.group([0, 0.0, -0.02]); hh.scl = [1.13, 1.1, 1.12]; hold.kids.push(hh); world.humanHair(hh, L, !boy, (c, o) => world.mat(c, Object.assign({ toon: 2, outline: 0.006, spec: 0.25, shin: 30, rim: 0.3 }, o || {})), hairH); }
-    world.animeHat(hold, A.find(A.HATS, L.hat), toon);
+    if (!useModelHair && !L.su) { const hh = world.group([0, 0.0, -0.02]); hh.scl = [1.13, 1.1, 1.12]; hold.kids.push(hh); world.humanHair(hh, L, !boy, (c, o) => world.mat(c, Object.assign({ toon: 2, outline: 0.006, spec: 0.25, shin: 30, rim: 0.3 }, o || {})), hairH); }
+    if (L.su && world.skiMask) world.skiMask(hold, L.su); else world.animeHat(hold, A.find(A.HATS, L.hat), toon); // the stick-up kid ski mask goes over everything on the head
     // on the ear lobes of this model (measured from the model: ears sit beside and a little behind the head's middle)
     world.animeEarrings(hold, A.find(A.EARRINGS, L.earrings), toon, { x: 0.278, y: -0.125, z: -0.1, sides: boy ? ({ right: [-1], both: [-1, 1] }[L.earSide] || [1]) : [-1, 1] });
     // the chain rides on the chest bone so it moves with the body (leaning, dancing), laid out in body space

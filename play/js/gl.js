@@ -86,7 +86,7 @@ void main(){ mat4 S = uB[int(aJ.x)] * aW.x + uB[int(aJ.y)] * aW.y + uB[int(aJ.z)
   vec4 w = S * vec4(p, 1.0); w.xyz += n * uOut; vW = w.xyz; vN = n; vU = aU; gl_Position = uVP * w; }`;
   const FS = `precision mediump float;
 varying vec3 vN, vW; varying vec2 vU;
-uniform vec3 uColor, uEye, uLamp, uKeyDir, uEmis; uniform float uSpec, uShin, uAlpha, uUseTex, uRim, uUnlit, uSheen, uToon, uCut;
+uniform vec3 uColor, uEye, uLamp, uKeyDir, uEmis, uTint; uniform float uSpec, uShin, uAlpha, uUseTex, uRim, uUnlit, uSheen, uToon, uCut;
 uniform sampler2D uTex;
 void main(){
   vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
@@ -103,7 +103,7 @@ void main(){
     c *= 0.9 + 0.12 * smoothstep(0.6, 1.0, d);
     vec3 Ht = normalize(Kt + V); c += pow(max(dot(n, Ht), 0.0), uShin) * uSpec * 0.6 * lit;
     c += smoothstep(0.55, 0.85, 1.0 - max(dot(n, V), 0.0)) * uRim * vec3(0.75, 0.8, 1.0) * 0.5;
-    gl_FragColor = vec4(c + uEmis, a); return;
+    gl_FragColor = vec4(c * uTint + uEmis, a); return;
   }
   if (uToon > 0.5) { // anime (cel) shading: flat light and shadow, a crisp highlight and a soft rim
     vec3 Lt = normalize(uLamp - vW); vec3 Kt = normalize(uKeyDir);
@@ -111,7 +111,7 @@ void main(){
     float band = d > 0.42 ? 1.0 : (d > 0.12 ? 0.8 : 0.64);
     vec3 Ht = normalize(Kt + V); float hs = step(0.965, dot(n, Ht)) * uSpec * 0.5;
     float rt = smoothstep(0.62, 0.78, 1.0 - max(dot(n, V), 0.0)) * 0.18;
-    vec3 c = base * band * vec3(1.02, 0.99, 0.98) + hs + rt * vec3(0.8, 0.85, 1.0) + uEmis;
+    vec3 c = (base * band * vec3(1.02, 0.99, 0.98) + hs + rt * vec3(0.8, 0.85, 1.0)) * uTint + uEmis;
     gl_FragColor = vec4(c, a); return;
   }
   vec3 Lp = uLamp - vW; float dist = length(Lp); vec3 L = Lp / dist;
@@ -127,7 +127,7 @@ void main(){
   float sheen = pow(1.0 - max(dot(n, V), 0.0), 1.5) * uSheen;
   vec3 col = base * (amb + diff * vec3(1.55,1.38,1.18) + diff2 * vec3(0.38,0.42,0.55)) + sp * vec3(1.0,0.96,0.9) + rim * vec3(0.55,0.62,0.85) + sheen * base + uEmis;
   col = col / (col + vec3(0.85)) * 1.7; // soft tone map
-  gl_FragColor = vec4(pow(col, vec3(0.95)), a);
+  gl_FragColor = vec4(pow(col, vec3(0.95)) * uTint, a);
 }`;
   class Renderer {
     constructor(canvas, opts) {
@@ -140,7 +140,7 @@ void main(){
       const prog = (vs, attrs, unis) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, fsh); attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
         const loc = { p }; for (const n of attrs) loc[n] = gl.getAttribLocation(p, n); for (const n of unis) loc[n] = gl.getUniformLocation(p, n); return loc; };
-      const U = ['uVP', 'uColor', 'uEye', 'uLamp', 'uKeyDir', 'uSpec', 'uShin', 'uAlpha', 'uUseTex', 'uTex', 'uRim', 'uEmis', 'uUnlit', 'uSheen', 'uToon', 'uOut', 'uCut'];
+      const U = ['uVP', 'uColor', 'uEye', 'uLamp', 'uKeyDir', 'uSpec', 'uShin', 'uAlpha', 'uUseTex', 'uTex', 'uRim', 'uEmis', 'uUnlit', 'uSheen', 'uToon', 'uOut', 'uCut', 'uTint'];
       this.loc = prog(VS, ['aP', 'aN', 'aU'], U.concat(['uM', 'uNM']));
       try { this.locS = prog(VS_SKIN, ['aP', 'aN', 'aU', 'aJ', 'aW', 'aM1', 'aM2', 'aM3'], U.concat(['uB', 'uMw'])); } catch (e) { this.locS = null; console.log('no skinning', e.message); }
       const p = this.loc.p; gl.useProgram(p); this.p = p;
@@ -190,7 +190,7 @@ void main(){
       const gl = this.gl; this.resize();
       gl.clearColor(this.bg[0], this.bg[1], this.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const vp = this.viewProj();
-      for (const L of [this.loc, this.locS]) { if (!L) continue; gl.useProgram(L.p); gl.uniformMatrix4fv(L.uVP, false, vp); gl.uniform3fv(L.uEye, this.cam.pos); gl.uniform3fv(L.uLamp, this.lamp); gl.uniform3fv(L.uKeyDir, this.key); }
+      for (const L of [this.loc, this.locS]) { if (!L) continue; gl.useProgram(L.p); gl.uniformMatrix4fv(L.uVP, false, vp); gl.uniform3fv(L.uEye, this.cam.pos); gl.uniform3fv(L.uLamp, this.lamp); gl.uniform3fv(L.uKeyDir, this.key); gl.uniform3fv(L.uTint, this.tint || [1, 1, 1]); }
       const opaque = [], clear = [], lines = [];
       const walk = (node, parent) => {
         if (node.hidden) return;

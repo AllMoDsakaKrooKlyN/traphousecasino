@@ -8,7 +8,8 @@
   const RUNGS = { crack: [0, '#6b6358', 7, 4.2], corner: [1, '#7a6a55', 7.5, 4.4], dope: [2, '#8a5a3a', 8, 4.8], supplier: [3, '#5a6a7a', 8.5, 5.2], plug: [4, '#e5e7eb', 9.5, 5.8], king: [5, '#f3e3c3', 10.5, 6.4], lord: [6, '#fafafa', 11.5, 7] };
   const SP = 13; // space between houses
 
-  async function open() { const c = root.CREW && (await root.CREW.mine()); if (!c) { A.toast('Join or start a crew first.'); return; } B.crew = c; B.x = -SP; B.z = -2.4; B.h = 0; B.v = 0; B.steer = 0; B.gas = 0; B.on = true; if (root.CREW) root.CREW.close(); A.enter(); ui();
+  async function open() { if (root.HOODBLK) { if (root.CREW) root.CREW.close(); if (await root.HOODBLK.start()) return; }
+    const c = root.CREW && (await root.CREW.mine()); if (!c) { A.toast('Join or start a crew first.'); return; } B.crew = c; B.x = -SP; B.z = -2.4; B.h = 0; B.v = 0; B.steer = 0; B.gas = 0; B.on = true; if (root.CREW) root.CREW.close(); A.enter(); ui();
     clearInterval(B.poll); B.poll = setInterval(async () => { if (!B.on) return clearInterval(B.poll); const c2 = await root.CREW.mine(); if (c2) { const was = JSON.stringify(B.crew.mem.map(m => [m.pid, m.on])), now = JSON.stringify(c2.mem.map(m => [m.pid, m.on])); B.crew = c2; if (was !== now) A.rebuild(); paintList(); } }, 30000); }
   function close() { B.on = false; clearInterval(B.poll); const u = document.getElementById('blkUI'); if (u) u.remove(); }
 

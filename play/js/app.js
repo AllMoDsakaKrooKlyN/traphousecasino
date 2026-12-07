@@ -9,7 +9,7 @@
   const coinHtml = (n, sm) => '<span class="coin' + (sm ? ' sm' : '') + '">$</span>' + n.toLocaleString();
 
   // ---------- saved progress ----------
-  const DEF_SET = { highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
+  const DEF_SET = { proxV: false, proxAuto: true, crewRoll: false, terrPush: false, noFR: false, highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
   let S;
   // the save is locked on the phone (secure key store): nobody can read it or edit coins in it
   const LOCK = window.BWApp && BWApp.seal ? BWApp : null;
@@ -64,6 +64,7 @@
     : cat === 'hairColor' ? (v < 6 ? 0 : 150) : cat === 'eyes' ? (v < 4 ? 0 : 120)
     : cat === 'items' && /^x:/.test(String(v)) ? ((window.ITEM_PRICES || {})[v] || 300)
     : (typeof PRICES[cat] === 'function' ? PRICES[cat](v) : (PRICES[cat] && PRICES[cat][v]) || 0);
+  if (window.GEARSTAT) GEARSTAT.setPrice((c, v) => price(c, v)); // fight stats come from what things cost
   const owned = (cat, v) => (window.BOOTLEG && BOOTLEG.isSecret && BOOTLEG.isSecret(cat, v)) ? isOwner() : isOwner() || !!S.vip || inSnap(cat, v) || !!(S.allCat && S.allCat[cat]) || price(cat, v) === 0 || !!S.own[cat + ':' + v];
   // "unlock everything in the game right now": how many items each category had at that moment. Items are only ever added at the end
   // of a list, so anything in front of that count existed then; anything added later still has to be bought.
@@ -83,9 +84,11 @@
     b.style.display = ''; b.textContent = '🟢 ' + ONLINE.n; }
   setInterval(() => { if (!document.hidden && (mode === 'home' || $('dlg').classList.contains('on'))) onlineTick(); else paintOnline(); }, 30000); setTimeout(onlineTick, 4000);
   // every open game tells the fast server it's still here (every 3 minutes, only while the game is on screen)
-  const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden && S.acct && S.acct.tok && SESS.mine && !isOwner()) fetch(u, { method: 'POST', body: JSON.stringify({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }) }).then(r => r.json()).then(j => { if (j && j.dv && j.dv.length && window.DEV && DEV.remote) j.dv.forEach(b => DEV.remote(b)); }).catch(() => {}); } catch (e) {} };
+  // where you are, for your crew's house list: at your house, or hosting a hangout (and how many are there)
+  const whereAt = () => { try { if (window.HANG && HANG.active() && HANG.isHost && HANG.isHost()) return { hw: 'g', hn: HANG.count() }; if (window.HOUSEIN && HOUSEIN.active()) return { hw: 'h', hn: 1 }; } catch (e) {} return { hw: '', hn: 0 }; };
+  const herePing = () => { try { const u = fastSrv(); if (u && !document.hidden && S.acct && S.acct.tok && SESS.mine && !isOwner()) fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op: 'here', pid: myPid(), name: S.set.name || 'Player' }, whereAt())) }).then(r => r.json()).then(j => { if (j && j.dv && j.dv.length && window.DEV && DEV.remote) j.dv.forEach(b => DEV.remote(b)); }).catch(() => {}); } catch (e) {} };
   setTimeout(herePing, 2500); setInterval(() => { herePing(); if (window.CREW) CREW.act(); }, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) herePing(); });
-  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; if (S.set.noFR) o.nf = 1; return JSON.stringify(o); }
+  function myLookJson() { const o = Object.assign({}, S.look); if (window.CARS) o.car = CARS.pack(S.car); if (window.PETS) o.pet = PETS.pack(S.pet); if (window.PROFILE) try { o.pf = PROFILE.packed(); } catch (e) {} if (S.decor) o.dc = S.decor; if (S.set.noFR) o.nf = 1; try { o.lv = window.LVL ? LVL.st().l : 1; o.fw = S.fw || 0; o.fl = S.fl || 0; } catch (e) {} return JSON.stringify(o); }
   // computer players never show up in bag-only stuff (that's for the people who paid)
   if (window.BAGS && ANIME.randomLook) { const r0 = ANIME.randomLook; ANIME.randomLook = function () { const L = r0.apply(this, arguments);
     for (const k of ['hat', 'earrings', 'necklace', 'face', 'wrist', 'glasses', 'pierce']) if (L[k] && BAGS.is(k, L[k])) L[k] = 'none'; if (L.shoes) delete L.shoes;
@@ -470,7 +473,7 @@
   // tap somebody in the lot: their card (record, add friend, mute, block, report)
   { const cv = document; if (cv) { let dn = null; cv.addEventListener('pointerdown', e => { dn = e.target && (e.target.id === 'gl' || e.target.id === 'home') ? [e.clientX, e.clientY] : null; }); cv.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 10 || !FRONTON || HPAGE !== -1 || !window.FRONT) return; const p = FRONT.picks(e.clientX, e.clientY, R); if (p && window.PROFILE) PROFILE.mini({ pid: p.pid, name: p.name, look: (() => { try { return JSON.parse(p.look); } catch (x) { return null; } })(), game: S.game }); }); } }
   if (window.HOUSEIN) HOUSEIN.attach({ state: () => S, save: () => save(), toast, sfx, R: () => R, goHome: () => goHome(), openEditor: k => openEditor(k), camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; },
-    scene: () => scene, W3: () => W3, decorOpen: () => mode === 'closet' && edKind === 'decor',
+    scene: () => scene, W3: () => W3, decorOpen: () => mode === 'closet' && edKind === 'decor', yardHome: () => mode === 'home' && HPAGE === 1 && !$('dlg').classList.contains('on'), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '',
     enterHouse: () => { endTry(false); closeDialog(); mode = 'housein'; show('hangScr'); rebuildScene(); } });
   if ($('hHouse')) $('hHouse').onclick = () => { sfx('click'); openEditor('house'); };
   if ($('hLegal')) $('hLegal').onclick = () => { sfx('click'); legalPage(); };
@@ -532,9 +535,14 @@
     stud: '💎', sqstud: '🔷', hoop: '⭕', bighoop: '⭕', huggie: '⭕', chandelier: '✨', drop: '💧', ring: '💍', bar: '➖', triple: '💎' };
   function itemIcon(cat, a) { const sp = String(a[2] || '').split(':'), w = sp[1] || '', extra = sp[2] || ''; const ic = (cat === 'necklace' && ICONS[extra]) || ICONS[w] || ICONS[extra];
     return ic || ({ necklace: '📿', earrings: '💎', wrist: '⌚', face: '😬', hat: '🧢', glasses: '🕶️', pierce: '💍' }[cat] || '✨'); }
-  function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && BOOTLEG.isSecret && !isOwner()) { const ms = /data-v="([^"]*)"/.exec(data || ''); if (ms && BOOTLEG.isSecret(gridCat, ms[1].replace(/&amp;/g, '&'))) return ''; } if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + '" ' + data + '>' + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
+  function optHtml(on, locked, inner, p, data) { if (gridCat && window.BOOTLEG && BOOTLEG.isSecret && !isOwner()) { const ms = /data-v="([^"]*)"/.exec(data || ''); if (ms && BOOTLEG.isSecret(gridCat, ms[1].replace(/&amp;/g, '&'))) return ''; } if (gridCat && window.BOOTLEG && locked) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv && BOOTLEG.is(gridCat, mv[1].replace(/&amp;/g, '&'))) return ''; } let gs = ''; if (window.GEARSTAT && edKind === 'closet' && GEARSTAT.CATS[gridCat]) { const mv = /data-v="([^"]*)"/.exec(data || ''); if (mv) gs = GEARSTAT.badge(gridCat, mv[1].replace(/&amp;/g, '&')); } return '<button class="opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (p < 0 ? ' bagOpt' : '') + (gs ? ' gsOpt' : '') + '" ' + data + '>' + gs + inner + (locked ? '<span class="price' + (p < 0 ? ' bagPrice' : '') + '">' + costHtml(p, 1) + '</span>' : '') + '</button>'; }
   let gridCat = '';
-  function paintGrid() {
+  // the little window by the closet: your fight stats right now, and what the piece you have on in this tab gives you
+  function myStats() { return window.GEARSTAT ? GEARSTAT.total(S.look, window.LVL ? LVL.st().l : 1) : { a: 0, p: 0, s: 0, pw: 0 }; }
+  function paintStats() { const e = $('eStats'); if (!e) return; const on = window.GEARSTAT && edKind === 'closet' && GEARSTAT.CATS[edTab]; e.style.display = on ? '' : 'none'; if (!on) return; const t = myStats(), g = GEARSTAT.of(edTab, S.look[edTab]);
+    e.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:space-between;background:rgba(10,6,16,.78);border:1px solid rgba(253,230,138,.35);border-radius:10px;padding:4px 8px;margin:4px 0 6px;font:700 11.5px system-ui;color:#fff';
+    e.innerHTML = '<span>🥊 ' + GEARSTAT.line(t) + ' · ' + GEARSTAT.body(t) + '</span><span style="opacity:.85;font-size:10.5px">This piece: ' + (GEARSTAT.none(g) ? 'nothing' : GEARSTAT.line(g)) + '</span>'; }
+  function paintGrid() { try { paintStats(); } catch (e) {}
     gridCat = edKind === 'decor' ? edTab : edKind === 'house' ? 'room' : edKind === 'decks' ? 'deck' : edKind === 'garage' ? gKey(edTab) : edKind === 'closet' ? edTab : edKind === 'pets' ? edTab : (edTab.startsWith('item') ? 'items' : edTab.startsWith('gad') ? 'gad' : edTab);
     const g = $('eGrid'); g.className = 'grid' + (edKind === 'decks' ? ' deckGrid' : '');
     let html = '';
@@ -673,6 +681,10 @@
     ['sound', 'Sound', '', [[true, 'On'], [false, 'Off']]],
     ['vibrate', 'Vibration', '', [[true, 'On'], [false, 'Off']]],
     ['quality', 'Graphics', 'Battery saver runs smoother on older phones.', [['high', 'Best'], ['low', 'Battery saver']]],
+    ['proxV', 'Voice chat in social spots', 'Talk to the people near you when you walk around. Only the closest people (and the ones you face, when it’s crowded) can hear you.', [[false, 'Off'], [true, 'On']]],
+    ['proxAuto', 'Who you hear', 'Auto: you only hear people while they’re talking. Everybody: everybody near you stays on. You can still mute anybody from the 🎙️ list.', [[true, 'Auto'], [false, 'Everybody near me']]],
+    ['crewRoll', 'Crew rolls with me (leaders)', 'When you’re a crew leader or co-leader: wherever you go, your crew gets sent there too.', [[false, 'Off'], [true, 'On']]],
+    ['terrPush', 'Territory alerts on my phone', 'Crew leaders and co-leaders: get a phone notification when somebody who isn’t allowed rolls onto your block.', [[false, 'Off'], [true, 'On']]],
     ['noFR', 'Friend requests in social spots', 'Off: nobody can send you one in the clubs, the Arena or other social spots. At game tables they still can.', [[false, 'Allow'], [true, 'Off']]],
     ['highFx', 'Smoke effects', 'When you hit the blunt in a game, your screen gets a little wavy for a while.', [[true, 'On'], [false, 'Off']]]
   ];
@@ -684,7 +696,7 @@
       '<div class="row"><label>📐 Sizes<small>Buttons, writing, menus, cards and dice.</small></label><button class="btn" id="sSizes" style="padding:8px 14px;font-size:14px">Change</button></div>' +
       '<div class="row"><label>Start over<small>Erase coins, purchases and stats.</small></label><button class="btn red" id="sReset" style="padding:8px 14px;font-size:14px">Reset</button></div>' +
       '<p class="sub" style="text-align:center;margin:14px 0 4px">Rule changes start with your next game.</p>';
-    for (const b of L.querySelectorAll('[data-k]')) b.onclick = () => { sfx('click'); const k = b.dataset.k, v = JSON.parse(b.dataset.v), q = k === 'quality' && S.set.quality !== v; S.set[k] = v; save(); openSettings(fromGame); if (q) toast('Graphics change takes effect next time the app opens.'); };
+    for (const b of L.querySelectorAll('[data-k]')) b.onclick = () => { sfx('click'); const k = b.dataset.k, v = JSON.parse(b.dataset.v), q = k === 'quality' && S.set.quality !== v; S.set[k] = v; save(); if (k === 'terrPush' && v) { try { if (window.BWApp && BWApp.askNotify) BWApp.askNotify(); else if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } if ((k === 'proxV' || k === 'proxAuto') && window.PROX) PROX.setting(); openSettings(fromGame); if (q) toast('Graphics change takes effect next time the app opens.'); };
     if ($('sSizes')) $('sSizes').onclick = () => { sfx('click'); sizesPanel(); };
     if ($('sDev')) $('sDev').onclick = () => { sfx('click'); PAY.devSettings(); };
     if ($('sCred')) $('sCred').onclick = () => { sfx('click'); creditsPage(); };
@@ -701,11 +713,11 @@
   }
   // settings in categories: one row of tabs, one category at a time (phone and PC)
   let SET_TAB = 'play';
-  const SET_CATS = [['play', '🎮 Gameplay'], ['rules', '📜 Card rules'], ['sound', '🔊 Sound'], ['display', '📐 Display'], ['safety', '🛟 Chat & safety'], ['acct', '👤 Account'], ['dev', '🛠️ Developer']];
-  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'rules', spTarget: 'rules', minBid: 'rules', dealerStuck: 'rules', ntDouble: 'rules', boston: 'rules', setRule: 'rules', sound: 'sound', vibrate: 'sound', noFR: 'safety', quality: 'display', highFx: 'display',
-    sSizes: 'display', sMute: 'safety', sClean: 'safety', sReport: 'safety', sReports: 'safety', sBug: 'safety', sBugs: 'safety', sLegal: 'acct', sCred: 'acct', sName: 'acct', sAge: 'acct', sReset: 'acct', sDev: 'dev', sSrv: 'dev' };
+  const SET_CATS = [['play', '🎮 Game'], ['social', '👥 Social'], ['display', '📐 Display'], ['sound', '🔊 Sound'], ['acct', '👤 Account'], ['dev', '🛠️ Developer']];
+  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'play', spTarget: 'play', minBid: 'play', dealerStuck: 'play', ntDouble: 'play', boston: 'play', setRule: 'play', proxV: 'social', proxAuto: 'social', crewRoll: 'social', terrPush: 'social', sound: 'sound', vibrate: 'sound', noFR: 'social', quality: 'display', highFx: 'display',
+    sSizes: 'display', sMute: 'social', sClean: 'social', sReport: 'social', sReports: 'social', sBug: 'acct', sBugs: 'acct', sLegal: 'acct', sCred: 'acct', sName: 'acct', sAge: 'acct', sReset: 'acct', sDev: 'dev', sSrv: 'dev' };
   function setTabs(L) { const rows = [...L.children], used = new Set();
-    for (const r of rows) { let c = ''; const k = r.querySelector('[data-k]'); if (k) c = SET_OF[k.dataset.k]; if (!c) for (const b of r.querySelectorAll('[id]')) if (SET_OF[b.id]) { c = SET_OF[b.id]; break; } if (!c && r.tagName === 'P') c = 'rules'; r.dataset.cat = c || 'acct'; used.add(r.dataset.cat); }
+    for (const r of rows) { let c = ''; const k = r.querySelector('[data-k]'); if (k) c = SET_OF[k.dataset.k]; if (!c) for (const b of r.querySelectorAll('[id]')) if (SET_OF[b.id]) { c = SET_OF[b.id]; break; } if (!c && r.tagName === 'P') c = 'play'; r.dataset.cat = c || 'acct'; used.add(r.dataset.cat); }
     const cats = SET_CATS.filter(c => used.has(c[0])); if (!used.has(SET_TAB)) SET_TAB = cats[0][0];
     const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 10px;position:sticky;top:0;z-index:2;background:inherit';
     bar.innerHTML = cats.map(c => '<button class="tab' + (c[0] === SET_TAB ? ' on' : '') + '" data-st="' + c[0] + '" style="flex:0 0 auto;padding:7px 12px;font-size:13px;white-space:nowrap">' + c[1] + '</button>').join('');
@@ -1503,10 +1515,10 @@
     try {
       if (force === true || Date.now() - FR.hiAt > 20 * 60e3) { FR.hiAt = Date.now();
         try { const open = NET.code && !(NET.table && NET.table.started) ? 1 : 0;
-          await srvRefresh(); const FL = S.friends || [], h = await callHome(myPid(), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0, fr: FL.filter(f => !f.pending).map(f => f.pid).join(','), fp: FL.filter(f => f.pending).map(f => f.pid).join(','), fx: (S.frGone || []).join(',') });
+          await srvRefresh(); const FL = S.friends || [], h = await callHome(myPid(), 'hi', Object.assign(whereAt(), { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0, fr: FL.filter(f => !f.pending).map(f => f.pid).join(','), fp: FL.filter(f => f.pending).map(f => f.pid).join(','), fx: (S.frGone || []).join(',') }));
           friendsFromServer(h);
           if (fastSrv() && Date.now() - (FR.gHi || 0) > 10 * 60000) { FR.gHi = Date.now(); try { const g = await callAt(gHomeOf(myPid()), 'hi', { pid: myPid(), name: S.set.name || 'Player', code: NET.code || '', open, o: isOwner() ? 1 : 0 }); h.gifts = (h.gifts || []).concat(g.gifts || []); h.invites = (h.invites || []).concat(g.invites || []); } catch (e) {} } // anything left on the Google server
-          if ((h.gifts || []).length) { for (const g of h.gifts) applyReward(g.reward); sfx('win'); dialog('<h3>🎁 The owner hooked you up!</h3><p style="font-size:18px;font-weight:800">' + h.gifts.map(g => esc(rewardName(g.reward))).join('<br>') + '</p>', [['Bet 🙏', 'btn green']]); }
+          if ((h.gifts || []).length) { for (const g of h.gifts) applyReward(g.reward); sfx('win'); dialog('<h3>🎁 Something came in for you!</h3><p style="font-size:18px;font-weight:800">' + h.gifts.map(g => esc(rewardName(g.reward))).join('<br>') + '</p>', [['Bet 🙏', 'btn green']]); }
           for (const inv of h.invites || []) { if (NET.code === inv.code) continue; const i = await dialog('<h3>🃏 ' + esc(inv.name) + ' wants you at their table</h3><p>Table <b>' + esc(inv.code) + '</b>. Pull up?</p>', [['Not now', 'btn ghost'], ['Join them', 'btn green']]); if (i === 1) { if (NET.code) netLeave(); netJoin(inv.code); } }
         } catch (e) {} }
       const F = S.friends || []; if (!F.length) return;
@@ -1922,6 +1934,10 @@
     friendRequest: (pid, name) => friendRequest(pid, name).then(() => { try { paintNetPlates(); } catch (e) {} }), dialog, toast, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, inGame: () => mode === 'game',
     fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', enterProfile: () => { const from = mode; if (from === 'game') return false; endTry(false); closeDialog(); mode = 'profile'; show('hangScr'); rebuildScene(); return true; }, back: () => goHome() });
   if ($('hProfile')) $('hProfile').onclick = () => { sfx('click'); PROFILE.open(); };
+  // the crew store: what you can sell (anything you own that you're not using right now), taking it away when it sells, handing over what you bought
+  const storeKit = { sellables: () => giftCatalog().filter(c => c[0] !== 'felt' || true).map(([cat, nm, L]) => [cat, nm, L.filter(([v]) => { const key = cat === 'felt' ? v.replace(/^c/, '#') : v; return !!S.own[cat + ':' + key] && !(S.look && String(S.look[cat]) === String(key)) && !(cat === 'room' && S.room === key) && !(cat === 'deck' && String(S.deck) === String(key)) && !(cat === 'felt' && S.felt === key); })]).filter(c => c[2].length),
+    take: (cat, v) => { const key = cat === 'felt' ? v.replace(/^c/, '#') : v; delete S.own[cat + ':' + key]; save(); cloudSave(false); }, give: r => applyReward(r), coins: () => S.coins || 0, spend: n => { S.coins = Math.max(0, (S.coins || 0) - n); save(); paintCoins(); cloudSave(false); }, isOwner: () => isOwner() };
+  if (window.HOODBLK) HOODBLK.attach({ kit: storeKit, mode: () => mode, save: () => save(), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', toast, sfx, state: () => S, dialog, homePage: n => homePage(n), profile: (pid, name) => { if (window.PROFILE) PROFILE.mini({ pid, name, look: {} }); } });
   if (window.CREW) CREW.attach({ fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, tok: () => (S.acct && S.acct.tok) || '', pid: () => myPid(), name: () => S.set.name || 'Player', toast, sfx, state: () => S, save: () => save(), isMuted, clean, dialog, isOwner: () => isOwner(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); } });
   if (window.JAIL) JAIL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), addCoins: n => { S.coins = Math.max(0, (S.coins || 0) + n); save(); paintCoins(); }, dialog, toast, sfx, isOwner: () => isOwner(), goHome: () => goHome(), fast: () => { try { return fastSrv(); } catch (e) { return ''; } }, pid: () => myPid(), name: () => S.set.name || 'Player' });
   if (window.POOL) POOL.attach({ state: () => S, save: () => save(), paintCoins: () => paintCoins(), dialog, toast, sfx, isOwner: () => isOwner() });

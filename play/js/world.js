@@ -305,6 +305,11 @@
       if (H === 'tied') this.lock(head, M, [0, 0.12, -0.32], [R - 0.3, 0, 0], [0.08, 0.6, 0.06]);
       if (H === 'buns') for (const s of [-1, 1]) head.kids.push(this.node(m('sph', sphere(20)), M, [s * 0.2, 0.33, -0.08], [0, 0, 0], [0.12, 0.12, 0.12]));
     }
+    // the stick-up kid ski mask: knit, with eye holes (and a mouth hole on the cheap one)
+    skiMask(head, tier) { const m = this.m, col = { 1: '#1f2937', 2: '#111111', 3: '#0b0b0b' }[tier] || '#111', key = 'skiMask7_' + tier, tex = this.canvasTex ? this.canvasTex(key, 256, 128, (x, w, h) => { x.fillStyle = col; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 2; for (let i = 0; i < w; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; const ey = h * 0.335; x.beginPath(); x.ellipse(w * 0.25, ey, w * 0.085, h * 0.06, 0, 0, 7); x.fill(); if (tier === 1) { x.beginPath(); x.ellipse(w * 0.25, h * 0.19, w * 0.04, h * 0.035, 0, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over'; if (tier === 3) { x.strokeStyle = '#b91c1c'; x.lineWidth = 3; x.beginPath(); x.ellipse(w * 0.25, ey, w * 0.09, h * 0.062, 0, 0, 7); x.stroke(); } }) : null;
+      head.kids.push(this.node(m('skiM', lathe([[0.0001, -1], [0.62, -0.88], [0.92, -0.55], [1, 0], [0.97, 0.3], [0.86, 0.6], [0.6, 0.86], [0.0001, 1]], 32)), this.mat([1, 1, 1], { tex, toon: 2, spec: 0.1, outline: 0.006, cut: 0.5, alpha: 1 }), [0, 0.02, -0.02], [0, 0, 0], [0.355, 0.4, 0.37]));
+      if (tier >= 2) head.kids.push(this.node(m('sph', sphere(10)), this.mat(col, { toon: 2 }), [0, 0.43, -0.03], [0, 0, 0], [0.06, 0.05, 0.06])); }
     animeHat(head, h, toon) {
       if (!h || h[2] === 'none') return; const m = this.m, t = h[2], M = toon(h[3], { spec: 0.9 }), M2 = toon(h[4], { spec: 1.2 }), R = Math.PI, k = head.kids;
       const dome = (y, s, mat) => k.push(this.node(m('dome', lathe([[1, 0], [0.97, 0.25], [0.8, 0.6], [0.45, 0.9], [0.0001, 1]], 24)), mat, [0, y, -0.03], [0, 0, 0], s));
