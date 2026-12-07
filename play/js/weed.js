@@ -50,14 +50,22 @@
 
   // ---------- pictures: a bud drawn in the game's style ----------
   const PIC = {};
-  function bud(s) { if (PIC[s.id]) return PIC[s.id]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), [g1, g2, hair, frost] = s.look; let sd = s.id.length * 977 + parseInt(s.id.slice(1)) * 131 + (s.shop ? 53 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const bg = x.createRadialGradient(64, 64, 4, 64, 64, 80); bg.addColorStop(0, '#1d2a17'); bg.addColorStop(1, '#070a05'); x.fillStyle = bg; x.fillRect(0, 0, 128, 128);
+  function bud(s, clear, cv) { if (!clear && PIC[s.id]) return PIC[s.id]; const c = cv || document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), [g1, g2, hair, frost] = s.look; let sd = s.id.length * 977 + parseInt(s.id.slice(1)) * 131 + (s.shop ? 53 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const bg = x.createRadialGradient(64, 64, 4, 64, 64, 80); bg.addColorStop(0, '#1d2a17'); bg.addColorStop(1, '#070a05'); if (!clear) { x.fillStyle = bg; x.fillRect(0, 0, 128, 128); }
     const BUD = new Path2D(), blob = (cx, cy, rr) => { const g = x.createRadialGradient(cx - rr * 0.3, cy - rr * 0.3, rr * 0.1, cx, cy, rr); g.addColorStop(0, g1); g.addColorStop(1, g2); x.fillStyle = g; const pth = new Path2D(); for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI * 2, w = rr * (0.85 + r() * 0.25), px = cx + Math.cos(a) * w, py = cy + Math.sin(a) * w * 1.15; if (k) pth.lineTo(px, py); else pth.moveTo(px, py); } pth.closePath(); x.fill(pth); BUD.addPath(pth); };
-    for (let i = 0; i < 9; i++) blob(64 + (r() - 0.5) * 40, 70 + (r() - 0.6) * 46, 15 + r() * 10); blob(64, 64, 24);
+    // every strain gets its own shape: sativas grow long and spear-shaped, indicas fat and chunky, hybrids in between; the count, size and lean change per strain
+    const ty = s.type || 'Hybrid', W0 = ty === 'Sativa' ? 22 + r() * 8 : ty === 'Indica' ? 40 + r() * 10 : 30 + r() * 10, H0 = ty === 'Sativa' ? 70 + r() * 18 : ty === 'Indica' ? 48 + r() * 10 : 56 + r() * 14, nb = 7 + Math.floor(r() * 7), lean = (r() - 0.5) * 0.5, rb = ty === 'Indica' ? 17 : ty === 'Sativa' ? 11 : 14;
+    for (let i = 0; i < nb; i++) { const t = r() - 0.5, cy = 66 + t * H0, cx = 64 + (r() - 0.5) * W0 * (1 - Math.abs(t) * 0.9) + t * H0 * lean; blob(cx, cy, rb + r() * rb * 0.6 - Math.abs(t) * 6); } blob(64, 64, rb + 7);
     x.fillStyle = g2; for (let i = 0; i < 5; i++) { x.save(); x.translate(64 + (r() - 0.5) * 60, 64 + (r() - 0.5) * 60); x.rotate(r() * 6); x.beginPath(); x.ellipse(0, 0, 13, 3.5, 0, 0, 7); x.fill(); x.restore(); }
-    x.save(); x.clip(BUD); x.strokeStyle = hair; x.lineWidth = 1.6; x.lineCap = 'round'; x.lineWidth = 1.3; for (let i = 0; i < 26; i++) { const px = 38 + r() * 52, py = 36 + r() * 64; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (r() - 0.5) * 10, py - 5, px + (r() - 0.5) * 12, py - 8 - r() * 4); x.stroke(); }
-    for (let i = 0; i < (s.frost ? 520 : 220); i++) { const a2 = r() * 6.283, d2 = Math.sqrt(r()) * 30; x.fillStyle = frost; x.globalAlpha = 0.35 + r() * 0.6; x.fillRect(64 + Math.cos(a2) * d2, 68 + Math.sin(a2) * d2 * 1.25, 1.6, 1.6); } x.globalAlpha = 1; x.restore(); // hairs and frost stay on the bud
-    if (s.ex) { x.strokeStyle = '#facc15'; x.lineWidth = 3; x.strokeRect(3, 3, 122, 122); } return (PIC[s.id] = c.toDataURL()); }
+    x.save(); x.clip(BUD); x.strokeStyle = hair; x.lineWidth = 1.6; x.lineCap = 'round'; x.lineWidth = 1.3; for (let i = 0; i < 60; i++) { const px = 16 + r() * 96, py = 18 + r() * 102; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (r() - 0.5) * 10, py - 5, px + (r() - 0.5) * 12, py - 8 - r() * 4); x.stroke(); }
+    for (let i = 0; i < (s.frost ? 1100 : 520); i++) { x.fillStyle = frost; x.globalAlpha = 0.35 + r() * 0.6; x.fillRect(14 + r() * 100, 16 + r() * 106, 1.6, 1.6); } x.globalAlpha = 1; x.restore(); // hairs and frost stay on the bud
+    if (s.ex && !clear) { x.strokeStyle = '#facc15'; x.lineWidth = 3; x.strokeRect(3, 3, 122, 122); } if (clear) return c; return (PIC[s.id] = c.toDataURL()); }
+  // a real bud for the 3D table (see-through around the edges): the strain you pick, or a random one
+  function budTex(W3, sid) { const st = STRAINS.find(x => x.id === sid) || STRAINS[Math.floor(Math.random() * STRAINS.length)]; return W3.canvasTex('budT_' + st.id, 128, 128, (x) => { x.drawImage(bud(st, true), 0, 0); }); }
+  // which bud you're breaking down: pick one from your stash (the owner gets every strain); everybody at the table hears which one
+  async function pickBud(verb) { const s = S(), have = STRAINS.filter(x => owner() || (s.weed && s.weed[x.id] > 0)); if (!have.length) { const r = STRAINS[Math.floor(Math.random() * STRAINS.length)]; return r; }
+    const L = have.slice(0, 40); return new Promise(res => { setTimeout(() => document.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { A.sfx('click'); A.close(); res(L[+b.dataset.bk]); }), 60);
+      A.dialog('<h3>🌿 ' + esc(verb || 'Break it down') + '</h3><p class="sub">Which bud?</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;max-height:46vh;overflow:auto">' + L.map((x, k) => '<button class="btn ghost" data-bk="' + k + '" style="padding:4px;display:block;width:100%;min-width:0;margin:0"><img src="' + bud(x) + '" style="width:100%;border-radius:8px"><div style="font:800 11px system-ui">' + esc(x.name) + '</div></button>').join('') + '</div>', [['‹ Back', 'btn ghost']]).then(() => res(null)); }); }
   function gearPic(id, kind) { const k = 'g' + id; if (PIC[k]) return PIC[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), n = parseInt(id.slice(2)), cols = ['#e5e7eb', '#a3e635', '#c084fc', '#facc15', '#7dd3fc', '#f472b6', '#fb923c', '#e2e8f0', '#d4a017', '#bfe6ff'], col = cols[n % 10];
     const bg = x.createRadialGradient(64, 64, 4, 64, 64, 80); bg.addColorStop(0, '#1e1b2e'); bg.addColorStop(1, '#05040a'); x.fillStyle = bg; x.fillRect(0, 0, 128, 128);
     if (kind === 'p') { x.fillStyle = col; x.save(); x.translate(64, 64); x.rotate(-0.3); x.fillRect(-36, -26, 72, 52); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(-36, -26, 72, 8); x.restore(); x.fillStyle = '#111'; x.font = '900 13px system-ui'; x.textAlign = 'center'; }
@@ -100,6 +108,19 @@
     A.save(); A.paintCoins(); if (A.cloud) A.cloud(); A.sfx('win'); A.toast(x.kind === 'flower' ? '🌿 In your stash.' : '✅ It’s yours.'); paint(); }
 
   // ---------- the cigar: as is, or put flower in it ----------
+  // at the table: the Roll up button. Pick a blunt, a paper or the bong, pick the flower, then pass it around
+  async function rollUp() { if (!A) return; const s = S(), have = STRAINS.filter(x => owner() || (s.weed && s.weed[x.id] > 0)), P = root.PARTY;
+    const canPass = P && P.canPass && P.canPass(), rows = (canPass ? [['🔄 Pass what you got', 'btn green']] : []).concat([['🚬 Blunt', 'btn purple'], ['📜 Paper (a joint)', 'btn'], ['🫧 Bong', 'btn'], ['‹ Back', 'btn ghost']]);
+    const i = await A.dialog('<h3>🌀 Roll up</h3><p class="sub">What you rolling to pass around?</p>', rows); const pick = rows[i] && rows[i][0]; if (!pick || /Back/.test(pick)) return;
+    if (/Pass what/.test(pick)) { P.askPass(); return; }
+    const kind = /Blunt/.test(pick) ? 'blunt' : /Paper/.test(pick) ? 'joint' : 'bong';
+    if (!have.length) { await A.dialog('<h3>🌿 No flower</h3><p>Your stash is empty. Grab some at Higher Ground (Uptown) or Southside Cannabis Co.</p>', [['OK', 'btn']]); return; }
+    const C = (root.LOUNGE && root.LOUNGE.CIGARS) || [], PP = GEAR[0][2], BB = GEAR[2][2];
+    const wraps = kind === 'blunt' ? C.filter(c => owner() || (s.cig && s.cig[c[0]] > 0)).map(c => ({ k: 'c', id: c[0], name: c[1], c })).concat(PP.filter(p => /wrap/i.test(p[1]) && (owner() || owns(p[0]))).map(p => ({ k: 'w', id: p[0], name: p[1] })))
+      : kind === 'joint' ? PP.filter(p => !/wrap/i.test(p[1]) && (owner() || owns(p[0]))).map(p => ({ k: 'p', id: p[0], name: p[1] })) : BB.filter(b => owner() || owns(b[0])).map(b => ({ k: 'b', id: b[0], name: b[1] }));
+    if (!wraps.length) { await A.dialog('<h3>Nothing to use</h3><p>' + (kind === 'blunt' ? 'You need a cigar from <b>Smoke Kings</b> or blunt wraps from a dispensary.' : kind === 'joint' ? 'You need rolling papers from a dispensary.' : 'You need a bong from a dispensary.') + '</p>', [['OK', 'btn']]); return; }
+    const w = wraps.length === 1 ? 0 : await A.dialog('<h3>' + (kind === 'bong' ? 'Which bong?' : 'What you rolling it in?') + '</h3>', wraps.slice(0, 20).map(x => [({ c: '🚬 ', w: '🌯 ', p: '📜 ', b: '🫧 ' }[x.k]) + esc(x.name) + (x.k === 'c' && !owner() ? ' (' + s.cig[x.id] + ')' : ''), 'btn']).concat([['‹ Back', 'btn ghost']])); if (!wraps[w]) return;
+    V.wrap = Object.assign({}, wraps[w], { k: wraps[w].k === 'w' ? 'c' : wraps[w].k === 'b' ? 'p' : wraps[w].k }); V.after = kind; roller(have, null); }
   async function pickCigar() { if (!A) return; const s = S(), have = STRAINS.filter(x => owner() || (s.weed && s.weed[x.id] > 0));
     const i = await A.dialog('<h3>🚬 Your cigar</h3><p>Smoke it as is, or put some flower in it?</p>', [['🚬 Smoke it as is', 'btn'], ['🌿 Put flower in it', 'btn green'], ['‹ Back', 'btn ghost']]);
     if (i === 0) { s.blunt = null; A.save(); A.toast('🚬 Just the cigar.'); return; } if (i !== 1) return;
@@ -127,8 +148,8 @@
     x.fillStyle = '#2e1b0c'; x.beginPath(); x.ellipse(182, 115, 140, 10, 0, 0, 7); x.fill(); // the open seam
     // just the blunt: no band left on it
     if (st) { let sd = parseInt(st.id.slice(1)) * 131 + 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, [g1, g2, hair, frost] = st.look;
-      for (let k = 0; k < 900; k++) { const px = 58 + r() * 216, py = 115 + (r() - 0.5) * 18 * (1 - Math.abs(px - 166) / 140); x.fillStyle = r() < 0.5 ? g1 : g2; x.fillRect(px, py, 2 + r() * 3, 2 + r() * 2.5); }
-      const inY = px => 115 + (r() - 0.5) * 14 * (1 - Math.abs(px - 166) / 140); for (let k = 0; k < 140; k++) { const px = 62 + r() * 208; x.fillStyle = hair; x.fillRect(px, inY(px), 2.5, 1); } x.fillStyle = frost; x.globalAlpha = 0.7; for (let k = 0; k < 260; k++) { const px = 62 + r() * 208; x.fillRect(px, inY(px), 1.2, 1.2); } x.globalAlpha = 1; }
+      x.save(); x.beginPath(); x.ellipse(182, 115, 136, 8.5, 0, 0, 7); x.clip(); for (let k = 0; k < 1300; k++) { const px = 46 + r() * 272, py = 115 + (r() - 0.5) * 18; x.fillStyle = r() < 0.5 ? g1 : g2; x.fillRect(px, py, 2 + r() * 3, 2 + r() * 2.5); }
+      const inY = px => 115 + (r() - 0.5) * 16; for (let k = 0; k < 200; k++) { const px = 46 + r() * 272; x.fillStyle = hair; x.fillRect(px, inY(px), 2.5, 1); } x.fillStyle = frost; x.globalAlpha = 0.7; for (let k = 0; k < 380; k++) { const px = 46 + r() * 272; x.fillRect(px, inY(px), 1.2, 1.2); } x.globalAlpha = 1; x.restore(); }
     return c.toDataURL(); }
   function roller(have, pick) { const s = S(), all = have; if (!all.some(x => x.type === V.rty)) V.rty = (TYS.find(t => all.some(x => x.type === t[0])) || TYS[1])[0]; have = all.filter(x => x.type === V.rty); let el = document.getElementById('wdRoll'); if (!el) { el = document.createElement('div'); el.id = 'wdRoll'; document.body.appendChild(el); }
     const st = pick && STRAINS.find(x => x.id === pick);
@@ -142,7 +163,7 @@
     el.querySelector('#wrX').onclick = () => { A.sfx('click'); el.remove(); };
     el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { A.sfx('click'); roller(all, b.dataset.w); });
     el.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { A.sfx('click'); V.rty = b.dataset.ty; roller(all, pick); });
-    el.querySelector('#wrGo').onclick = () => { if (!st) return; if (!owner()) { s.weed[st.id]--; if (!s.weed[st.id]) delete s.weed[st.id]; } if (!owner() && V.wrap && V.wrap.k === 'c' && s.cig && s.cig[V.wrap.id] > 0) { s.cig[V.wrap.id]--; } s.blunt = st.id; A.save(); el.remove(); A.sfx('win'); A.toast((V.wrap && V.wrap.k === 'p' ? '📜 Rolled a joint' : '🌿 Rolled up') + ' with ' + esc(st.name) + '. Light it at the table from the 💬 tab and pass it.', 3500); }; }
+    el.querySelector('#wrGo').onclick = () => { if (!st) return; if (!owner()) { s.weed[st.id]--; if (!s.weed[st.id]) delete s.weed[st.id]; } if (!owner() && V.wrap && V.wrap.k === 'c' && s.cig && s.cig[V.wrap.id] > 0) { s.cig[V.wrap.id]--; } s.blunt = st.id; A.save(); el.remove(); A.sfx('win'); if (V.after && root.PARTY) { const k = V.after; V.after = null; try { root.PARTY.spawn(k, 0); } catch (e) {} light(); A.toast('🔥 ' + (k === 'bong' ? 'Packed the bong' : k === 'joint' ? 'Rolled a joint' : 'Rolled up') + ' with ' + esc(st.name) + '. Pass it.', 3000); setTimeout(() => root.PARTY.askPass && root.PARTY.askPass(), 900); return; } A.toast((V.wrap && V.wrap.k === 'p' ? '📜 Rolled a joint' : '🌿 Rolled up') + ' with ' + esc(st.name) + '. Light it at the table from the 💬 tab and pass it.', 3500); }; }
 
   // ---------- at the table: the rotation ----------
   const SEATS = 4, nameOf = l => A.name(l) || 'Somebody', strainName = id => (STRAINS.find(x => x.id === id) || {}).name || 'the good stuff';
@@ -166,7 +187,7 @@
   function paintBar() { let b = document.getElementById('wdBar'); if (!A || !A.inGame() || !W.lit) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('div'); b.id = 'wdBar'; document.body.appendChild(b); }
     const held = Math.floor((Date.now() - W.since) / 1000), late = held >= 20;
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));z-index:25;display:flex;flex-direction:row;gap:6px;align-items:center;font-family:system-ui;pointer-events:none;white-space:nowrap';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 54px);z-index:25;display:flex;flex-direction:row;gap:6px;align-items:center;font-family:system-ui;pointer-events:none;white-space:nowrap';
     b.innerHTML = (W.holder === 0 ? '' : '<div style="background:rgba(10,18,8,.82);border:1px solid #84cc16;border-radius:12px;padding:3px 8px;font:800 11px system-ui;color:#d9f99d;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌿 ' + esc(W.holder === 0 ? 'You' : nameOf(W.holder)) + ' got the ' + esc(strainName(W.strain)) + (held > 5 ? ' · ' + held + 's' : '') + '</div>') +
       (W.holder === 0 ? '<div style="display:flex;gap:5px;pointer-events:auto"><button id="wdHit" style="border:2px solid #fde68a;border-radius:30px;background:linear-gradient(180deg,#f59e0b,#92400e);color:#fff;padding:6px 11px;font:900 13px system-ui;cursor:pointer">😮‍💨 HIT</button><button id="wdSkip" style="border:1px solid #9ca3af;border-radius:30px;background:rgba(31,41,55,.9);color:#e5e7eb;padding:6px 9px;font:900 11.5px system-ui;cursor:pointer">🙅 Skip</button>' : '') +
       (W.holder === 0 ? '<button id="wdPass" style="pointer-events:auto;border:2px solid #d9f99d;border-radius:30px;background:linear-gradient(180deg,#84cc16,#3f6212);color:#fff;padding:6px 13px;font:900 13px system-ui;cursor:pointer;box-shadow:0 0 12px rgba(132,204,22,.6)">🤝 PASS</button></div>' : '') +
@@ -187,5 +208,5 @@
     if (W.lit && !A.net() && W.holder === 0 && Date.now() - W.since > 25000 && !(W.called && W.called[0])) { W.called = { 0: 1 }; const who = 1 + Math.floor(Math.random() * 3); A.bubble(who, '💬 ' + esc(CALLOUT[Math.floor(Math.random() * CALLOUT.length)]), 3500); }
     if (W.lit && Date.now() - W.since > 120000) { W.lit = false; W.holder = -1; A.toast('🌿 The blunt’s done.'); if (A.net()) A.send('wd.out'); } }, 1000);
 
-  root.WEED = { roller, attach(a) { A = a; }, open, close, pickCigar, onMsg, STRAINS, light };
+  root.WEED = { say: t => A && A.say && A.say(t), budTex, pickBud, strainName: id => strainName(id), rollUp, roller, attach(a) { A = a; }, open, close, pickCigar, onMsg, STRAINS, light };
 })(window);

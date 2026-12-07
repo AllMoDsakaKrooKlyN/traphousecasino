@@ -41,7 +41,15 @@
   const W = Math.sin, PI = Math.PI;
   const MOVES = {
     // bent over the table with both hands planted flat on it; only the hips/butt pop up and down (the upper body counters it so the hands never leave the table)
-    twerk(P, u, s) { lean(P, 0.6); const k = W(s * 16), pop = k * 0.32; bone(P, 'hips', [pop, 0, 0]); bone(P, 'spine', [-pop, 0, 0]); bone(P, 'chest', [0.12, 0, 0]); P.parts.head.rot = [-0.35, 0, 0]; arms(P, [-1.25, 0, 0.18], [-0.45, 0, 0]); },
+    // a real twerk: up out of the chair into a low squat, feet wide and toes out, flat back leaned forward, hands on the knees; the booty pops up and drops on the beat (arch the back, then let it go) while the knees bounce
+    twerk(P, u, s, l, E) { const L = P.parts.legs; if (L && !E.legs0) { E.legs0 = L.map(g => [g[0] && g[0].rot && g[0].rot.slice(), g[1] && g[1].rot && g[1].rot.slice()]); E.pos0 = (P.pos || [0, 0, 0]).slice(); E.rot0 = (P.rot || [0, 0, 0]).slice(); } P.__legE = E;
+      { const up = Math.min(1, s * 3), F = P.parts.feet || []; // stand up out of the seat, turn around, and keep both feet planted on the floor
+        if (E.g0 == null && F[0] && F[0].world) E.g0 = Math.min(...F.map(f => f.world ? f.world[13] : 1e9)); E.dy = E.dy || 0;
+        if (E.g0 != null && s > 0.05 && F[0] && F[0].world) { const fy = Math.min(...F.map(f => f.world ? f.world[13] : 1e9)); E.dy -= (fy - E.g0) * 0.5 / ((P.parent && P.parent.scl && P.parent.scl[1]) || 1); }
+        P.pos = [E.pos0[0], E.pos0[1] + E.dy, E.pos0[2]]; P.rot = [E.rot0[0], E.rot0[1] + Math.PI * up, E.rot0[2]]; }
+      const k = W(s * 15), pop = (k > 0 ? k : k * 0.35) * 0.42, b = Math.abs(W(s * 7.5)) * 0.06, sq = Math.min(1, s * 3);
+      if (L) L.forEach((g, i) => { const sd = i ? -1 : 1; if (g[0]) g[0].rot = [-1.45 - sq * (0.3 + b) + pop, sd * 0.12 * sq, sd * 0.38 * sq]; if (g[1]) g[1].rot = [1.45 - sq * (0.67 - b * 1.6), 0, 0]; });
+      lean(P, 0.62 * sq); bone(P, 'hips', [-pop, 0, 0]); bone(P, 'spine', [0.18 + pop * 0.55, 0, 0]); bone(P, 'chest', [0.08, 0, 0]); P.parts.head.rot = [-0.55, 0, 0]; arms(P, [-0.55, 0, 0.32], [-0.35, 0, 0]); },
     shimmy(P, u, s) { bone(P, 'upperChest', [-0.12, W(s * 22) * 0.32, 0]); bone(P, 'chest', [0, W(s * 22) * 0.18, 0]); arms(P, [-0.9, 0, 0.5], [-1.2, 0, 0]); },
     wine(P, u, s) { const a = s * 6; P.parts.body.rot = [W(a) * 0.14, 0, Math.cos(a) * 0.16]; bone(P, 'spine', [-W(a) * 0.12, 0, -Math.cos(a) * 0.2]); arms(P, [-2.7, 0, 0.35], [-0.5, 0, 0]); },
     grind(P, u, s) { const a = s * 7; P.parts.body.pos[2] += W(a) * 0.08; P.parts.body.rot = [W(a) * 0.18, 0, 0]; bone(P, 'spine', [-W(a) * 0.2, 0, 0]); arms(P, [-2.9, 0, 0.3], [-0.3, 0, 0]); },
@@ -110,7 +118,7 @@
 
   // ---------- things in the hand: a blunt, a bottle, a glass, a bong, cash, a phone... built small and held in the right hand ----------
   const PROP_BY_MOVE = { smoke: 'blunt', bighit: 'blunt', rings: 'blunt', light: 'blunt', roll: 'blunt', rolljoint: 'joint', bong: 'bong', shot: 'shot', chug: 'beer', sip: 'wine', cheers: 'rocks', pourout: 'forty', popbottle: 'champagne', spray: 'champagne', eat: 'food', rain: 'cash', countmoney: 'cash', call: 'phone', micdrop: 'mic', throwit: 'ball', sniff: 'bill' };
-  const PROP_WORDS = [[/cigar/i, 'cigar'], [/\bcig|chain smoke/i, 'cig'], [/joint|cone|paper/i, 'joint'], [/vape|hookah/i, 'vape'], [/dab hit|bong/i, 'bong'], [/lean|double cup|red cup|jungle juice|cup/i, 'cup'], [/wine|nightcap/i, 'wine'], [/martini|margarita|cocktail|sunrise|fruity/i, 'cocktail'], [/rocks|neat/i, 'rocks'], [/forty|40/i, 'forty'], [/beer|cold one/i, 'beer'], [/champagne|bottle/i, 'champagne'], [/henny|patr|jack|shot|tequila|moonshine/i, 'shot'], [/water/i, 'water'], [/edible|brownie|chocolate/i, 'brownie'], [/banana|strawberry|snack|munchies|shroom/i, 'food'], [/money|cash|stack|pay me|pack came/i, 'cash'], [/phone|dial|text|dms/i, 'phone']];
+  const PROP_WORDS = [[/break down|smell this pack|top shelf|pack the bowl/i, 'bud'], [/cigar/i, 'cigar'], [/\bcig|chain smoke/i, 'cig'], [/joint|cone|paper/i, 'joint'], [/vape|hookah/i, 'vape'], [/dab hit|bong/i, 'bong'], [/lean|double cup|red cup|jungle juice|cup/i, 'cup'], [/wine|nightcap/i, 'wine'], [/martini|margarita|cocktail|sunrise|fruity/i, 'cocktail'], [/rocks|neat/i, 'rocks'], [/forty|40/i, 'forty'], [/beer|cold one/i, 'beer'], [/champagne|bottle/i, 'champagne'], [/henny|patr|jack|shot|tequila|moonshine/i, 'shot'], [/water/i, 'water'], [/edible|brownie|chocolate/i, 'brownie'], [/banana|strawberry|snack|munchies|shroom/i, 'food'], [/money|cash|stack|pay me|pack came/i, 'cash'], [/phone|dial|text|dms/i, 'phone']];
   const NO_PROP = { 'Pass it left': 0 };
   function propFor(e) { if (e.prop !== undefined) return e.prop; const base = PROP_BY_MOVE[e.move]; if (!base || e.label in NO_PROP) return null; for (const [re, k] of PROP_WORDS) if (re.test(e.label)) return k; return base; }
   function buildProp(W3, kind) {
@@ -118,6 +126,8 @@
     const glass = M('#e6f3ff', { alpha: 0.35, spec: 2, shin: 140, blend: true }), ember = M('#ff6a1a', { unlit: true, emis: [0.7, 0.25, 0] });
     const stick = (len, r, col, tipCol) => { k.push(n(m('cyl', cylinder(1, 1, 1, 12)), col, [0, -len / 2, 0], [0, 0, 0], [r, len, r])); k.push(n(m('sph', sphere(10)), ember, [0, len / 2, 0], [0, 0, 0], [r, r * 0.7, r])); if (tipCol) k.push(n(m('cyl', cylinder(1, 1, 1, 12)), tipCol, [0, -len / 2, 0], [0, 0, 0], [r * 1.03, 0.04, r * 1.03])); g.isStick = 1; };
     const bottle = (col, h, lab) => { k.push(n(m('btl' + h, lathe([[0.0001, 0], [0.065, 0], [0.068, h * 0.62], [0.03, h * 0.82], [0.024, h], [0.0001, h]], 18)), M(col, { alpha: 0.9, blend: true, spec: 2, shin: 120 }), [0, -h * 0.35, 0])); if (lab) k.push(n(m('cyl', cylinder(1, 1, 1, 18)), M(lab, { spec: 0.4 }), [0, -h * 0.25, 0], [0, 0, 0], [0.07, h * 0.22, 0.07])); };
+    const budQ = sid => { if (!root.WEED || !root.WEED.budTex) return; const t = root.WEED.budTex(W3, sid), mt = W3.mat([1, 1, 1], { tex: t, cut: 0.4, twoSide: true, spec: 0.3 }); for (const ry of [0, Math.PI / 2]) k.push(n(m('box', box(1, 1, 1)), mt, [0, 0, 0], [0, ry, 0], [0.16, 0.16, 0.002])); };
+    if (kind === 'bud') { budQ(buildProp.sid); return g; }
     switch (kind) {
       case 'blunt': stick(0.3, 0.028, M('#5a3a1e', { spec: 0.5 })); break;
       case 'joint': stick(0.26, 0.02, M('#f4f1ea', { spec: 0.1 })); break;
@@ -151,7 +161,7 @@
   function holdProp(l, P, E) {
     dropProp(l); const kind = propFor(E.e); if (!kind) return; const api = root.PARTY && PARTY.api(); if (!api) return;
     const arm = (P.parts.arms || []).find(a => a.s === -1); if (!arm || !arm.hand) return;
-    const W3 = api.W3(), it = buildProp(W3, kind); if (!it) return;
+    const W3 = api.W3(); buildProp.sid = E.strain; const it = buildProp(W3, kind); if (!it) return;
     const H = PROP_HOLD, g = W3.group(H.pos.slice(), (it.isStick ? H.stickRot : H.rot).slice()); g.scl = [H.sc, H.sc, H.sc]; g.kids.push(it); arm.hand.kids.push(g); held[l] = { g, arm, E };
   }
 
@@ -160,6 +170,7 @@
     const E = active[l], P = pl.P; if (!P) return;
     if (held[l] && held[l].E !== E) dropProp(l);
     if (E && !E.propDone) { E.propDone = 1; try { holdProp(l, P, E); } catch (e) {} }
+    if (P.__legE && P.__legE !== E) { const E0 = P.__legE; P.__legE = null; if (E0.pos0) P.pos = E0.pos0; if (E0.rot0) P.rot = E0.rot0; if (E0.legs0 && P.parts.legs) P.parts.legs.forEach((g, i) => { const o = E0.legs0[i] || []; if (g[0] && o[0]) g[0].rot = o[0]; if (g[1] && o[1]) g[1].rot = o[1]; }); }
     if (!E) { if (P.__emoDirty) { P.__emoDirty = 0; P.parts.body.rot = [0, 0, 0]; for (const k in P.parts.bones || {}) P.parts.bones[k].rot = [0, 0, 0]; } return; }
     const s = (performance.now() - E.t0) / 1000, u = s / E.dur;
     if (u >= 1) { active[l] = null; dropProp(l); return; }
@@ -167,9 +178,9 @@
     const m = MOVES[E.e.move] || MOVES.nod; try { m(P, u, s * (E.e.spd || 1), l, E); } catch (e) {}
   }
   const DUR = { twerk: 5, shimmy: 4, wine: 5, grind: 5, bounce: 4, roll: 6, rolljoint: 5, bong: 4.5, bighit: 4, rings: 4, woozy: 4.5, chug: 3.2, armsup: 3, sway: 4.5, milly: 4.5, shoulders: 4 };
-  function play(l, id) {
+  function play(l, id, strain) {
     const e = byId(id), api = root.PARTY && PARTY.api(); if (!e || !api) return;
-    active[l] = { e, t0: performance.now(), dur: e.dur || DUR[e.move] || 3 };
+    active[l] = { e, t0: performance.now(), dur: e.dur || DUR[e.move] || 3, strain };
     const at = api.seatXY(l); GADGETS.play({ id: 'emote', icon: e.emoji, kind: 'pop', color: '#fff' }, at, at, e.label);
     if (e.move === 'roll' || e.move === 'rolljoint') api.bubble(l, '🌀 Rolling up…', 3000);
   }

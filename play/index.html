@@ -63,7 +63,7 @@ h2{margin:0;font-size:22px}
 .opt .price{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--gold2)}
 .opt.locked{opacity:.92}
 .opt.locked:after{content:"🔒";position:absolute;top:5px;right:7px;font-size:11px}
-.back{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+.iconBtn.back{width:auto;padding:0 14px;font-size:16px;font-weight:800}.back{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
 .deckGrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 .deckOpt{padding:8px;min-height:120px}
 .deckOpt .pair{display:flex;gap:4px;justify-content:center}
@@ -87,7 +87,7 @@ h2{margin:0;font-size:22px}
 .contract{position:absolute;z-index:4;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 72px);padding:7px 16px;display:none;align-items:center;gap:10px;font-weight:800;white-space:nowrap}
 .contract .suit{font-size:26px;line-height:1}
 .books{display:flex;gap:6px;font-size:12px;color:var(--mut);font-weight:700}
-.gmenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}body.isPhone .gmenu>:not(#gMenu):not(#gZoomIn):not(#gZoomOut){display:none!important}#hand{transform:scale(var(--zHand,1));transform-origin:50% 100%}.iconBtn,.hArrow,#wdBar,#wdTab,#ltUI button,#drUI button{zoom:var(--zBtn,1)}#dlgBox,#upShop,#wdShop,#wdRoll,#ltShop,#lbScr,#home .menu,#rcUI>div{zoom:var(--zMenu,1)}.plate,.bubble,.toast,.statChip,#hStats,.sub,small{zoom:var(--zText,1)}@media (max-height:420px){.gmenu{gap:5px}.gmenu .iconBtn{width:36px;height:36px;font-size:16px;border-radius:10px}}@media (max-height:350px){.gmenu{gap:4px}.gmenu .iconBtn{width:32px;height:32px;font-size:14px}}
+.gmenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}body.isPhone .gmenu>:not(#gMenu):not(#gZoomIn):not(#gZoomOut):not(#gBack){display:none!important}#hand{transform:scale(var(--zHand,1));transform-origin:50% 100%}.iconBtn,.hArrow,#wdBar,#wdTab,#ltUI button,#drUI button{zoom:var(--zBtn,1)}#dlgBox,#upShop,#wdShop,#wdRoll,#ltShop,#lbScr,#home .menu,#rcUI>div{zoom:var(--zMenu,1)}.plate,.bubble,.toast,.statChip,#hStats,.sub,small{zoom:var(--zText,1)}@media (max-height:420px){.gmenu{gap:5px}.gmenu .iconBtn{width:36px;height:36px;font-size:16px;border-radius:10px}}@media (max-height:350px){.gmenu{gap:4px}.gmenu .iconBtn{width:32px;height:32px;font-size:14px}}
 .plate{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center;white-space:nowrap;transition:opacity .2s}
 .plate.botPlate .nm{border:1px dashed rgba(160,170,190,.8)!important;opacity:.8}.plate.botPlate .tm{color:#9fb0c8!important}
 .plate .nm{display:inline-block;padding:4px 12px;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid var(--line);font-weight:800;font-size:13px}
@@ -102,7 +102,7 @@ h2{margin:0;font-size:22px}
 .hc.dim{filter:brightness(.55) saturate(.6)}
 .hc.sel{filter:drop-shadow(0 0 10px #ffd35a)}
 .hc.mark:after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(200,20,40,.45);color:#fff;font-size:34px;font-weight:900;border-radius:9px}
-.dock{position:absolute;z-index:6;left:50%;bottom:calc(var(--ch,110px) + 20px);max-height:calc(100% - var(--ch,110px) - 30px);overflow:auto;transform:translateX(-50%);padding:9px 12px;display:none;flex-direction:column;align-items:center;gap:7px;max-width:96vw}
+.dock.dockWide{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:94vw;width:94vw}.dock.dockWide>.h{flex-basis:100%;text-align:center}.dock{position:absolute;z-index:6;left:50%;bottom:calc(var(--ch,110px) * var(--zHand,1) + 14px);max-height:calc(100% - var(--ch,110px) * var(--zHand,1) - 70px);overflow:auto;transform:translateX(-50%);padding:9px 12px;display:none;flex-direction:column;align-items:center;gap:7px;max-width:96vw}
 .dock .h{font-weight:800;font-size:14px;text-align:center}
 .dock .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .dock .btn{padding:8px 12px;font-size:14px}
@@ -223,7 +223,7 @@ body.inHouse #bootMan{display:none!important}
 
 <!-- EDITOR (closet / table / decks) -->
 <section class="scr" id="edit">
-  <button class="iconBtn back" id="eBack" aria-label="Back">‹</button>
+  <button class="iconBtn back" id="eBack" aria-label="Back">‹ Back</button>
   <div class="coins" id="eCoins" style="position:absolute;left:70px;top:max(14px,env(safe-area-inset-top))"><span class="coin">$</span><span>0</span></div>
   <div class="side panel">
     <h2 id="eTitle">Closet</h2>
@@ -235,7 +235,7 @@ body.inHouse #bootMan{display:none!important}
 
 <!-- SETTINGS -->
 <section class="scr" id="settings">
-  <button class="iconBtn back" id="sBack" aria-label="Back">‹</button>
+  <button class="iconBtn back" id="sBack" aria-label="Back">‹ Back</button>
   <div class="side panel" style="width:min(620px,92vw)">
     <h2>Settings</h2>
     <div class="scroll" id="sList"></div>
@@ -246,7 +246,7 @@ body.inHouse #bootMan{display:none!important}
 <section class="scr" id="game">
   <div class="score panel" id="gScore"></div>
   <div class="contract panel" id="gContract"></div>
-  <div class="gmenu"><button class="iconBtn" id="gZoomOut" aria-label="Zoom out">－</button><button class="iconBtn" id="gZoomIn" aria-label="Zoom in">＋</button><button class="iconBtn" id="gMusic" aria-label="Music">🎵</button><button class="iconBtn" id="gStereo" aria-label="Car stereo">🔊</button><button class="iconBtn" id="gTalk" aria-label="Table chat">💬</button><button class="iconBtn" id="gChat" aria-label="Last trick">🂠</button><button class="iconBtn" id="gMenu" aria-label="Menu">☰</button></div>
+  <div class="gmenu"><button class="iconBtn" id="gBack" aria-label="Back" style="width:auto;padding:0 12px;font-size:15px;font-weight:800">‹ Back</button><button class="iconBtn" id="gZoomOut" aria-label="Zoom out">－</button><button class="iconBtn" id="gZoomIn" aria-label="Zoom in">＋</button><button class="iconBtn" id="gMusic" aria-label="Music">🎵</button><button class="iconBtn" id="gStereo" aria-label="Car stereo">🔊</button><button class="iconBtn" id="gTalk" aria-label="Table chat">💬</button><button class="iconBtn" id="gChat" aria-label="Last trick">🂠</button><button class="iconBtn" id="gMenu" aria-label="Menu">☰</button></div>
   <div id="plates"></div>
   <div id="bubbles"></div>
   <div class="banner panel" id="gBanner"></div>

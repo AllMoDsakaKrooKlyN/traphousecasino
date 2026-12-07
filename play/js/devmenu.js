@@ -78,7 +78,7 @@
   function lobMenu(k) {
     const opts = k === 'earn' ? [[0, 'Off'], [1000, '$1,000 every 10 min'], [5000, '$5,000 every 10 min'], [25000, '$25,000 every 10 min'], [100000, '$100,000 every 10 min']]
       : k === 'bags' ? [[0, 'Off'], [1, '1 bag'], [2, '2 bags'], [5, '5 bags'], [10, '10 bags'], [-1, '✏️ Other amount…']] : [[0, 'Off'], [1, 'On']];
-    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + { earn: '💵 Sit-and-earn', bags: '👜 Random bag drops', gear: '🎖️ Gear drops' }[k] + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">' +
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹ Back</button><b>' + { earn: '💵 Sit-and-earn', bags: '👜 Random bag drops', gear: '🎖️ Gear drops' }[k] + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">' +
       { earn: 'Everybody with the game open gets this much every 10 minutes they stay on.', bags: 'Every 15 minutes, about 1 in 4 people online gets this many bags dropped on them.', gear: 'Every 20 minutes, about 1 in 5 people online gets a piece of your 300 gear (nobody can get it any other way).' }[k] + '</div>' +
       opts.map(o => btn('data-v="' + o[0] + '"', (+LOB[k] === o[0] || (!LOB[k] && !o[0]) ? '✅ ' : '') + o[1])).join(''));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = list;
@@ -98,7 +98,7 @@
   function actions(who, backTo) { PANEL = who && who.remote ? 'olPanel' : 'dvPanel';
     if (!who) return;
     const sec = (k, title, L) => '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">' + title + '</div>' + L.map((a, i) => btn('data-a="' + k + i + '"', a[2])).join('');
-    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹ Back</button><b>' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div>' +
       (who.ai ? '<div class="sub" style="margin:4px 0">Computer player: everybody sees it happen, nothing is kept.</div>' : '') + sec('g', '🎁 Give', GIVE) + sec('m', '😈 Mess with them', MESS) + (who.ai ? '' : '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🚫 Kick & timeout</div>' + PUNISH.map(a => btn('data-pu="' + a[0] + '"', a[1])).join('') + '<div style="margin:8px 0 2px;font:800 12px system-ui;color:#ffcc33">🛡️ Moderator</div>' + btn('data-mod="1"', '🛡️ Make them a moderator') + btn('data-mod="0"', '✖️ Take moderator away')));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = backTo || list;
     if (who.remote && A.friendRequest) { const fb = document.createElement('div'); fb.innerHTML = btn('data-fr="1"', '➕ Send a friend request'); p.insertBefore(fb.firstChild, p.children[1]); p.querySelector('[data-fr]').onclick = () => { A.friendRequest(who.pid, who.name); A.toast('➕ Friend request sent to ' + esc(who.name) + '.'); }; }
@@ -107,7 +107,7 @@
     p.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => send(who, ['M', b.dataset.mod]));
   }
   function unlockAsk(who) {
-    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>🔓 Unlock everything · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For all time, or just what’s in the game right now?</div>' +
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹ Back</button><b>🔓 Unlock everything · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For all time, or just what’s in the game right now?</div>' +
       btn('data-u="all"', '♾️ All time (new stuff later too)') + btn('data-u="now"', '📦 Just what’s in the game right now'));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = () => actions(who);
     p.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { send(who, ['u', b.dataset.u]); p.remove(); });
@@ -125,7 +125,7 @@
 
   function howLong(who, op, asMod) {
     const L = TIMES.filter(t => !asMod || t[0] <= 1440);
-    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹</button><b>' + (op === 'T' ? '🔇 Timeout' : '🚫 Kick') + ' · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For how long?</div>' + L.map(t => btn('data-m="' + t[0] + '"', '⏱️ ' + t[1])).join(''));
+    const p = panel('<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost" data-back style="padding:2px 9px">‹ Back</button><b>' + (op === 'T' ? '🔇 Timeout' : '🚫 Kick') + ' · ' + esc(who.name) + '</b><button class="btn ghost" data-x style="padding:2px 9px">✕</button></div><div class="sub" style="margin:4px 0">For how long?</div>' + L.map(t => btn('data-m="' + t[0] + '"', '⏱️ ' + t[1])).join(''));
     p.querySelector('[data-x]').onclick = () => p.remove(); p.querySelector('[data-back]').onclick = () => asMod ? modList() : actions(who);
     p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { send(who, [op, b.dataset.m], asMod); p.remove(); });
   }
