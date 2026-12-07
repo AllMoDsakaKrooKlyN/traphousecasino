@@ -45,7 +45,7 @@
     paint(g); }
   const left = (g, grp) => g.balls.filter(b => !b.in && kind(b.n) === grp).length;
   function end(g, winner, why) { g.over = { winner, why }; const S = A.state(); let tail = '';
-    if (!g.two) { if (winner === 0) { if (!A.isOwner()) { S.coins = (S.coins || 0) + g.bet * 2; A.save(); A.paintCoins(); } tail = 'You won 🪙' + (g.bet * 2).toLocaleString() + '!'; A.sfx('win'); try { root.PROFILE && root.PROFILE.rec('pool', 'w', g.bet); } catch (e) {} } else { tail = g.shark[0] + ' took your 🪙' + g.bet.toLocaleString() + '.'; A.sfx('no'); try { root.PROFILE && root.PROFILE.rec('pool', 'l', -g.bet); } catch (e) {} } }
+    if (!g.two) { if (winner === 0) { if (!A.isOwner()) { S.coins = (S.coins || 0) + (g.bet + Math.round(g.bet * 0.4)); A.save(); A.paintCoins(); } tail = 'You won 🪙' + ((g.bet + Math.round(g.bet * 0.4))).toLocaleString() + '!'; A.sfx('win'); try { root.PROFILE && root.PROFILE.rec('pool', 'w', g.bet); } catch (e) {} } else { tail = g.shark[0] + ' took your 🪙' + g.bet.toLocaleString() + '.'; A.sfx('no'); try { root.PROFILE && root.PROFILE.rec('pool', 'l', -g.bet); } catch (e) {} } }
     say(g, why + ' ' + tail); setTimeout(async () => { if (P.run !== g) return; const i = await A.dialog('<h3>🎱 ' + esc(why) + '</h3><p>' + esc(tail) + '</p>', [['🔁 Run it back', 'btn green'], ['Done', 'btn ghost']]); if (i === 0) { stop(); play(g.hall || 'ph1'); } else stop(); }, 1500); }
   const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 

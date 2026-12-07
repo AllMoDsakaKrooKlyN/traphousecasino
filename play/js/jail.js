@@ -12,7 +12,7 @@
   const hood = () => A && A.state().set.hood !== false, H = () => (root.HUSTLE && root.HUSTLE.state ? root.HUSTLE.state() : null);
   const stash = () => { const S = A.state(); S.stash = S.stash || { packs: 0, bricks: 0, served: 0 }; return S.stash; };
   const size = () => { const s = stash(); return s.packs + s.bricks * 10; };
-  const PACK = 350, G = (k, d) => root.GC ? root.GC(k) : d;
+  const PACK = 140, G = (k, d) => root.GC ? root.GC(k) : d;
 
   // ---------- the stash spot ----------
   async function stashMenu() { if (!hood()) { A.toast('Turn on “All the way hood” for the stash spot.'); return; } const h = H(), s = stash(); if (!h) { A.toast('The stash spot needs the hustles.'); return; }

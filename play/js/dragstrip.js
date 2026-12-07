@@ -122,7 +122,7 @@
     if (D.pink) { const myId = me.cfg.c_car, myName = (CARS.byId('c_car', myId) || [0, 'car'])[1]; S.own = S.own || {};
       if (win) { S.own['c_car:' + op.cfg.c_car] = 1; tail = '📜 Their ' + op.title + ' is yours now. Pick it in the 🚗 Garage.'; }
       else { delete S.own['c_car:' + myId]; S.car = Object.assign({}, S.car, { c_car: 'hoop1' }); tail = '📜 They drove off in your ' + myName + '. You’re back in the hooptie.'; } }
-    else if (D.bet) { if (win) { if (!a.isOwner()) S.coins = (S.coins || 0) + D.bet * 2; tail = 'You won ' + coin(D.bet * 2) + '!'; } else tail = 'They took your ' + coin(D.bet) + '.'; }
+    else if (D.bet) { if (win) { if (!a.isOwner()) S.coins = (S.coins || 0) + (D.bet + Math.round(D.bet * 0.4)); tail = 'You won ' + coin((D.bet + Math.round(D.bet * 0.4))) + '!'; } else tail = 'They took your ' + coin(D.bet) + '.'; }
     try { root.PROFILE && root.PROFILE.rec('drag', win ? 'w' : 'l', D.pink ? 0 : win ? D.bet : -D.bet); } catch (e) {}
     a.save(); a.paintCoins(); a.cloud(); a.sfx(win ? 'win' : 'lose'); D.st = jumped ? 'jump' : 'done';
     setTimeout(async () => { const i = await a.dialog('<h3>' + esc(head) + '</h3><p>' + esc(line) + '</p>' + (tail ? '<p><b>' + esc(tail) + '</b></p>' : ''), [['🔁 Run another', 'btn green'], ['Done', 'btn ghost']]); root.CITY.endSub(); if (i === 0) setTimeout(open, 300); }, 1600); }

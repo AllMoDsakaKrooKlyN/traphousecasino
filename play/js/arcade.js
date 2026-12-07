@@ -125,7 +125,7 @@
   const KEYMAP = { a: [0, 'l'], d: [0, 'r'], w: [0, 'u'], s: [0, 'd'], f: [0, 'a'], g: [0, 'b'], arrowleft: [1, 'l'], arrowright: [1, 'r'], arrowup: [1, 'u'], arrowdown: [1, 'd'], k: [1, 'a'], l: [1, 'b'] };
   addEventListener('keydown', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k && G.run) { G.keys[k[0] + k[1]] = 1; e.preventDefault(); } });
   addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) G.keys[k[0] + k[1]] = 0; });
-  async function play(id) { const g = GAMES.find(q => q.id === id); if (!g) return; A.sfx('click'); COST = GC('arcadeCost', 100); PRIZE = GC('arcadePrize', 300);
+  async function play(id) { const g = GAMES.find(q => q.id === id); if (!g) return; A.sfx('click'); COST = GC('arcadeCost', 100); PRIZE = GC('arcadePrize', 140);
     const i = await A.dialog('<h3>' + g.icon + ' ' + g.name + '</h3><p>' + g.desc + '</p><p class="sub">🪙' + COST + ' a play. Beat the computer and win 🪙' + PRIZE + '.</p>', [['🤖 Me vs the computer', 'btn green'], ['👥 Two players (same phone)', 'btn purple'], ['‹ Back', 'btn ghost']]); if (i !== 0 && i !== 1) return;
     const S = A.state(); if (!A.isOwner()) { if ((S.coins || 0) < COST) { A.toast('You need 🪙' + COST + ' to play.'); return; } S.coins -= COST; A.save(); A.paintCoins(); }
     start(g, i === 1); }

@@ -143,14 +143,14 @@
 
   // ---------- starting and ending ----------
   async function start(mode) { const a = A(), S = a.state(); if (mode === 'z' && !a.isOwner()) { S.bags = S.bags || 0; if (S.bags < ZBAGS) { const i = await a.dialog('<h3>🧟 Crackhead Apocalypse</h3><p>Getting in costs <b>' + ZBAGS + ' Suspicious Bags</b>. You have ' + S.bags + '.</p>', [['🛍️ Get bags', 'btn green'], ['‹ Back', 'btn ghost']]); if (i === 0 && a.bagShop) a.bagShop(); return; }
-      const ok = await a.dialog('<h3>🧟 Crackhead Apocalypse</h3><p>Six blocks of the city at night. They keep coming, wave after wave. Every one you drop pays 🪙150.</p><p>Getting in: <b>' + ZBAGS + ' Suspicious Bags</b>.</p>', [['💀 Let’s go', 'btn red'], ['‹ Back', 'btn ghost']]); if (ok !== 0) return; S.bags -= ZBAGS; a.save(); a.paintCoins(); if (a.cloud) a.cloud(); }
+      const ok = await a.dialog('<h3>🧟 Crackhead Apocalypse</h3><p>Six blocks of the city at night. They keep coming, wave after wave. Every one you drop pays 🪙60.</p><p>Getting in: <b>' + ZBAGS + ' Suspicious Bags</b>.</p>', [['💀 Let’s go', 'btn red'], ['‹ Back', 'btn ghost']]); if (ok !== 0) return; S.bags -= ZBAGS; a.save(); a.paintCoins(); if (a.cloud) a.cloud(); }
     if (mode === 'mp' && (!root.LTMP || !(await root.LTMP.join(a, L)))) return;
     L.mode = mode; L.st = 'play'; L.t = 0; L.hp = 100; L.score = 0; L.them = 0; L.dead = 0; L.pitch = 0; L.duck = 0; L.duckOn = false; L.fire = false; L.mv = [0, 0]; L.rl = 0; L.cd = 0; L.slot = 0; L.flies = []; L.ammoS = GR.load().map(id => GR.stats(id).mag); L.ammo = L.ammoS[0]; L.zoom = 0; L.decoy = null; L.throws = 3; L.hudT = undefined;
     a.rebuild(); ui(); a.sfx('win'); }
   async function finish(won) { if (L.st !== 'play') return; L.st = 'over'; L.fire = false; const a = A(), S = a.state(); let pay = 0, head, line;
-    if (L.mode === 'mp') { if (root.LTMP) root.LTMP.leave(); pay = 0; head = '🏘️ Left Block Party'; line = 'Rounds you win pay 🪙1,500 each.'; }
-    else if (L.mode === 'tag') { pay = L.score * 150 + (won ? 2000 : 0); head = won ? '🏆 You ran the arena' : '😤 They got you this time'; line = 'You tagged ' + L.score + ', got tagged ' + L.them + '.'; try { root.PROFILE && root.PROFILE.rec('lasertag', won ? 'w' : 'l', pay); } catch (e) {} }
-    else { pay = L.kills * 150; head = '💀 They got you'; line = 'You made it to wave ' + L.wave + ' and dropped ' + L.kills + '.'; try { root.PROFILE && root.PROFILE.rec('zombies', L.wave >= 5 ? 'w' : 'l', pay); } catch (e) {} }
+    if (L.mode === 'mp') { if (root.LTMP) root.LTMP.leave(); pay = 0; head = '🏘️ Left Block Party'; line = 'Rounds you win pay 🪙600 each.'; }
+    else if (L.mode === 'tag') { pay = L.score * 60 + (won ? 800 : 0); head = won ? '🏆 You ran the arena' : '😤 They got you this time'; line = 'You tagged ' + L.score + ', got tagged ' + L.them + '.'; try { root.PROFILE && root.PROFILE.rec('lasertag', won ? 'w' : 'l', pay); } catch (e) {} }
+    else { pay = L.kills * 60; head = '💀 They got you'; line = 'You made it to wave ' + L.wave + ' and dropped ' + L.kills + '.'; try { root.PROFILE && root.PROFILE.rec('zombies', L.wave >= 5 ? 'w' : 'l', pay); } catch (e) {} }
     if (pay && !a.isOwner()) { S.coins = (S.coins || 0) + pay; a.save(); a.paintCoins(); } a.sfx(won ? 'win' : 'no');
     setTimeout(async () => { await a.dialog('<h3>' + head + '</h3><p>' + line + '</p><p><b>+' + coin(pay) + '</b></p>', [['OK', 'btn green']]); quit(); }, 900); }
 

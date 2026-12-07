@@ -123,7 +123,7 @@
   // passive earnings tick (also catches up on the time you were away, capped)
   function tick() {
     if (!A || !hood()) return; const h = H(), dt = Math.min(12 * 3600e3, now() - (h.last || now())) / 3600e3; h.last = now();
-    const add = (k, v) => { if (v > 0) h.bank[k] = Math.round((h.bank[k] || 0) + v); };
+    const add = (k, v) => { v *= 0.4; if (v > 0) h.bank[k] = Math.round((h.bank[k] || 0) + v); }; // street money is slow: the casino is where you get rich
     if (unlocked('pimp')) add('pimp', h.hoes * (iced('pimp') ? 600 : 300) * dt);
     if (unlocked('bodega')) add('bodega', (iced('bodega') ? 900 : 450) * dt);
     if (unlocked('rapper') && h.mix && now() < h.mix.until) add('rapper', (h.mix.hot ? 2400 : 600) * (iced('rapper') ? 2 : 1) * dt);
@@ -185,7 +185,7 @@
   }
   const PEOPLE = ['Lil Mike', 'Tasha', 'Big Rob', 'Keisha', 'Dre', 'Unc', 'Shorty', 'Pooh', 'Nae Nae', 'Cuzzo', 'Boobie', 'Black'], FACES = ['🧔🏾', '👩🏾', '👨🏿', '🧑🏾‍🦱', '👱🏾‍♀️', '👴🏿', '🧑🏿', '👩🏿‍🦱'];
   function walkUp(kind) {
-    const h = H(), who = PEOPLE[Math.floor(Math.random() * PEOPLE.length)], face = FACES[Math.floor(Math.random() * FACES.length)], ic = (k) => iced(k) ? 1.5 : 1;
+    const h = H(), who = PEOPLE[Math.floor(Math.random() * PEOPLE.length)], face = FACES[Math.floor(Math.random() * FACES.length)], ic = (k) => (iced(k) ? 1.5 : 1) * (k === 'loan' ? 1 : 0.4);
     const T = { dope: [who + ': “Ay, you got that? I got ' + money(1500 * ic('dope')) + '.”', [['🤝 Serve', () => { h.packs--; A.addCoins(Math.round(1500 * ic('dope'))); A.sfx('coin'); suspicious(6); }]]],
       loan: [who + ': “Lemme borrow ' + money(5000) + ', I’ll give you ' + money(7500 * ic('loan')) + ' back.”', [['💵 Lend it', () => { if (A.state().coins < 5000) { A.toast('You don’t have it to lend.'); return; } A.addCoins(-5000); h.loans.push({ who, amt: 5000, back: Math.round(7500 * ic('loan')), due: now() + rnd(6, 14) * 60000, ok: Math.random() < 0.8 }); suspicious(3); A.toast('🦈 You lent ' + who + ' ' + money(5000) + '. Collect when they pay.'); }]]],
       barber: [who + ': “You cutting today? Line me up.”', [['💈 Cut', () => { const tip = Math.round(rnd(800, 2500) * ic('barber')); A.addCoins(tip); A.sfx('coin'); A.toast('💈 Fresh. ' + who + ' tipped you ' + money(tip) + '.'); }]]],
@@ -304,7 +304,7 @@
   function doAct(k) { const h = H(), S2 = A.state();
       if (k === 'hire') { const cap = iced('pimp') ? 16 : 8; if (h.hoes >= cap) A.toast('You got ' + cap + ' working. That’s the max.'); else if (S2.coins < 10000) A.toast('Not enough money.'); else { A.addCoins(-10000); h.hoes++; suspicious(4); A.toast('🧥 Hired one. ' + h.hoes + ' working now.'); } }
       if (k === 'reup') { if (A.inGame()) A.toast('You can’t re-up at a table.'); else if (S2.coins < 8000) A.toast('Not enough money.'); else { A.addCoins(-8000); h.packs += 10; suspicious(7); A.toast('💊 Re-upped: ' + h.packs + ' packs on you.'); } }
-      if (k === 'brick') { if (h.bricks < 1) A.toast('No bricks right now. They come in on the timer.'); else { h.bricks--; A.addCoins(25000 * (iced('supplier') ? 1.4 : 1)); suspicious(12); A.toast('🧱 Sold a brick to the computer (cheap, but fast).'); } }
+      if (k === 'brick') { if (h.bricks < 1) A.toast('No bricks right now. They come in on the timer.'); else { h.bricks--; A.addCoins(Math.round(10000 * (iced('supplier') ? 1.4 : 1))); suspicious(12); A.toast('🧱 Sold a brick to the computer (cheap, but fast).'); } }
       if (k === 'break') { if (h.bricks < 1) A.toast('No bricks right now.'); else { h.bricks--; h.packs += 20; suspicious(5); A.toast('🧱 Broke it down: ' + h.packs + ' packs on you.'); } }
       if (k === 'mix') { if (S2.coins < 5000) A.toast('Not enough money.'); else { A.addCoins(-5000); h.mix = { until: now() + 3 * 86400e3, hot: Math.random() < 0.2 }; A.toast(h.mix.hot ? '🔥 Your tape went HOT!' : '🎤 Tape’s out. Streams pay for three days.'); } }
       if (k === 'vip') { h.vip = !h.vip; }

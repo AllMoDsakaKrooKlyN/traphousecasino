@@ -60,7 +60,7 @@
 
   function end(g) { g.over = true; const S = A.state(), sc = g.pl.map(p => pts(p.shots)); let head = '', tail = '';
     if (g.pl.length === 1) { head = '⛳ You scored ' + sc[0]; tail = sc[0] >= 300 ? 'Pro numbers.' : sc[0] >= 150 ? 'Not bad at all.' : 'Keep swinging.'; }
-    else if (g.pl[1].cpu) { if (sc[0] > sc[1]) { head = '🏆 You beat Lil Birdie ' + sc[0] + ' to ' + sc[1]; if (g.bet) { if (!A.isOwner()) { S.coins = (S.coins || 0) + g.bet * 2; A.save(); A.paintCoins(); } tail = 'You won 🪙' + (g.bet * 2).toLocaleString() + '!'; } A.sfx('win'); try { root.PROFILE && root.PROFILE.rec('golf', 'w', g.bet); } catch (e) {} }
+    else if (g.pl[1].cpu) { if (sc[0] > sc[1]) { head = '🏆 You beat Lil Birdie ' + sc[0] + ' to ' + sc[1]; if (g.bet) { if (!A.isOwner()) { S.coins = (S.coins || 0) + (g.bet + Math.round(g.bet * 0.4)); A.save(); A.paintCoins(); } tail = 'You won 🪙' + ((g.bet + Math.round(g.bet * 0.4))).toLocaleString() + '!'; } A.sfx('win'); try { root.PROFILE && root.PROFILE.rec('golf', 'w', g.bet); } catch (e) {} }
       else if (sc[0] === sc[1]) { head = '🤝 Tie, ' + sc[0] + ' each'; if (g.bet && !A.isOwner()) { S.coins = (S.coins || 0) + g.bet; A.save(); A.paintCoins(); } tail = g.bet ? 'You get your 🪙' + g.bet.toLocaleString() + ' back.' : ''; }
       else { head = '😤 Lil Birdie got you ' + sc[1] + ' to ' + sc[0]; tail = g.bet ? 'She took your 🪙' + g.bet.toLocaleString() + '.' : ''; A.sfx('no'); try { root.PROFILE && root.PROFILE.rec('golf', 'l', -g.bet); } catch (e) {} } }
     else head = sc[0] === sc[1] ? '🤝 Tie, ' + sc[0] + ' each' : '🏆 ' + (sc[0] > sc[1] ? 'Player 1' : 'Player 2') + ' wins ' + Math.max(...sc) + ' to ' + Math.min(...sc);
