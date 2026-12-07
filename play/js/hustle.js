@@ -189,6 +189,14 @@
       barber: [who + ': “You cutting today? Line me up.”', [['💈 Cut', () => { const tip = Math.round(rnd(800, 2500) * ic('barber')); A.addCoins(tip); A.sfx('coin'); A.toast('💈 Fresh. ' + who + ' tipped you ' + money(tip) + '.'); }]]],
       bodega: [who + ': “Lemme get two loosies and a juice.”', [['🏪 Sell', () => { const p = Math.round(rnd(300, 900) * ic('bodega')); A.addCoins(p); A.sfx('coin'); }]]],
       chop: ['A car out here been sitting all night…', [['🔧 Strip it', () => { const p = Math.round(rnd(3000, 8000) * ic('chop')); A.addCoins(p); const part = A.freePart && A.freePart(); A.sfx('coin'); A.toast('🔧 You got ' + money(p) + (part ? ' and ' + esc(part) : '') + '.', 4000); suspicious(8); }]]],
+      pimp: [who + ' slides you an envelope: “Here go your cut. Business been good.”', [['💸 Take it', () => { const p = Math.round(rnd(2000, 6000) * ic('pimp')); A.addCoins(p); A.sfx('coin'); A.toast('💸 ' + money(p) + '. Business is business.'); suspicious(5); }]]],
+      supplier: ['Your runner walks up: “Re-up came in. You want the packs?”', [['📦 Take 3 packs', () => { h.packs = (h.packs || 0) + 3; A.sfx('coin'); A.toast('📦 +3 packs.'); suspicious(6); }]]],
+      og: [who + ': “Big homie! Let me holler at you real quick.” They hand you some respect money.', [['🤝 Dap ’em up', () => { const p = Math.round(rnd(800, 2500) * ic('og')); A.addCoins(p); A.sfx('coin'); }]]],
+      rapper: [who + ': “Yo, you that rapper? Sign my shirt! Here, take this for a pic.”', [['✍️ Sign it', () => { const p = Math.round(rnd(500, 3000) * ic('rapper')); A.addCoins(p); A.sfx('coin'); A.toast('📸 ' + money(p) + ' for a pic.'); }]]],
+      promo: [who + ': “You throwing the party this weekend? Put me on the list.”', [['🎟️ Sell a ticket', () => { const p = Math.round(rnd(1000, 3000) * ic('promo')); A.addCoins(p); A.sfx('coin'); }]]],
+      lawyer: [who + ': “I got a court date. You take my case?”', [['⚖️ Take the retainer', () => { const p = Math.round(rnd(3000, 9000) * ic('lawyer')); A.addCoins(p); A.sfx('coin'); }]]],
+      bookie: [who + ': “Put me down for the game tonight. ' + money(2000) + ' on the home team.”', [['📒 Book it', () => { const p = Math.round(rnd(600, 2600) * ic('bookie')); A.addCoins(p); A.sfx('coin'); A.toast('📒 You kept the vig: ' + money(p) + '.'); }]]],
+      enforcer: [who + ': “Somebody owe my boss money. He said you the one to collect.”', [['💪 Go collect', () => { const p = Math.round(rnd(2500, 7000) * ic('enforcer')); A.addCoins(p); A.sfx('coin'); suspicious(7); }]]],
       repo: ['A hooptie behind on payments just pulled up…', [['🪝 Repo it', () => { const p = Math.round(rnd(4000, 10000) * ic('repo')); A.addCoins(p); A.sfx('coin'); A.toast('🪝 Repo’d. ' + money(p) + '.'); }]]] }[kind];
     if (!T) return; const d = document.createElement('div'); d.id = 'hxWalk';
     d.style.cssText = 'position:fixed;right:-320px;top:30%;z-index:46;width:min(300px,80vw);background:rgba(12,8,22,.94);border:1px solid rgba(255,211,90,.55);border-radius:16px;padding:10px 12px;color:#fff;font:600 14px system-ui;transition:right .5s;box-shadow:0 8px 30px rgba(0,0,0,.6)';
@@ -402,6 +410,8 @@
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },
     vipMult() { return A && hood() && unlocked('roller') && H().vip ? (iced('roller') ? 2.5 : 1.75) : 1; },
     loadedDice(n) { if (!A || !cheating() || loaded <= 0) return null; loaded--; return n === 3 ? [4, 5, 6] : n === 2 ? [3, 4] : Array.from({ length: n }, () => 6); },
+    // the hustle you have on right now (a full set), so the people in the social spots know who to walk up to
+    worn() { if (!A || !hood()) return ''; const S0 = SETS.find(s => wearsSet(s[0]) || wearsSet(s[0] + 'i')); return S0 ? S0[2] : ''; }, walkUpTo: k => walkUp(k),
     SETS, SETP, HUSTLES, unlocked, copsRoll, showBootleg, siren, state: () => H(),
     // the owner's gifts and pranks (see devmenu.js)
     giveSet() { const ids = SETS.map(x => x[0]).filter(id => !ownsSet(id)); if (!ids.length) return ''; const id = ids[Math.floor(Math.random() * ids.length)], S = A.state(); for (const [c, v] of SETP[id]) S.own[c + ':' + v] = 1; A.save(); return SETS.find(x => x[0] === id)[1]; },

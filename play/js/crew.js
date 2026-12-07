@@ -16,7 +16,7 @@
 
   async function call(op, o) {
     const u = A.fast(); if (!u) throw new Error('Crews need the internet.'); const tok = A.tok(); if (!tok) throw new Error('Sign in first.');
-    const j = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op, tok, pid: A.pid(), name: A.name(), hs: A.state().room || '', pw: (() => { try { return root.GEARSTAT ? root.GEARSTAT.total(A.state().look, root.LVL ? root.LVL.st().l : 1).pw : 0; } catch (e) { return 0; } })() }, o || {})) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
+    const j = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op, tok, pid: A.pid(), name: A.name(), hs: A.state().room || '', cp: (A.state().cp || []).join(','), pw: (() => { try { return root.GEARSTAT ? root.GEARSTAT.total(A.state().look, root.LVL ? root.LVL.st().l : 1).pw : 0; } catch (e) { return 0; } })() }, o || {})) }).then(r => r.json()); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
   /* crew banner pictures (own pictures the leader put up), fetched for whatever crews are on screen */
   C.pics = C.pics || {}; C.picAsk = C.picAsk || {};
   async function pics(ids) { ids = ids.map(x => String(x || '').toUpperCase()).filter(x => x && !(x in C.picAsk)); if (!ids.length) return; ids.forEach(x => C.picAsk[x] = 1);

@@ -9,7 +9,7 @@
   const coinHtml = (n, sm) => '<span class="coin' + (sm ? ' sm' : '') + '">$</span>' + n.toLocaleString();
 
   // ---------- saved progress ----------
-  const DEF_SET = { proxV: false, proxAuto: true, crewRoll: false, terrPush: false, noFR: false, highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
+  const DEF_SET = { proxOff: false, proxAuto: true, crewRoll: false, terrPush: false, noFR: false, highFx: false, difficulty: 'normal', speed: 'normal', target: 7, minBid: 3, dealerStuck: true, ntDouble: true, boston: 'win', setRule: 'minus', sound: true, vibrate: true, quality: 'high', tapPlay: 'two', hints: true, name: 'You' };
   let S;
   // the save is locked on the phone (secure key store): nobody can read it or edit coins in it
   const LOCK = window.BWApp && BWApp.seal ? BWApp : null;
@@ -681,7 +681,7 @@
     ['sound', 'Sound', '', [[true, 'On'], [false, 'Off']]],
     ['vibrate', 'Vibration', '', [[true, 'On'], [false, 'Off']]],
     ['quality', 'Graphics', 'Battery saver runs smoother on older phones.', [['high', 'Best'], ['low', 'Battery saver']]],
-    ['proxV', 'Voice chat in social spots', 'Talk to the people near you when you walk around. Only the closest people (and the ones you face, when it’s crowded) can hear you.', [[false, 'Off'], [true, 'On']]],
+    ['proxOff', 'Voice in the big social spots', 'On by default: in the walk-around spots and out on the blocks you hear the 12 people closest to you (the ones you face, when it’s crowded). Mute anybody from the 🎙️ list.', [[false, 'On'], [true, 'Off']]],
     ['proxAuto', 'Who you hear', 'Auto: you only hear people while they’re talking. Everybody: everybody near you stays on. You can still mute anybody from the 🎙️ list.', [[true, 'Auto'], [false, 'Everybody near me']]],
     ['crewRoll', 'Crew rolls with me (leaders)', 'When you’re a crew leader or co-leader: wherever you go, your crew gets sent there too.', [[false, 'Off'], [true, 'On']]],
     ['terrPush', 'Territory alerts on my phone', 'Crew leaders and co-leaders: get a phone notification when somebody who isn’t allowed rolls onto your block.', [[false, 'Off'], [true, 'On']]],
@@ -696,7 +696,7 @@
       '<div class="row"><label>📐 Sizes<small>Buttons, writing, menus, cards and dice.</small></label><button class="btn" id="sSizes" style="padding:8px 14px;font-size:14px">Change</button></div>' +
       '<div class="row"><label>Start over<small>Erase coins, purchases and stats.</small></label><button class="btn red" id="sReset" style="padding:8px 14px;font-size:14px">Reset</button></div>' +
       '<p class="sub" style="text-align:center;margin:14px 0 4px">Rule changes start with your next game.</p>';
-    for (const b of L.querySelectorAll('[data-k]')) b.onclick = () => { sfx('click'); const k = b.dataset.k, v = JSON.parse(b.dataset.v), q = k === 'quality' && S.set.quality !== v; S.set[k] = v; save(); if (k === 'terrPush' && v) { try { if (window.BWApp && BWApp.askNotify) BWApp.askNotify(); else if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } if ((k === 'proxV' || k === 'proxAuto') && window.PROX) PROX.setting(); openSettings(fromGame); if (q) toast('Graphics change takes effect next time the app opens.'); };
+    for (const b of L.querySelectorAll('[data-k]')) b.onclick = () => { sfx('click'); const k = b.dataset.k, v = JSON.parse(b.dataset.v), q = k === 'quality' && S.set.quality !== v; S.set[k] = v; save(); if (k === 'terrPush' && v) { try { if (window.BWApp && BWApp.askNotify) BWApp.askNotify(); else if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } if ((k === 'proxOff' || k === 'proxAuto') && window.PROX) PROX.setting(); openSettings(fromGame); if (q) toast('Graphics change takes effect next time the app opens.'); };
     if ($('sSizes')) $('sSizes').onclick = () => { sfx('click'); sizesPanel(); };
     if ($('sDev')) $('sDev').onclick = () => { sfx('click'); PAY.devSettings(); };
     if ($('sCred')) $('sCred').onclick = () => { sfx('click'); creditsPage(); };
@@ -714,7 +714,7 @@
   // settings in categories: one row of tabs, one category at a time (phone and PC)
   let SET_TAB = 'play';
   const SET_CATS = [['play', '🎮 Game'], ['social', '👥 Social'], ['display', '📐 Display'], ['sound', '🔊 Sound'], ['acct', '👤 Account'], ['dev', '🛠️ Developer']];
-  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'play', spTarget: 'play', minBid: 'play', dealerStuck: 'play', ntDouble: 'play', boston: 'play', setRule: 'play', proxV: 'social', proxAuto: 'social', crewRoll: 'social', terrPush: 'social', sound: 'sound', vibrate: 'sound', noFR: 'social', quality: 'display', highFx: 'display',
+  const SET_OF = { difficulty: 'play', speed: 'play', tapPlay: 'play', hints: 'play', target: 'play', spTarget: 'play', minBid: 'play', dealerStuck: 'play', ntDouble: 'play', boston: 'play', setRule: 'play', proxOff: 'social', proxAuto: 'social', crewRoll: 'social', terrPush: 'social', sound: 'sound', vibrate: 'sound', noFR: 'social', quality: 'display', highFx: 'display',
     sSizes: 'display', sMute: 'social', sClean: 'social', sReport: 'social', sReports: 'social', sBug: 'acct', sBugs: 'acct', sLegal: 'acct', sCred: 'acct', sName: 'acct', sAge: 'acct', sReset: 'acct', sDev: 'dev', sSrv: 'dev' };
   function setTabs(L) { const rows = [...L.children], used = new Set();
     for (const r of rows) { let c = ''; const k = r.querySelector('[data-k]'); if (k) c = SET_OF[k.dataset.k]; if (!c) for (const b of r.querySelectorAll('[id]')) if (SET_OF[b.id]) { c = SET_OF[b.id]; break; } if (!c && r.tagName === 'P') c = 'play'; r.dataset.cat = c || 'acct'; used.add(r.dataset.cat); }

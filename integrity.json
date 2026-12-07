@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "0c6b2c0673a1b22c76776093ea8bf3bc762068b14ea21adc87effcaae4a1b58f",
-   "size": 288974
+   "sha256": "21613a27600372057e51bd9e06d2c4f78063f904227c06294ec1d550964cde4f",
+   "size": 289030
   },
   "play/js/arcade.js": {
    "sha256": "748acbe05b353a79fbfd4af5356116a6d71c5a6c7dd878102e3fe1277d2d8ec7",
@@ -65,8 +65,8 @@
    "size": 9270
   },
   "play/js/crew.js": {
-   "sha256": "785eeb201b92e67ce143a65ce59d27f204b5fb6e972b6ce87b1563b089d1e99b",
-   "size": 40073
+   "sha256": "83675b0c3d4dd3c6c12c61f09fe747f162c78f9544595ff7d61d8149296dec20",
+   "size": 40109
   },
   "play/js/crewblock.js": {
    "sha256": "5a5d17498d2d6ed3cf86158ffad4564286e482cda504a1da2aeceaea5b67947d",
@@ -149,8 +149,8 @@
    "size": 69260
   },
   "play/js/hoodblock.js": {
-   "sha256": "99d9d3c5ab69af87e10a843125e53640dd942fcc191729898d85b35874aedc72",
-   "size": 60868
+   "sha256": "60b856716cf2437dbec2869300d0074c9713d3c53dc173c85b7e5963b0588bf5",
+   "size": 83663
   },
   "play/js/hoodgolf.js": {
    "sha256": "fbcd653db5816487e3d1c0d55913aa1d5f0a7862becfd67ac98726ac7e13a976",
@@ -177,8 +177,8 @@
    "size": 25977
   },
   "play/js/hustle.js": {
-   "sha256": "679bca9888988725d468e8e526fc413fd44e6d71ad876f4fd43ed82a616ee0dc",
-   "size": 58951
+   "sha256": "3ccf736c7bc291dd2f9bc9399d73c24c62473e3c45a5ffd162033f57a4d56ac0",
+   "size": 61100
   },
   "play/js/jail.js": {
    "sha256": "03b8bdc475302a8085f21f01ebe5fecacf701c7b779e558afb5675c3715b4bf1",
@@ -273,8 +273,8 @@
    "size": 24762
   },
   "play/js/prox.js": {
-   "sha256": "9ed5602ed20e2b81533467e55edc2958b2c873767d6dd42d886b8f09dd072685",
-   "size": 8666
+   "sha256": "de33ce69dd3fc701c9ebfb954fad46d8a21e95b0ea22fb5c6b87b7bfdac31ea2",
+   "size": 9396
   },
   "play/js/qr.js": {
    "sha256": "814d19d493a9db0767420cf86c261e6606c60e9156587463de3a333c68257ba8",
@@ -309,16 +309,16 @@
    "size": 19453
   },
   "play/js/theater.js": {
-   "sha256": "8e0fe88211d1d44d56bd09d9f00638609acd82d4f47457a8306a9595d3eb5a9d",
-   "size": 92238
+   "sha256": "654b9ab3f205fabbff12592dfcd7b9564f70fa7cc85d502e7cbeb6c7f1b5f7aa",
+   "size": 92257
   },
   "play/js/tours.js": {
    "sha256": "7925f222941a76416e4a2b7ef95f0b143078d506f5bc78dc3723faedbd3ec318",
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "ffc2644c505f2a1d549ff792bf46b6e0e1d3472150ab03dedf07764ef5c9de11",
-   "size": 42376
+   "sha256": "85d692d3ac0ba307c91ae1ff55fdfc688d06cf092891bd97e4506bcdf20e3dc9",
+   "size": 43712
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -333,8 +333,8 @@
    "size": 13596
   },
   "play/js/walk.js": {
-   "sha256": "91edf502c4881244edea1448b1ad5c70d885375e634ac58fe7f73716d7ff2e7b",
-   "size": 56930
+   "sha256": "e8954b686ee9ccb6cf346dcf2b494395e661d0cbd149145e092640360a00f2b9",
+   "size": 64544
   },
   "play/js/wardrobe.js": {
    "sha256": "1676a56a8fba8f328d59911bd60efe0179c9c34fa8a040090b6e926d8af3307a",
@@ -357,7 +357,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "d030dea268935dbd3e2db7c17196757924d0463c5800349904bc5dcf538e1149",
+   "sha256": "e5f97c1c5501a9d57e773af04b6064ada69af321b5ee52e9eccde11d4b44e0fc",
    "size": 4
   },
   "privacy.html": {
@@ -365,21 +365,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "fcf07b9bd9a8c8c3c040cb161c4554a623980eeadaa0f479950ef074ac4075bd",
-   "size": 71353
+   "sha256": "e42f192c36a389d54f30c81142319abacdb99a8cd945d21b09d198df332e1fd1",
+   "size": 71570
   },
   "server.js": {
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-214.zip": {
-   "sha256": "ca56c0c9732129facadaabc9ccfed283acfc2f8ffdfa70dff951be5ad8eff8bf",
-   "size": 2581360
+  "www-215.zip": {
+   "sha256": "f91aa473b3d5a9a06d3160b2b786206ba650f327c83dd22096ef6a6fba58a7f4",
+   "size": 2591880
   },
   "www.json": {
-   "sha256": "c8caf7d5ba604fe7e1eabeb91e4ea53fec57e76e4171d35c552cea87f79b4a0e",
+   "sha256": "4cd240dfaf6ec835e0e07502bf7b48f00f741d2c2c20c377ecd8b64fab06ccfa",
    "size": 118
   }
  },
- "made": "2026-12-07T00:05:30Z"
+ "made": "2026-12-07T00:45:15Z"
 }

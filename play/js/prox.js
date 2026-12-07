@@ -4,10 +4,10 @@
    shows who's in range and lets you mute or unmute anybody. Turn it on or off in Settings > Social. */
 (function (root) {
   'use strict';
-  const MAX = 8, RANGE = 16, ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const MAX = 12, RANGE = 16, ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
   const X = { on: false, local: null, peers: new Map(), mute: {}, forceOn: {}, open: false, t: 0, me: 0 };
   let A = null, T = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const S = () => A.state().set || {}, enabled = () => !!S().proxV, auto = () => S().proxAuto !== false;
+  const S = () => A.state().set || {}, enabled = () => !S().proxOff, auto = () => S().proxAuto !== false;
   const send = o => { try { if (T.ws && T.ws.readyState === 1) T.ws.send(JSON.stringify(o)); } catch (e) {} };
   const sig = (to, d) => send({ t: 'sig', to, d: JSON.stringify(d) });
   let AC = null; const ac = () => AC || (AC = new (root.AudioContext || root.webkitAudioContext)());
@@ -17,8 +17,9 @@
   function setting() { if (enabled() && T && T.on && root.WALK && root.WALK.walkable()) start(); else stop(); }
   // who you should be connected to
   function wanted() { const W = root.WALK && root.WALK._W; if (!W) return []; const me = W.me, L = [];
-    for (const [i, o] of W.others) { const d = Math.hypot(o.x - me.x, o.z - me.z); if (d > RANGE) continue; const ang = Math.abs(((Math.atan2(o.x - me.x, o.z - me.z) - me.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI); L.push({ i, d, score: d + (ang > 1.2 ? 12 : 0) }); }
+    for (const [i, o] of W.others) { if (X.mute[i] || isBlocked(i)) continue; const d = Math.hypot(o.x - me.x, o.z - me.z); if (d > RANGE) continue; const ang = Math.abs(((Math.atan2(o.x - me.x, o.z - me.z) - me.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI); L.push({ i, d, score: d + (ang > 1.2 ? 12 : 0) }); }
     return L.sort((a, b) => a.score - b.score).slice(0, MAX); }
+  const pidOf = i => { const p = T.roster.get(i); return p ? p.pid : ''; }, isBlocked = i => { try { return !!(A.isMuted && A.isMuted(pidOf(i))); } catch (e) { return false; } };
   function makePc(i) { const pc = new RTCPeerConnection({ iceServers: ICE }), P = { pc, a: new Audio(), lvl: 0, last: 0, d: RANGE }; P.a.autoplay = true; P.a.playsInline = true; X.peers.set(i, P);
     if (X.local) for (const t of X.local.getTracks()) pc.addTrack(t, X.local);
     pc.onicecandidate = e => { if (e.candidate) sig(i, { t: 'ice', c: e.candidate }); };
@@ -49,7 +50,9 @@
     u.querySelector('#pxN').textContent = L.length; const me = u.querySelector('#pxMe'); me.textContent = X.selfMute ? '🔇' : '🎤'; me.title = X.selfMute ? 'You’re muted' : 'They can hear you';
     const box = u.querySelector('#pxList'); box.style.display = X.open ? '' : 'none'; if (!X.open) return;
     box.innerHTML = '<div style="font-size:10.5px;opacity:.75;padding:2px 4px 4px">' + (auto() ? 'Auto: people turn on when they talk' : 'Everybody near you is on') + '</div>' + (L.length ? L.map(([i, P]) => { const a = W && W.av.get(i), nm = a ? a.p.name : 'Someone', m = !!X.mute[i];
-      return '<div style="display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:8px;background:' + (P.talk && !m ? 'rgba(34,197,94,.18)' : 'rgba(255,255,255,.05)') + ';margin-bottom:3px"><span style="width:8px;height:8px;border-radius:50%;background:' + (P.talk ? '#22c55e' : '#4b5563') + '"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nm) + ' <small style="opacity:.6">' + Math.round(P.d) + 'm</small></span><button data-pm="' + i + '" class="btn ' + (m ? 'purple' : 'ghost') + '" style="padding:2px 7px;font-size:11px;width:auto">' + (m ? '🔇' : '🔊') + '</button></div>'; }).join('') : '<div style="padding:6px;opacity:.7">Nobody close enough.</div>');
-    box.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { const i = +b.dataset.pm; X.mute[i] = !X.mute[i]; if (!X.mute[i]) X.forceOn[i] = !auto() ? 0 : 0; paint(); }); }
+      return '<div style="display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:8px;background:' + (P.talk && !m ? 'rgba(34,197,94,.18)' : 'rgba(255,255,255,.05)') + ';margin-bottom:3px"><span style="width:8px;height:8px;border-radius:50%;background:' + (P.talk ? '#22c55e' : '#4b5563') + '"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nm) + ' <small style="opacity:.6">' + Math.round(P.d) + 'm</small></span><button data-pm="' + i + '" class="btn ghost" style="padding:2px 7px;font-size:11px;width:auto" title="Mute them">🔇</button></div>'; }).join('') : '<div style="padding:6px;opacity:.7">Nobody close enough.</div>');
+    const muted = Object.keys(X.mute).filter(k => X.mute[k] && W && W.others.has(+k)); if (muted.length) box.innerHTML += '<div style="font-size:10.5px;opacity:.75;padding:6px 4px 2px">🔇 Muted: ' + muted.map(k => { const a = W.av.get(+k); return '<button data-um="' + k + '" class="btn ghost" style="padding:1px 6px;font-size:10.5px;width:auto;margin:2px">' + esc(a ? a.p.name : 'Someone') + ' ✖</button>'; }).join('') + '</div>';
+    box.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { const i = +b.dataset.pm; X.mute[i] = 1; sig(i, { t: 'bye' }); drop(i); X.t = 2; paint(); });
+    box.querySelectorAll('[data-um]').forEach(b => b.onclick = () => { delete X.mute[+b.dataset.um]; X.t = 2; paint(); }); }
   root.PROX = { attach(a, t) { A = a; T = t; }, start, stop, setting, frame, onSig, ui, _X: X, MAX, RANGE };
 })(window);
