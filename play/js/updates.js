@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [222, 'Pictures on everything', ['🖼️ Every old item in the Closet and the Garage now has a real picture: you wearing the outfit, the hat, the shades, the chain, the shoes, and the actual car (or your car with those rims, tires and parts). They load in as you scroll.', '🔧 Bug fixes and maintenance.']],
     [221, 'Hustle bank', ['🏦 Level 5 and up: your hustle money goes straight into your coins on its own, no more Collect button popping up. Your Profile shows the 🏦 Hustle bank: how much got banked and which hustle it came from.', '🔧 Bug fixes and maintenance.']],
     [220, 'Southside Cannabis Co. + the casino is king', ['🌴 New spot in Southside: Southside Cannabis Co. 300 new strains (sativa, indica, hybrid) you can’t get Uptown. 200 for coins, and 100 top-shelf strains that only take Suspicious Bags.', '🎰 The casino is where the money is now. Hustles, street sales, arcade prizes, laser tag, zombies, and bets against the computer in bowling, pool, hood golf and the drag strip all pay less than before.', '🔧 Bug fixes and maintenance.']],
     [219, 'Sativa, indica, hybrid', ['🌿 Flower is split into ☀️ Sativa, 🌙 Indica and 🌗 Hybrid: in the dispensary, in your stash, and on the Roll It Up screen at the table.', '🔧 Bug fixes and maintenance.']],
