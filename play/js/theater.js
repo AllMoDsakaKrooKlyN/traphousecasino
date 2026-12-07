@@ -36,7 +36,7 @@
   const PASS_BAGS = 20, VIP_BAGS = 20; // about $20 of Suspicious Bags each, forever
   const DRINKS = [['🥃', 'Brown liquor on the rocks', 400], ['🍾', 'Bottle of bubbly', 1500], ['🍸', 'Pink Pussycat', 350], ['🍺', 'Cold forty', 120], ['🥤', 'Purple drank (no lean)', 200], ['💧', 'Water (the bartender judges you)', 20]];
   const T = { on: false, room: null, ws: null, me: 0, roster: new Map(), chat: [], lob: {}, nodes: [], picks: [], yaw: 0, pitch: 0.32, dist: 30, focus: [0, 1.5, 0], screen: null, frame: null, retry: 0, drivers: new Map() };
-  const roomOf = id => ROOMS.find(r => r[0] === id) || (root.HOODBLK && root.HOODBLK.has(id) ? root.HOODBLK.room(id) : null);
+  const roomOf = id => ROOMS.find(r => r[0] === id) || (root.HOODBLK && root.HOODBLK.has(id) ? root.HOODBLK.room(id) : root.ISLAND && root.ISLAND.has(id) ? root.ISLAND.room(id) : null);
   const isDrive = () => T.room && T.room[2] === 'drive', isSpot = () => T.room && T.room[2] === 'spot';
   const BOUNDS = { in1: [19, 11.4, -13, 17.4], in2: [19, 11.4, -13, 17.4], bb1: [13.5, 7.6, -9, 9.5], lm1: [13.5, 7.6, -9, 9.5], cb1: [14, 8.4, -9.4, 10.5], cv1: [14, 8.4, -9.4, 10.5], cb2: [14, 8.4, -9.4, 10.5], cb3: [14, 8.4, -9.4, 10.5], ar1: [14, 7.6, -9.4, 9.5], ph1: [14, 7.6, -9.4, 9.5], ph2: [14, 7.6, -9.4, 9.5], ph3: [14, 7.6, -9.4, 9.5], in3: [19, 11.4, -13, 17.4], bw1: [14, 7.6, -9.4, 9.5], es1: [14, 7.6, -9.4, 9.5], es2: [14, 9, -9.4, 9.5], hg1: [14, 9, -9.4, 9.5], mr1: [19.4, 5.7, -13.4, 13.4], ring1: [19.4, 9, -13.4, 13.4], arena1: [24, 16, -24, 24] };
   const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_\-]{11})/) || u.match(/^([A-Za-z0-9_\-]{11})$/); return m ? m[1] : ''; };
@@ -131,10 +131,10 @@
     const WK = root.WALK && root.WALK.walkable(); if (WK) root.WALK._W.boxes = [];
     const add = (mesh, mat, p, r, s) => { const n = W3.node(mesh, mat, p, r || [0, 0, 0], s || [1, 1, 1]); scene.kids.push(n); return n; }, bx = (mat, p, s, r) => { if (WK) root.WALK.solid(p, s, r); return add(m('box', G.box(1, 1, 1)), mat, p, r, s); }, cy = (mat, p, s, r) => { if (WK && s) root.WALK.solid(p, [s[0] * 2, s[1], s[2] * 2], r); return add(m('cylC16', (() => { const g = G.cylinder(1, 1, 1, 16); g.P = g.P.map((v, i) => i % 3 === 1 ? v - 0.5 : v); return g; })()), mat, p, r, s); };
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(T.room[0].charCodeAt(2) * 7919 + 13);
-    T.nodes = []; T.picks = []; T.arena = false; T.floors = null; T.block = null; T.fightZone = null; T.hood = false; T.edge = null; T.extraPicks = null; T.trees = null; T.dyn = null; T.homeCurb = null;
+    T.nodes = []; T.picks = []; T.arena = false; T.floors = null; T.block = null; T.fightZone = null; T.hood = false; T.edge = null; T.extraPicks = null; T.trees = null; T.dyn = null; T.homeCurb = null; T.isl = false;
     T.scr = isDrive() ? SCREEN_DRIVE : isSpot() ? (T.room[0] === 'bb1' ? SCREEN_BB : T.room[0] === 'cv1' ? SCREEN_VIP : null) : SCREEN_IN; T.dancers = []; T.vipAt = null; T.bar = null; T.stage = null; T.screen = null;
     if (isDrive()) driveIn(W3, scene, m, G, toon, add, bx, cy, rnd); else if (isSpot()) spot(W3, scene, m, G, toon, add, bx, cy, rnd); else cinema(W3, scene, m, G, toon, add, bx, cy, rnd);
-    if (root.OUTSIDE) { if (T.hood || ['ck1', 'es2', 'hg1'].includes(T.room[0])) try { root.OUTSIDE.build(W3, scene, { trees: T.trees || null, ground: T.hood ? [260, 1, 120] : null }); } catch (e) { console.log('world', e); } else root.OUTSIDE.off(A.R()); } // outdoors: your time of day, the season, the weather
+    if (root.OUTSIDE) { if (T.hood || T.isl || ['ck1', 'es2', 'hg1'].includes(T.room[0])) try { root.OUTSIDE.build(W3, scene, { trees: T.trees || null, ground: T.hood ? [260, 1, 120] : null, warm: !!T.isl }); } catch (e) { console.log('world', e); } else root.OUTSIDE.off(A.R()); } // outdoors: your time of day, the season, the weather
     W3.scene = scene; T.scene = scene; T.W3 = W3; W3.table = W3.group(); W3.cardLayer = W3.group(); scene.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); scene.kids.push(W3.itemLayer);
     return scene;
   }
@@ -360,7 +360,8 @@
       if (sign) { x.font = '900 30px Impact, sans-serif'; x.textAlign = 'center'; x.fillStyle = col || '#ffcc33'; x.fillText(sign, w / 2, 50); } });
     const room = (key, base, sign, col, floorTex) => { add(m('spFloor', G.plane(30, 22)), W3.mat([1, 1, 1], { tex: floorTex, spec: 0.2 }), [0, 0, 0]); const wm = W3.mat([1, 1, 1], { tex: wallT(key, base, sign, col), spec: 0.05 });
       bx(wm, [0, 4, -10], [30, 8, 0.3]); bx(wm, [-15, 4, 0], [0.3, 8, 22]); bx(wm, [15, 4, 0], [0.3, 8, 22]); bx(toon('#1a1a1e'), [0, 8, 0], [30, 0.3, 22]); };
-    if (root.HOODBLK && root.HOODBLK.has(id)) root.HOODBLK.build(id, { W3, scene, m, G, toon, add, bx, cy, rnd, spots, T, npc: (look, at, ry) => npc(W3, scene, look, at, ry) });
+    if (root.ISLAND && root.ISLAND.has(id)) root.ISLAND.build(id, { W3, scene, m, G, toon, add, bx, cy, rnd, spots, T });
+    else if (root.HOODBLK && root.HOODBLK.has(id)) root.HOODBLK.build(id, { W3, scene, m, G, toon, add, bx, cy, rnd, spots, T, npc: (look, at, ry) => npc(W3, scene, look, at, ry) });
     else if (root.UPROOMS && root.UPROOMS.has(id)) root.UPROOMS.build(id, { W3, scene, m, G, toon, add, bx, cy, rnd, spots, T, npc: (look, at, ry) => npc(W3, scene, look, at, ry), dancer: (at, ph, col) => dancer(W3, scene, at, ph, col) });
     else if (CLUBS[id]) club(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
     else if (POOLS[id]) poolRoom(W3, scene, m, G, toon, add, bx, cy, rnd, spots, room, wallT);
@@ -408,7 +409,7 @@
       for (let i = 0; i < 6; i++) { const x = (i < 3 ? -1 : 1) * (18 + (i % 3) * 4), z = -6 + (i % 3) * 8; cy(toon('#5a3a1a'), [x, 2, z], [0.5, 4, 0.5]); add(m('sph', G.sphere(10)), toon('#2f5a1a'), [x, 5, z], [0, 0, 0], [2.6, 2.4, 2.6]); }
     }
     // everybody in a spot: the full look for the first ones, a shadow for the rest
-    if (root.WALK && root.WALK.walkable()) { root.WALK.people(W3, scene, { boxes: root.WALK._W.boxes, bounds: BOUNDS[id] || (T.hood ? root.HOODBLK.BOUNDS : [14, 8, -9.4, 10.5]), floors: T.floors || null, seats: spots.filter(q => q[4] === 'sit') }); return; } // everybody walks around on their own
+    if (root.WALK && root.WALK.walkable()) { root.WALK.people(W3, scene, { boxes: root.WALK._W.boxes, bounds: BOUNDS[id] || (T.isl ? [66, 30, -40, 44] : T.hood ? root.HOODBLK.BOUNDS : [14, 8, -9.4, 10.5]), floors: T.floors || null, seats: spots.filter(q => q[4] === 'sit') }); return; } // everybody walks around on their own
     const people = [...T.roster.values()].sort((a, b) => a.i - b.i); let full = 0;
     people.forEach((p, k) => { const sp = spots[k % spots.length] || [0, 0, 0, 0, 'stand'], extra = Math.floor(k / spots.length), x = sp[0] + extra * 0.7, z = sp[2] + extra * 0.9, sit = sp[4] === 'sit';
       const g = W3.group([x, sit ? sp[1] - 1.1 : 0, z], [0, sp[3], 0]); let body;
@@ -424,6 +425,7 @@
     if (T.dancers && T.dancers.length && root.EMOTES && EMOTES.MOVES) for (const d of T.dancers) { const P = d.P; try { if (!d.b0) d.b0 = P.parts.body.pos.slice(); P.parts.body.pos = d.b0.slice(); P.parts.body.rot = [0, 0, 0]; for (const k in P.parts.bones || {}) P.parts.bones[k].rot = [0, 0, 0]; const ph = (t + d.ph) % 16, mv = ph < 4 ? 'wine' : ph < 7 ? 'shimmy' : ph < 11 ? d.mv : 'bounce'; (EMOTES.MOVES[mv] || EMOTES.MOVES.wine)(P, 0.5, t + d.ph); if (!d.still) d.spin.rot = [0, d.ph + t * 0.35, 0]; const ar = !d.nopole && P.parts.arms && P.parts.arms[0]; if (ar) { ar.sh.rot = [-2.75, 0, ar.s * -0.12]; if (ar.el) ar.el.rot = [0, 0, 0]; } } catch (e) {} } // the dancers work the pole
     if (root.UPROOMS && T.room && root.UPROOMS.has(T.room[0])) try { root.UPROOMS.frame(dt); } catch (e) {}
     if (T.hood && root.HOODBLK) try { root.HOODBLK.frame(dt); } catch (e) {}
+    if (T.isl && root.ISLAND) try { root.ISLAND.frame(dt); } catch (e) {}
     if (root.PROX) try { root.PROX.frame(dt); } catch (e) {}
     if (root.OUTSIDE && root.OUTSIDE._W.on) try { root.OUTSIDE.frame(dt, R, root.WALK && root.WALK._W.me); } catch (e) {}
     if (root.WALK) { const c = root.WALK.frame(dt, R); if (c) { R.cam.far = 260; R.cam.near = 0.15; A.camTo(c.pos, c.at, c.fov); try { R.cam.pos = c.pos.slice(); R.cam.at = c.at.slice(); } catch (e) {} placeScreen(R); return; } }
@@ -502,7 +504,7 @@
     if (A.isOwner()) document.getElementById('thOwner').onclick = () => ownerScreen();
     document.getElementById('thForm').onsubmit = e => { e.preventDefault(); const i = document.getElementById('thText'), t = i.value.trim(); if (!t) return;
       if (root.DEV && root.DEV.muted && root.DEV.muted()) { A.toast(root.DEV.why(), 4000); return; } i.value = ''; try { T.ws && T.ws.send(JSON.stringify({ t: 'say', text: t })); } catch (x) {} };
-    touch(document.getElementById('thTouch')); paintInfo(); paintChat(); if (root.WALK) root.WALK.ui(ui); if (root.PROX) setTimeout(() => root.PROX.setting(), 300); if (root.HOODBLK && T.room && root.HOODBLK.has(T.room[0])) root.HOODBLK.ui(ui);
+    touch(document.getElementById('thTouch')); paintInfo(); paintChat(); if (root.WALK) root.WALK.ui(ui); if (root.PROX) setTimeout(() => root.PROX.setting(), 300); if (root.HOODBLK && T.room && root.HOODBLK.has(T.room[0])) root.HOODBLK.ui(ui); if (root.ISLAND && T.room && root.ISLAND.has(T.room[0])) root.ISLAND.ui(ui);
   }
   function paintInfo() { const e = document.getElementById('thInfo'); if (!e || !T.room) return; const mv = T.lob.movie; e.innerHTML = esc(T.room[1]) + ' · ' + T.roster.size + '/' + ({ cb1: 60, cb2: 60, cb3: 60, cv1: 30, mr1: 200, ring1: 60, arena1: 100 }[T.room[0]] || (T.room[0].startsWith('hd_') ? 60 : 100)) + (!T.scr ? '' : mv && mv.yt ? ' · ▶️ ' + esc(mv.title || 'Now showing') : ' · ⬛ screen’s off'); }
   function paintChat() { const c = document.getElementById('thChat'); if (!c) return; const pidOf = i => (T.roster.get(i) || {}).pid; c.innerHTML = T.chat.filter(x => !(A.isMuted && A.isMuted(pidOf(x.i)))).slice(-8).map(x => '<div><b style="color:' + (x.i === T.me ? '#7cff9a' : '#ffe08a') + '">' + esc(x.name) + ':</b> ' + esc(A.clean ? A.clean(x.text) : x.text) + '</div>').join('') || '<div style="opacity:.6">Nobody said nothing yet.</div>'; }
@@ -537,5 +539,5 @@
     for (const k of T.picks) { const q = proj(R, k.at); if (!q[2]) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = k; } }
     if (best && bd < Math.max(50, innerWidth * 0.06)) { if (best.fn) best.fn(); else card(best.p); } }
 
-  root.THEATER = { nfOf, attach(a) { A = a; if (root.WALK) root.WALK.attach(a, T); if (root.PROX) root.PROX.attach(a, T); if (root.FIGHTS) root.FIGHTS.attach(a, T); }, menu, poolMenu, enter, CITY_ROOMS, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
+  root.THEATER = { nfOf, net: () => A, attach(a) { A = a; if (root.WALK) root.WALK.attach(a, T); if (root.PROX) root.PROX.attach(a, T); if (root.FIGHTS) root.FIGHTS.attach(a, T); }, menu, poolMenu, enter, CITY_ROOMS, spots: () => ROOMS.filter(r => r[2] === 'spot'), leave, build, frame, lob, active: () => T.on, ROOMS, ytId, _T: T, _msg: m => onMsg(m) };
 })(window);

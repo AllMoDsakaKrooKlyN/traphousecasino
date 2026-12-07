@@ -138,10 +138,12 @@
   function paint() {
     let b = $('hxCollect'); const h = A ? H() : null, tot = h ? Object.values(h.bank).reduce((a, v) => a + v, 0) : 0;
     if (!A || !hood() || tot < 50) { if (b) b.remove(); paintHub(); return; }
-    if (!b) { b = document.createElement('button'); b.id = 'hxCollect'; b.className = 'btn green'; b.style.cssText = 'position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:40;padding:10px 16px;font-weight:900;box-shadow:0 0 18px rgba(34,197,94,.7);animation:hxPulse 1.2s infinite'; b.onclick = collect; document.body.appendChild(b);
+    if (!b) { b = document.createElement('button'); b.id = 'hxCollect'; b.className = 'btn green'; b.style.cssText = 'position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 58px);margin-left:-90px;z-index:40;padding:10px 16px;font-weight:900;box-shadow:0 0 18px rgba(34,197,94,.7);animation:hxPulse 1.2s infinite'; b.onclick = collect; document.body.appendChild(b);
       const st = document.createElement('style'); st.textContent = '@keyframes hxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}'; document.head.appendChild(st); }
     b.textContent = '💰 Collect ' + money(tot); paintHub();
   }
+  // only out on the main menu: never on top of the bus stop, the games or the walk-around spots
+  setInterval(() => { const b = $('hxCollect'); if (!b || !A) return; const busy = (A.inGame && A.inGame()) || !!document.querySelector('#ctUI,#thUI,#wkUI,#hiUI,#pfUI,#blkUI') || !(document.getElementById('home') && document.getElementById('home').offsetParent); b.style.display = busy ? 'none' : ''; }, 500);
   function collect() {
     const h = H(), parts = Object.entries(h.bank).filter(([, v]) => v > 0), tot0 = parts.reduce((a, [, v]) => a + v, 0); if (!tot0) return; const tot = Math.round(tot0 * (1 + (root.LVL ? root.LVL.bonus('u') : 0)));
     h.bank = {}; A.addCoins(tot); try { if (root.LVL) root.LVL.xp(5); } catch (e) {} A.sfx('coin'); A.toast('💰 Collected ' + money(tot) + ' (' + parts.map(([k, v]) => (HUSTLES[k] ? HUSTLES[k][0].split(' ')[0] : k) + ' ' + money(v)).join(', ') + ')', 4500);

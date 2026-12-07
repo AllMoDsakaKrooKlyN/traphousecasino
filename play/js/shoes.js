@@ -19,9 +19,10 @@
     const s = SHOES.find(x => x[0] === id); if (!s || s[0] === 'none') return null;
     const st = s[2], A = hex(s[3]), B = hex(s[4]), SOLE = hex(s[5]), ax = Math.abs(X), side = ax > 0.105 || ax < 0.055, h = Math.sin(X * 913.1 + Y * 1771.3 + Z * 2311.7) * 43758.5453 % 1, n = Math.abs(h);
     if (Y < 0.016) return st === 'retro' ? mix(SOLE, [1, 1, 1], 0.2) : SOLE; // the sole
-    if (Y < 0.022) return B; // the midsole line
+    if (Y < 0.022) return st === 'gator' ? mix(A, [0, 0, 0], 0.3) : B; // the midsole line (dress shoes have none)
     const toe = Z > 0.035, heel = Z < -0.02, collar = Y > (st === 'retro' ? 0.05 : 0.068);
     if (st === 'cement' || st === 'elephant') { if (toe || heel) return n < (st === 'cement' ? 0.35 : 0.5) ? mix(B, [0.1, 0.1, 0.1], 0.6) : B; return collar ? B : A; }
+    if (st === 'gator') { const u = (Z * 160) % 1, v = (X * 160) % 1; return Math.hypot(u - 0.5, v - 0.5) < 0.32 ? A : mix(A, [0, 0, 0], 0.3); }
     if (st === 'blacktoe') return toe ? hex('#111111') : collar || heel ? B : A;
     if (st === 'colorblock') return toe ? A : heel ? B : side && Y > 0.04 ? B : A;
     if (st === 'shatter') return Y + (n - 0.5) * 0.02 > 0.05 ? B : A;
@@ -35,6 +36,14 @@
   if (root.WORLD && root.G3) { const { box, sphere, cylinder } = root.G3, PW = root.WORLD.World.prototype;
     PW.animeShoes = function (g, id, toon, side) {
       const s = SHOES.find(x => x[0] === id); if (!s || s[0] === 'none') return; const st = s[2];
+      if (st === 'gator') { // a real dress shoe: low, long pointed toe, gator scales, leather sole, a little heel
+        g.scl = [0.78, 1, 0.92]; const m = this.m, G0 = -0.076, tex = this.canvasTex('gatorSkin' + s[3], 128, 128, (x, w, h) => { x.fillStyle = s[3]; x.fillRect(0, 0, w, h); for (let r = 0; r < 10; r++) for (let c = 0; c < 8; c++) { const cx = c * 16 + (r % 2) * 8, cy = r * 13; x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(cx, cy, 7, 5.5, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(cx - 1.5, cy - 1.5, 4, 3, 0, 0, 7); x.fill(); } });
+        const SK = this.mat([1, 1, 1], { tex, toon: 2, spec: 1.6, shin: 120, outline: 0.0015 }), SOL = toon(s[5], { spec: 0.4, outline: 0.0015 }), TR = toon(s[4], { spec: 2.5, shin: 200, outline: 0 }), n = (mesh, mt, p, sc) => g.kids.push(this.node(mesh, mt, p, [0, 0, 0], sc)), bx = (mt, p, sc) => n(m('box', box(1, 1, 1)), mt, p, sc);
+        const sp = (mt, p, sc) => n(m('sph', sphere(14)), mt, p, sc);
+        bx(SOL, [0, G0 + 0.006, 0.0], [0.064, 0.012, 0.13]); sp(SOL, [0, G0 + 0.006, 0.085], [0.032, 0.006, 0.085]); bx(SOL, [0, G0 + 0.012, -0.052], [0.058, 0.024, 0.03]); // the leather sole follows the shoe out to the point, and a stacked heel
+        sp(SK, [0, G0 + 0.022, 0.035], [0.031, 0.03, 0.1]); sp(SK, [0, G0 + 0.03, -0.035], [0.031, 0.034, 0.036]); sp(SK, [0, G0 + 0.02, 0.11], [0.026, 0.016, 0.062]); // the vamp, the heel cup and the long toe, all rounded
+        bx(TR, [0, G0 + 0.05, 0.05], [0.036, 0.005, 0.01]); sp(TR, [-0.019, G0 + 0.05, 0.05], [0.004, 0.004, 0.004]); sp(TR, [0.019, G0 + 0.05, 0.05], [0.004, 0.004, 0.004]); // the gold horsebit
+        return; }
       g.scl = [0.78, 1, 0.92]; // narrower so the two shoes never touch
       const _u = 0, m = this.m, n = (mesh, mt, p, r, sc) => g.kids.push(this.node(mesh, mt, p, r || [0, 0, 0], sc)), bx = (mt, p, sc, r) => n(m('box', box(1, 1, 1)), mt, p, r, sc);
       const pat = st === 'patent', A = toon(s[3], { spec: pat ? 3.2 : 0.5, shin: pat ? 220 : 30, outline: 0.0015 }), B = toon(s[4], { spec: 0.6, shin: 40, outline: 0.0015 }), SO = toon(s[5], { spec: 0.4, outline: 0.0015 }), LACE = toon(st === 'blacktoe' || s[3] === '#0b0b0b' ? '#2a2a2a' : '#f4f4f4', { outline: 0 });

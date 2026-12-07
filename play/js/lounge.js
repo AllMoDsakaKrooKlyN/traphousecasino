@@ -1,0 +1,31 @@
+/* Uptown: Smoke Kings Cigar Lounge & Liquor, and Gold Key Realty.
+   The lounge is the only place that sells the cigars you can split and fill with flower (or roll it in papers from Higher Ground).
+   Top-shelf bottles go on your table. The real estate office sells houses (the same ones as the House menu) and
+   beachfront lots on the Private Island. */
+(function (root) {
+  'use strict';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const A = () => root.CITY && root.CITY._A ? root.CITY._A() : null;
+  const owner = () => { const a = A(); return !!(a && a.isOwner && a.isOwner()); };
+  // the cigars: [id, name, wrapper color, band color, coins, bags] (a box of 3)
+  const CIGARS = [['cg0', 'Corner Store Swisher Grape', '#5b2a6e', '#facc15', 600, 0], ['cg1', 'Honey Wrap Cigarillo', '#b7791f', '#7c2d12', 900, 0], ['cg2', 'Dark Leaf Natural', '#4a2c17', '#dc2626', 1500, 0], ['cg3', 'Maduro Robusto', '#2e1a0e', '#d4af37', 3000, 0],
+    ['cg4', 'Uptown Churchill', '#5a3720', '#d4af37', 6000, 0], ['cg5', 'Cuban-Style Torpedo', '#3d2414', '#16a34a', 9000, 0], ['cg6', 'Cognac-Dipped Corona', '#6b3b1b', '#c9a227', 0, 1], ['cg7', 'Black Label Toro', '#1a0f08', '#d4af37', 0, 2], ['cg8', 'Gold Leaf Presidente', '#8a6a1a', '#fde68a', 0, 3], ['cg9', 'Diamond Band Double Corona', '#2a170b', '#e0f2fe', 0, 4]];
+  // top-shelf bottles: they unlock the bottle for your table (the table item of the same kind)
+  const BOTTLES = [['whiskey', '🥃 Aged Tennessee-style whiskey', 6000, 0], ['vodka', '🍸 Frozen top-shelf vodka', 5000, 0], ['tequila', '🌵 Añejo tequila + lime', 7000, 0], ['cognac', '🍷 XO cognac', 0, 1], ['champagne', '🍾 Gold bottle champagne on ice', 0, 2]];
+  const pic = (c) => { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 120; const x = cv.getContext('2d'); x.fillStyle = '#1a120c'; x.fillRect(0, 0, 200, 120); const g = x.createLinearGradient(0, 45, 0, 75); g.addColorStop(0, c[2]); g.addColorStop(1, '#00000088'); x.fillStyle = g;
+    x.beginPath(); x.moveTo(20, 50); x.lineTo(170, 48); x.quadraticCurveTo(186, 60, 170, 72); x.lineTo(20, 70); x.closePath(); x.fill(); x.fillStyle = c[2]; x.fillRect(16, 50, 6, 20); x.fillStyle = c[3]; x.fillRect(130, 47, 14, 26); x.strokeStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 9; k++) { x.beginPath(); x.moveTo(30 + k * 11, 50); x.lineTo(36 + k * 11, 70); x.stroke(); } return cv.toDataURL(); };
+  const money = (n, b) => b ? (root.BAGS ? root.BAGS.html(b, 1) : b + ' bags') : '🪙' + n.toLocaleString();
+  async function lounge(tab) { const a = A(); if (!a) return; const S = a.state(); S.cig = S.cig || {}; tab = tab || 'c';
+    const rows = tab === 'c' ? CIGARS.map(c => '<div style="display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border-radius:12px;padding:6px;margin-bottom:6px;text-align:left"><img src="' + pic(c) + '" style="width:90px;border-radius:8px"><div style="flex:1;min-width:0"><b style="font-size:13px">' + esc(c[1]) + '</b><div style="font-size:11.5px;opacity:.8">Box of 3 · ' + money(c[4], c[5]) + ' · you have ' + (owner() ? '∞' : (S.cig[c[0]] || 0)) + '</div></div><button class="btn green" data-cg="' + c[0] + '" style="padding:6px 12px;width:auto;font-size:13px">' + (owner() ? 'Yours' : 'Buy') + '</button></div>').join('')
+      : BOTTLES.map(b => { const own = owner() || (S.own && S.own['items:' + b[0]]); return '<div style="display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border-radius:12px;padding:8px;margin-bottom:6px;text-align:left"><div style="flex:1"><b style="font-size:13px">' + esc(b[1]) + '</b><div style="font-size:11.5px;opacity:.8">' + money(b[2], b[3]) + ' · goes on your table</div></div>' + (own ? '<span style="font:900 12px system-ui;color:#86efac">✅ Yours</span>' : '<button class="btn green" data-bt="' + b[0] + '" style="padding:6px 12px;width:auto;font-size:13px">Buy</button>') + '</div>'; }).join('');
+    setTimeout(() => { document.querySelectorAll('[data-cg]').forEach(el => el.onclick = () => buyCigar(el.dataset.cg)); document.querySelectorAll('[data-bt]').forEach(el => el.onclick = () => buyBottle(el.dataset.bt)); }, 40);
+    const i = await a.dialog('<h3>🚬 Smoke Kings Cigar Lounge & Liquor</h3><p class="sub">The only cigars you can split and fill. Leather chairs, a humidor wall and top-shelf bottles.</p><div style="max-height:50vh;overflow:auto">' + rows + '</div>', [[tab === 'c' ? '🍾 Bottles' : '🚬 Cigars', 'btn purple'], ['‹ Leave', 'btn ghost']]);
+    if (i === 0) lounge(tab === 'c' ? 'b' : 'c'); }
+  function pay(a, coins, bags) { const S = a.state(); if (owner()) return true; if (bags) { if ((S.bags || 0) < bags) { a.toast('That takes ' + bags + ' Suspicious Bag' + (bags > 1 ? 's' : '') + '.'); return false; } S.bags -= bags; } else { if ((S.coins || 0) < coins) { a.toast('You need 🪙' + coins.toLocaleString() + '.'); return false; } S.coins -= coins; } a.save(); a.paintCoins && a.paintCoins(); return true; }
+  function buyCigar(id) { const a = A(), c = CIGARS.find(x => x[0] === id); if (!a || !c) return; if (owner()) { a.toast('🚬 You got an endless supply.'); return; } if (!pay(a, c[4], c[5])) return; const S = a.state(); S.cig = S.cig || {}; S.cig[id] = (S.cig[id] || 0) + 3; a.save(); a.sfx('coin'); a.toast('🚬 3 ' + esc(c[1]) + ' in your stash.'); lounge('c'); }
+  function buyBottle(id) { const a = A(), b = BOTTLES.find(x => x[0] === id); if (!a || !b) return; if (!pay(a, b[2], b[3])) return; const S = a.state(); S.own = S.own || {}; S.own['items:' + id] = 1; a.save(); a.sfx('coin'); a.toast('🍾 It’s yours. Put it on your table from 🍹 Table.'); lounge('b'); }
+  // ---------- Gold Key Realty ----------
+  async function realty() { const a = A(); if (!a) return; const i = await a.dialog('<h3>🔑 Gold Key Realty</h3><p class="sub">Move up. Every house in the game, plus beachfront lots on the Private Island.</p>', [['🏠 Houses (from the trap to the mansion)', 'btn green'], ['🏝️ Private Island beachfront', 'btn purple'], ['‹ Leave', 'btn ghost']]);
+    if (i === 0) { root.CITY.close(); a.openEditor && a.openEditor('house'); } else if (i === 1 && root.ISLAND) root.ISLAND.lots(); }
+  root.LOUNGE = { lounge, realty, CIGARS, cigarPic: pic };
+})(window);

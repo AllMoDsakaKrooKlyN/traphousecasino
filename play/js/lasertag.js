@@ -16,7 +16,7 @@
   const L = { kind: 'pistol', slot: 0, ammoS: [0, 0], throws: 0, flies: [], on: false, st: 'lobby', map: 'projects', mode: 'tag', boxes: [], bots: [], beams: [], yaw: 0, pitch: 0, px: 0, pz: 0, duck: 0, hp: 100, ammo: 0, rl: 0, cd: 0, fire: false, mv: [0, 0], t: 0, score: 0, them: 0, wave: 0, kills: 0, dead: 0, end: 0 };
   const gid = () => GR.load()[L.slot || 0], gun = () => GR.stats(gid());
 
-  async function open() { const a = A(); if (!a || !root.CITY || !GR) return; GR.attach(a); L.on = true; L.st = 'lobby'; root.CITY.sub({ build: scene, frame, close: () => { L.on = false; const u = document.getElementById('ltUI'); if (u) u.remove(); } }); ui(); a.sfx('click'); }
+  async function open() { const a = A(); if (!a || !root.CITY || !GR) return; GR.attach(a); L.on = true; L.st = 'lobby'; root.CITY.sub({ build: scene, frame, close: () => { if (L.mode === 'mp' && root.LTMP) root.LTMP.leave(); L.on = false; const u = document.getElementById('ltUI'); if (u) u.remove(); } }); ui(); a.sfx('click'); }
   function quit() { const a = A(); L.st = 'lobby'; root.CITY.endSub(); if (a) setTimeout(open, 60); }
 
   // ---------- the worlds ----------
@@ -31,6 +31,7 @@
       try { const P = W3.buildPlayer(A().look()), k = 0.75; if (P.parts && P.parts.legs) P.parts.legs.forEach(l => { if (l[0]) l[0].rot = [0, 0, 0]; if (l[1]) l[1].rot = [0, 0, 0]; }); P.pos = [0, (P.standY || 2.62) / 1.22 * k, 0]; P.scl = [k, k, k]; const g = W3.group([-2.4, 0.05, 0], [0, 0.35, 0]); g.kids.push(P); sc.kids.push(g); L.me = P;
         const LD = GR.load(), hand = GR.model(W3, LD[0]), back = GR.model(W3, LD[1]); hand.pos = [L.hp0 ? L.hp0[0] : 0.05, L.hp0 ? L.hp0[1] : 2.12, L.hp0 ? L.hp0[2] : 0.38]; hand.rot = [0.15, 2.2, 0.25]; L.handN = hand; L.backN = back; hand.scl = [1.9, 1.9, 1.9]; g.kids.push(hand); back.pos = [0.05, 2.25, -0.3]; back.rot = [0, Math.PI / 2, 0.75]; back.scl = [1.9, 1.9, 1.9]; g.kids.push(back); } catch (e) {}
       A().camTo([-0.6, 2.4, 7.5], [-1.2, 1.7, 0], 46); }
+    else if (L.mode === 'mp' && root.LTMP) root.LTMP.map(W3, wall, bx, add, m, toon, neon, L);
     else if (L.mode === 'tag') arena(W3, wall, bx, add, m, toon, neon);
     else city6(W3, wall, bx, add, m, toon, neon);
     W3.scene = sc; W3.table = W3.group(); W3.cardLayer = W3.group(); sc.kids.push(W3.cardLayer); W3.itemLayer = W3.group(); sc.kids.push(W3.itemLayer);
@@ -78,7 +79,7 @@
   function los(x0, z0, x1, z1, y) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; for (const b of L.boxes) if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && (y === undefined || b[4] > y)) return false; } return true; }
   function eye() { return 1.55 - L.duck * 0.6; }
   function dir(yaw, pitch) { return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]; }
-  function shoot() { const a = A(), g = gun(); if (L.rl > 0 || L.cd > 0 || L.dead) return; if (L.ammo <= 0) { reload(); return; } L.ammo--; L.cd = 1 / g.rate; L.kickT = 0.08 * g.kick; a.sfx(g.cat === 'shotgun' || g.cat === 'sniper' ? 'win' : 'click');
+  function shoot() { const a = A(), g = gun(); if (L.rl > 0 || L.cd > 0 || L.dead) return; if (L.ammo <= 0) { reload(); return; } L.ammo--; if (L.mode === 'mp' && root.LTMP) root.LTMP.shot(); L.cd = 1 / g.rate; L.kickT = 0.08 * g.kick; a.sfx(g.cat === 'shotgun' || g.cat === 'sniper' ? 'win' : 'click');
     const ey = eye(); const spr = g.spr * (L.zoom ? 0.35 : 1) * (L.duck > 0.5 ? 0.8 : 1); for (let k = 0; k < g.pel; k++) { const d = dir(L.yaw + (Math.random() - 0.5) * spr * 2, L.pitch + (Math.random() - 0.5) * spr * 2);
       let best = null, bt = 60; // walls first
       for (let t = 0.3; t < 60; t += 0.25) { const x = L.px + d[0] * t, y = ey + d[1] * t, z = L.pz + d[2] * t; if (y < 0) { bt = t; break; } const b = blocked(x, z, 0); if (b && y < b[4]) { bt = t; break; } }
@@ -86,7 +87,7 @@
       beam([L.px + d[0] * 0.6, ey - 0.15, L.pz + d[2] * 0.6], [L.px + d[0] * bt, ey + d[1] * bt, L.pz + d[2] * bt], g.col);
       if (best) hit(best, g.dmg); }
     paintHud(); }
-  function hit(o, dmg) { const a = A(); o.hp -= dmg; o.flash = 0.15;
+  function hit(o, dmg) { const a = A(); if (o.remote) { root.LTMP.hitRemote(o, dmg); a.sfx('click'); return; } o.hp -= dmg; o.flash = 0.15;
     if (o.hp <= 0) { const up = GR.addXp(gid(), L.mode === 'tag' ? 25 : 15); if (up) setTimeout(() => { banner('⭐ ' + gun().name + ' LEVEL ' + up); a.sfx('win'); }, 700); if (L.mode === 'tag') { o.down = 3; L.score++; banner('TAGGED!'); a.sfx('coin'); if (L.score >= 20) finish(true); } else { o.down = 1.2; L.kills++; L.left--; a.sfx('coin'); } } }
   function swap() { if (L.dead) return; L.ammoS[L.slot] = L.ammo; L.slot = L.slot ? 0 : 1; L.ammo = L.ammoS[L.slot]; L.rl = 0; L.cd = 0.35; L.zoom = 0; makeGun(); A().sfx('click'); banner(gun().name); ui(); }
   function toss() { if (L.dead || L.throws <= 0) return; L.throws--; const { m, neon } = L.mk, d = dir(L.yaw, Math.max(L.pitch, 0) + 0.35), n = L.W3.node(m('sph', sphere(10)), neon('#fde047'), [L.px, eye() - 0.2, L.pz], [0, 0, 0], [0.18, 0.18, 0.18]); L.sc.kids.push(n);
@@ -98,7 +99,7 @@
   function reload() { const g = gun(); if (L.rl > 0 || L.ammo >= g.mag) return; L.rl = g.rl; A().sfx('click'); paintHud(); }
   function beam(p0, p1, col) { const { m, neon } = L.mk, dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], len = Math.hypot(dx, dy, dz); if (len < 0.05) return;
     const n = L.W3.node(m('box', box(1, 1, 1)), neon(col), [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2], [-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0], [0.05, 0.05, len]); L.sc.kids.push(n); L.beams.push({ n, t: 0.13 }); }
-  function hurt(n) { if (L.dead) return; L.hp -= n; L.hurtT = 0.3; if (L.hp <= 0) { L.hp = 0; if (L.mode === 'tag') { L.them++; L.dead = 2.2; banner('YOU GOT TAGGED'); if (L.them >= 20) finish(false); } else { L.dead = 99; finish(false); } } paintHud(); }
+  function hurt(n) { if (L.dead) return; L.hp -= n; L.hurtT = 0.3; if (L.hp <= 0) { L.hp = 0; if (L.mode === 'mp') { L.dead = 1e9; root.LTMP.out(); } else if (L.mode === 'tag') { L.them++; L.dead = 2.2; banner('YOU GOT TAGGED'); if (L.them >= 20) finish(false); } else { L.dead = 99; finish(false); } } paintHud(); }
 
   function frame(dt) { if (!L.on) return; dt = Math.min(dt, 0.05); L.t += dt; const a = A(), R = a.R && a.R(); if (R) R.cam.far = L.mode === 'z' ? 260 : 120;
     if (L.st === 'lobby') { if (L.me && L.me.parts && L.me.parts.arms) L.me.parts.arms.forEach(x => { x.sh.rot = L.pose ? L.pose(x.s) : [x.s > 0 ? 0.9 : -0.9, 0, 0]; if (x.el) x.el.rot = L.pose2 ? L.pose2(x.s) : [0, 0, 0]; }); return; }
@@ -106,7 +107,8 @@
     // you
     if (L.dead > 0) { L.dead -= dt; if (L.dead <= 0 && L.mode === 'tag') { L.hp = 100; L.ammoS = GR.load().map(id => GR.stats(id).mag); L.ammo = L.ammoS[L.slot]; let t = 0; do { L.px = -26 + Math.random() * 8; L.pz = -16 + Math.random() * 32; t++; } while (blocked(L.px, L.pz, 0.5) && t < 30); paintHud(); } }
     else { const sp = (L.duck ? 2.2 : 5.2) * dt, f = -L.mv[1], s = L.mv[0], fx = Math.sin(L.yaw), fz = -Math.cos(L.yaw); moveTo({ get x() { return L.px; }, set x(v) { L.px = v; }, get z() { return L.pz; }, set z(v) { L.pz = v; } }, L.px + (fx * f + Math.cos(L.yaw) * s) * sp, L.pz + (fz * f + Math.sin(L.yaw) * s) * sp, 0.6); }
-    if (L.cd > 0) L.cd -= dt; if (L.rl > 0) { L.rl -= dt; if (L.rl <= 0) { L.ammo = gun().mag; paintHud(); } } if (L.kickT > 0) L.kickT -= dt; if (L.fire) shoot();
+    if (L.cd > 0) L.cd -= dt; if (L.rl > 0) { L.rl -= dt; if (L.rl <= 0) { L.ammo = gun().mag; paintHud(); } } if (L.kickT > 0) L.kickT -= dt; if (L.aim) { const ax = L.aim[0], ay = L.aim[1], dz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85; L.yaw += dz(ax) * 2.6 * dt; L.pitch = Math.max(-1.1, Math.min(1.1, L.pitch - dz(ay) * 1.4 * dt)); } else if (L.level) { L.pitch += (0 - L.pitch) * Math.min(1, dt * 5); if (Math.abs(L.pitch) < 0.01) { L.pitch = 0; L.level = 0; } }
+    if (L.burst > 0) { shoot(); L.burst -= dt; } if (L.fire) shoot();
     L.duck += ((L.duckOn ? 1 : 0) - L.duck) * Math.min(1, dt * 10);
     for (let i = L.flies.length - 1; i >= 0; i--) { const f = L.flies[i]; f.vy -= 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.n.pos = [f.x, f.y, f.z]; if (f.y <= 0.1 || blocked(f.x, f.z, 0)) { const k = L.sc.kids.indexOf(f.n); if (k >= 0) L.sc.kids.splice(k, 1); L.flies.splice(i, 1); pop(f); } }
     if (L.decoy) { L.decoy.t -= dt; if (L.decoy.t <= 0) L.decoy = null; }
@@ -114,6 +116,7 @@
     for (let i = L.beams.length - 1; i >= 0; i--) { const b = L.beams[i]; b.t -= dt; if (b.grow && b.t > 0) { const s = 1 + (0.35 - b.t) * 30; b.n.scl = [s, s, s]; } if (b.t <= 0) { const k = L.sc.kids.indexOf(b.n); if (k >= 0) L.sc.kids.splice(k, 1); L.beams.splice(i, 1); } }
     // them
     for (const o of L.bots.slice()) { o.ph += dt * 8;
+      if (o.remote) { const out = root.LTMP.tick(o, dt); place(o, o.mv && !out); if (out) o.g.rot = [0, o.face || 0, -1.45]; continue; }
       if (o.down) { o.down -= dt; o.g.rot = [0, o.g.rot[1], -Math.min(1.5, (o.downT = (o.downT || 0) + dt * 4))]; if (o.down <= 0) { if (L.mode === 'tag') { o.hp = 100; o.down = 0; o.downT = 0; o.g.rot = [0, 0, 0]; let t = 0; do { o.x = 6 + Math.random() * 22; o.z = -18 + Math.random() * 36; t++; } while (blocked(o.x, o.z, 0.6) && t < 40); } else { const k = L.sc.kids.indexOf(o.g); if (k >= 0) L.sc.kids.splice(k, 1); L.bots.splice(L.bots.indexOf(o), 1); } } place(o, false); continue; }
       if (o.stun > 0) { o.stun -= dt; o.ph += dt * 3; place(o, false); continue; } const slow = o.slow > 0 ? (o.slow -= dt, 0.4) : 1, tgx = L.decoy ? L.decoy.x : L.px, tgz = L.decoy ? L.decoy.z : L.pz;
       const dx = tgx - o.x, dz = tgz - o.z, d = Math.hypot(dx, dz);
@@ -124,6 +127,7 @@
       else { if (d > 0.9) { const k = o.sp * dt * slow; moveTo(o, o.x + dx / d * k + Math.sin(o.ph * 0.7 + o.twitch * 9) * 0.6 * dt, o.z + dz / d * k, 0.35); } else if (!L.decoy) { hurt(10 * dt * (1 + L.wave * 0.1)); } o.face = Math.atan2(dx, dz); }
       place(o, true); }
     if (L.mode === 'z' && !L.dead) { L.waveT -= dt; const alive = L.bots.filter(o => !o.down).length; if (L.left > 0 && L.waveT <= 0 && alive < Math.min(14, L.left)) { crackhead(); L.waveT = Math.max(0.5, 2.2 - L.wave * 0.15); } if (L.left <= 0 && !L.bots.length) nextWave(); }
+    if (L.mode === 'mp' && root.LTMP) root.LTMP.frame(dt);
     if (L.mode === 'tag') { L.left = Math.max(0, 180 - L.t); if (L.left <= 0) finish(L.score > L.them); }
     cam(R); if (L.hudT === undefined || L.t - L.hudT > 0.25) { L.hudT = L.t; paintHud(); } }
   function place(o, walk) { o.g.pos = [o.x, 0, o.z]; if (!o.down) o.g.rot = [0, o.face || 0, 0]; const P = o.P; if (P && P.parts) { const sw = walk ? Math.sin(o.ph) * 0.6 : 0; if (P.parts.legs) P.parts.legs.forEach((l, i) => { if (l && l[0]) l[0].rot = [i ? sw : -sw, 0, 0]; });
@@ -140,10 +144,12 @@
   // ---------- starting and ending ----------
   async function start(mode) { const a = A(), S = a.state(); if (mode === 'z' && !a.isOwner()) { S.bags = S.bags || 0; if (S.bags < ZBAGS) { const i = await a.dialog('<h3>🧟 Crackhead Apocalypse</h3><p>Getting in costs <b>' + ZBAGS + ' Suspicious Bags</b>. You have ' + S.bags + '.</p>', [['🛍️ Get bags', 'btn green'], ['‹ Back', 'btn ghost']]); if (i === 0 && a.bagShop) a.bagShop(); return; }
       const ok = await a.dialog('<h3>🧟 Crackhead Apocalypse</h3><p>Six blocks of the city at night. They keep coming, wave after wave. Every one you drop pays 🪙150.</p><p>Getting in: <b>' + ZBAGS + ' Suspicious Bags</b>.</p>', [['💀 Let’s go', 'btn red'], ['‹ Back', 'btn ghost']]); if (ok !== 0) return; S.bags -= ZBAGS; a.save(); a.paintCoins(); if (a.cloud) a.cloud(); }
+    if (mode === 'mp' && (!root.LTMP || !(await root.LTMP.join(a, L)))) return;
     L.mode = mode; L.st = 'play'; L.t = 0; L.hp = 100; L.score = 0; L.them = 0; L.dead = 0; L.pitch = 0; L.duck = 0; L.duckOn = false; L.fire = false; L.mv = [0, 0]; L.rl = 0; L.cd = 0; L.slot = 0; L.flies = []; L.ammoS = GR.load().map(id => GR.stats(id).mag); L.ammo = L.ammoS[0]; L.zoom = 0; L.decoy = null; L.throws = 3; L.hudT = undefined;
     a.rebuild(); ui(); a.sfx('win'); }
   async function finish(won) { if (L.st !== 'play') return; L.st = 'over'; L.fire = false; const a = A(), S = a.state(); let pay = 0, head, line;
-    if (L.mode === 'tag') { pay = L.score * 150 + (won ? 2000 : 0); head = won ? '🏆 You ran the arena' : '😤 They got you this time'; line = 'You tagged ' + L.score + ', got tagged ' + L.them + '.'; try { root.PROFILE && root.PROFILE.rec('lasertag', won ? 'w' : 'l', pay); } catch (e) {} }
+    if (L.mode === 'mp') { if (root.LTMP) root.LTMP.leave(); pay = 0; head = '🏘️ Left Block Party'; line = 'Rounds you win pay 🪙1,500 each.'; }
+    else if (L.mode === 'tag') { pay = L.score * 150 + (won ? 2000 : 0); head = won ? '🏆 You ran the arena' : '😤 They got you this time'; line = 'You tagged ' + L.score + ', got tagged ' + L.them + '.'; try { root.PROFILE && root.PROFILE.rec('lasertag', won ? 'w' : 'l', pay); } catch (e) {} }
     else { pay = L.kills * 150; head = '💀 They got you'; line = 'You made it to wave ' + L.wave + ' and dropped ' + L.kills + '.'; try { root.PROFILE && root.PROFILE.rec('zombies', L.wave >= 5 ? 'w' : 'l', pay); } catch (e) {} }
     if (pay && !a.isOwner()) { S.coins = (S.coins || 0) + pay; a.save(); a.paintCoins(); } a.sfx(won ? 'win' : 'no');
     setTimeout(async () => { await a.dialog('<h3>' + head + '</h3><p>' + line + '</p><p><b>+' + coin(pay) + '</b></p>', [['OK', 'btn green']]); quit(); }, 900); }
@@ -161,7 +167,7 @@
       '<div id="ltBig" style="position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:italic 900 44px Impact,system-ui;color:#fff;text-shadow:0 0 18px #22d3ee,0 3px 0 #000;opacity:0;transition:opacity .3s"></div>' +
       '<button id="ltQ" style="' + btnS + 'position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));background:rgba(0,0,0,.6);border:2px solid #22d3ee;border-radius:30px;color:#a5f3fc;padding:6px 12px">‹ Quit</button>' +
       '<div id="ltStick" style="position:absolute;left:max(26px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);pointer-events:auto"><div id="ltKnob" style="position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 10px #22d3ee"></div></div>' +
-      '<button id="ltFire" style="' + btnS + 'position:absolute;right:max(28px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:52px;background:radial-gradient(circle at 40% 35%,#f87171,#b91c1c);border:3px solid #fecaca;color:#fff;font-size:18px;box-shadow:0 0 22px rgba(239,68,68,.6)">FIRE</button>' +
+      '<button id="ltFire" style="' + btnS + 'position:absolute;right:max(28px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:52px;background:radial-gradient(circle at 40% 35%,#f87171,#b91c1c);border:3px solid #fecaca;color:#fff;font-size:15px;box-shadow:0 0 22px rgba(239,68,68,.6);touch-action:none"><div id="ltFireK" style="position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none;display:flex;align-items:center;justify-content:center;color:#b91c1c;font:900 11px system-ui">FIRE</div></button>' +
       '<button id="ltRel" style="' + btnS + 'position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 150px);bottom:max(24px,env(safe-area-inset-bottom));width:66px;height:66px;border-radius:33px;background:rgba(30,58,138,.85);border:2px solid #93c5fd;color:#fff;font-size:12px">🔄<br>RELOAD</button>' +
       '<button id="ltSw" style="' + btnS + 'position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 160px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 104px);width:66px;height:66px;border-radius:33px;background:rgba(109,40,217,.85);border:2px solid #c4b5fd;color:#fff;font-size:12px">🔁<br>SWITCH</button>' +
       (gun().zoom > 1 ? '<button id="ltSc" style="' + btnS + 'position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 150px);bottom:calc(max(34px,env(safe-area-inset-bottom)) + 210px);width:62px;height:62px;border-radius:31px;background:' + (L.zoom ? 'rgba(34,197,94,.9)' : 'rgba(8,47,73,.9)') + ';border:2px solid #7dd3fc;color:#fff;font-size:11px">🔭<br>SCOPE</button>' : '') +
@@ -175,14 +181,19 @@
     const lk = q('#ltLook'); let lid = null, lx = 0, ly = 0; lk.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; lk.setPointerCapture(e.pointerId); });
     lk.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; L.yaw += (e.clientX - lx) * 0.006; L.pitch = Math.max(-1.1, Math.min(1.1, L.pitch - (e.clientY - ly) * 0.005)); lx = e.clientX; ly = e.clientY; }); const lkEnd = e => { if (e.pointerId === lid) lid = null; }; lk.addEventListener('pointerup', lkEnd); lk.addEventListener('pointercancel', lkEnd);
     const hold = (el, on, off) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); on(); }); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); };
-    hold(q('#ltFire'), () => { L.fire = true; }, () => { L.fire = false; }); hold(q('#ltRel'), reload, () => {}); hold(q('#ltSw'), swap, () => {}); if (q('#ltTh')) hold(q('#ltTh'), toss, () => {}); if (q('#ltSc')) hold(q('#ltSc'), () => { L.zoom = L.zoom ? 0 : 1; ui(); }, () => {}); hold(q('#ltDuck'), () => { L.duckOn = !L.duckOn; q('#ltDuck').style.background = L.duckOn ? 'rgba(34,197,94,.85)' : 'rgba(55,65,81,.85)'; }, () => {});
-    q('#ltQ').onclick = async () => { L.fire = false; const i = await a.dialog('<h3>Quit?</h3><p>' + (L.mode === 'z' ? 'Your bags for this run are spent.' : 'You keep what you tagged so far.') + '</p>', [['Quit', 'btn'], ['Keep playing', 'btn green']]); if (i === 0) finish(false); };
+    // the FIRE stick: push left/right to turn (keep holding to turn all the way around), up/down to aim high or low; let go and it shoots, and your view levels back out
+    { const fb = q('#ltFire'), kn = q('#ltFireK'); let fid = null, cx = 0, cy = 0; const mv = e => { if (e.pointerId !== fid) return; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), mx = 40; if (d > mx) { dx *= mx / d; dy *= mx / d; } kn.style.left = 30 + dx + 'px'; kn.style.top = 30 + dy + 'px'; L.aim = [dx / mx, dy / mx]; };
+      fb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fid = e.pointerId; fb.setPointerCapture(fid); const r = fb.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; L.aim = [0, 0]; L.level = 0; mv(e); });
+      fb.addEventListener('pointermove', mv); const up = e => { if (e.pointerId !== fid) return; fid = null; kn.style.left = kn.style.top = '30px'; L.aim = null; L.level = 1; L.burst = gun().rate > 5 ? 0.35 : 0.01; }; fb.addEventListener('pointerup', up); fb.addEventListener('pointercancel', up); } hold(q('#ltRel'), reload, () => {}); hold(q('#ltSw'), swap, () => {}); if (q('#ltTh')) hold(q('#ltTh'), toss, () => {}); if (q('#ltSc')) hold(q('#ltSc'), () => { L.zoom = L.zoom ? 0 : 1; ui(); }, () => {}); hold(q('#ltDuck'), () => { L.duckOn = !L.duckOn; q('#ltDuck').style.background = L.duckOn ? 'rgba(34,197,94,.85)' : 'rgba(55,65,81,.85)'; }, () => {});
+    q('#ltQ').onclick = async () => { L.fire = false; const i = await a.dialog('<h3>Quit?</h3><p>' + (L.mode === 'mp' ? 'You’ll leave the Block Party.' : L.mode === 'z' ? 'Your bags for this run are spent.' : 'You keep what you tagged so far.') + '</p>', [['Quit', 'btn'], ['Keep playing', 'btn green']]); if (i === 0) finish(false); };
+    if (L.mode === 'mp' && root.LTMP) root.LTMP.hud(u);
     window.addEventListener('keydown', keys); window.addEventListener('keyup', keys); paintHud(); }
   function keys(e) { if (!L.on || L.st !== 'play') return; const d = e.type === 'keydown', k = e.key.toLowerCase(); if (k === 'w') L.mv[1] = d ? -1 : 0; if (k === 's') L.mv[1] = d ? 1 : 0; if (k === 'a') L.mv[0] = d ? -1 : 0; if (k === 'd') L.mv[0] = d ? 1 : 0; if (k === ' ') L.fire = d; if (k === 'r' && d) reload(); if (k === 'q' && d) swap(); if (k === 'g' && d) toss(); if (k === 'c' && d) L.duckOn = !L.duckOn; if (k === 'arrowleft') L.yaw -= 0.08; if (k === 'arrowright') L.yaw += 0.08; }
   function paintHud() { const h = document.getElementById('ltHud'); if (!h) return; const g = gun(), T = GR.tact(), bar = '<span style="display:inline-block;width:90px;height:9px;background:#333;border-radius:5px;vertical-align:middle;overflow:hidden"><span style="display:block;height:9px;width:' + L.hp + '%;background:' + (L.hp > 40 ? '#22c55e' : '#ef4444') + '"></span></span>';
-    h.innerHTML = bar + ' &nbsp;' + (L.rl > 0 ? '🔄 Reloading' : '🔋 ' + L.ammo + '/' + g.mag) + ' &nbsp;' + T[1].split(' ')[0] + L.throws + ' &nbsp;' + (L.mode === 'tag' ? '🎯 ' + L.score + ' – ' + L.them + ' &nbsp;⏱️ ' + Math.ceil(L.left || 0) + 's' : '🧟 Wave ' + L.wave + ' · ' + L.kills + ' dropped');
+    h.innerHTML = bar + ' &nbsp;' + (L.rl > 0 ? '🔄 Reloading' : '🔋 ' + L.ammo + '/' + g.mag) + ' &nbsp;' + T[1].split(' ')[0] + L.throws + ' &nbsp;' + (L.mode === 'mp' ? (L.dead ? '👀 Out · watching' : '❤️ ' + Math.max(0, Math.round(L.hp)) + ' HP') : L.mode === 'tag' ? '🎯 ' + L.score + ' – ' + L.them + ' &nbsp;⏱️ ' + Math.ceil(L.left || 0) + 's' : '🧟 Wave ' + L.wave + ' · ' + L.kills + ' dropped');
     const hu = document.getElementById('ltHurt'); if (hu) hu.style.opacity = L.hurtT > 0 ? 1 : 0; if (L.hurtT > 0) L.hurtT -= 0.25; }
   function banner(t) { const b = document.getElementById('ltBig'); if (!b) return; b.textContent = t; b.style.opacity = 1; clearTimeout(L.bT); L.bT = setTimeout(() => { b.style.opacity = 0; }, 1100); }
 
-  root.LASERTAG = { open, _L: L };
+  Object.assign(L, { person, place, hurt, banner, blocked, beam, refill: () => { L.ammoS = GR.load().map(id => GR.stats(id).mag); L.ammo = L.ammoS[L.slot]; L.rl = 0; paintHud(); } });
+  root.LASERTAG = { open, start, _L: L };
 })(window);
