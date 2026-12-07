@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [244, 'Fixes', ['🔧 Bug fixes and maintenance.']],
     [243, 'Your level stays put', ['⭐ Your level can’t drop anymore when the game picks up your progress from another phone or the browser.', '🔧 Bug fixes and maintenance.']],
     [242, 'Fixes', ['🔧 Closet pictures no longer flash your character on a black screen, and they stop the second you leave the closet.']],
     [241, 'Faster closet pictures', ['🖼️ Closet, garage and pet pictures load a lot faster: the ones on screen come first, the rest draw in the background, and they’re saved on your phone so next time they show up right away.', '🔧 Bug fixes and maintenance.']],
