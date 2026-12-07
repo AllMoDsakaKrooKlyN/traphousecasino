@@ -248,7 +248,7 @@
         }
         if (!play) { passes++; A.bubble(turn, '✊ Knock', 1000); A.sfx('click'); if (passes >= 4) break; turn = (turn + 1) % 4; continue; }
         passes = 0; H[turn].splice(H[turn].indexOf(play), 1); place(play, arm); A.reach(turn);
-        const slam = turn === 0 ? slamNext : Math.random() < 0.3; if (turn === 0) slamNext = false; paint(); if (slam) slamBoard(turn); else A.sfx('card');
+        const big = hit(ends()) >= (RU.score === '53' ? 6 : 15) || !H[turn].length, slam = big && (turn === 0 ? slamNext : Math.random() < 0.9); if (turn === 0 && slamNext && !big) A.toast('💥 Save the slam for a big score or your last bone.'); if (turn === 0) slamNext = false; // you only slam it when it scores big paint(); if (slam) slamBoard(turn); else A.sfx('card');
         const e = ends(), got = hit(e); if (got) { score[turn % 2] += got; A.bubble(turn, ['💥 Gimme ', '🔥 Write down ', '💰 That’s '][Math.floor(Math.random() * 3)] + got + '!', 1400); A.hop(turn); }
         if (!H[turn].length) { out = turn; break; }
         showHand(H[0], handImg); turn = (turn + 1) % 4;
