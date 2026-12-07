@@ -60,14 +60,14 @@
     try {
       local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 15, max: 20 } } : false });
     } catch (e) { api.dialog('<h3>Can’t use the ' + (video ? 'camera or mic' : 'mic') + '</h3><p class="sub">Allow ' + (video ? 'Camera and Microphone' : 'Microphone') + ' for Trap House Casino in your phone’s settings, then try again.</p>'); return; }
-    on = true; withVideo = !!video; muted = false; camOff = false;
+    on = true; withVideo = !!video; muted = false; camOff = false; document.body.classList.toggle('vidOn', withVideo); // video chat: everything but the cards, gadgets and zoom gets smaller so you can see faces
     show(-1);
     for (const g of humans()) sig(g, { t: 'hi' }).catch(() => {});
     clearTimeout(pollT); poll(); paint();
     api.toast(video ? '📹 You’re on video. Everyone who joins sees and hears you.' : '🎙️ You’re on voice. Everyone who joins hears you.', 3000);
   }
   function leave(quiet) {
-    if (!on) return; on = false; clearTimeout(pollT);
+    if (!on) return; on = false; clearTimeout(pollT); document.body.classList.remove('vidOn');
     for (const g of Object.keys(peers)) { sig(+g, { t: 'bye' }).catch(() => {}); drop(+g); }
     if (local) for (const t of local.getTracks()) t.stop(); local = null;
     for (const l of Object.keys(tiles)) { tiles[l].box.remove(); tiles[l].mic.remove(); delete tiles[l]; }

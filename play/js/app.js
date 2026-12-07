@@ -257,8 +257,9 @@
     if (mode === 'game') for (let i = 1; i < 4; i++) { put(i, aiItems[i][0], -1); put(i, aiItems[i][1], 1); }
     if (window.HOOD) HOOD.fixItems(W3.itemLayer.kids);
   }
-  function zoomedGameCam() { const z = Math.max(0, Math.min(1, (S.set.zoom || 0) / 4)), a = window.HOOD && HOOD.isCurb() ? { pos: [0, 9.6, 13.0], at: [0, 2.6, -1.5], fov: 46 } : CAMS.game, b = { pos: [0, 4.4, 4.6], at: [0, 1.0, 0.1], fov: 40 }; return { pos: a.pos.map((v, i) => v + (b.pos[i] - v) * z), at: a.at.map((v, i) => v + (b.at[i] - v) * z), fov: a.fov + (b.fov - a.fov) * z }; }
-  function zoomBy(d) { S.set.zoom = Math.max(0, Math.min(4, (S.set.zoom || 0) + d)); save(); if (mode === 'game') setCam('game'); }
+  function zoomedGameCam() { const zr = S.set.zoom || 0; if (zr < 0 && !(window.HOOD && HOOD.isCurb())) { const f = Math.min(1, -zr / 3), a0 = CAMS.game, c = { pos: [0, 12.5, 15.5], at: [0, 1.4, 0.2], fov: 50 }; return { pos: a0.pos.map((v, i) => v + (c.pos[i] - v) * f), at: a0.at.map((v, i) => v + (c.at[i] - v) * f), fov: a0.fov + (c.fov - a0.fov) * f }; } // zoomed way out: the whole table and everybody at it, you included
+    const z = Math.max(0, Math.min(1, zr / 4)), a = window.HOOD && HOOD.isCurb() ? { pos: [0, 9.6, 13.0], at: [0, 2.6, -1.5], fov: 46 } : CAMS.game, b = { pos: [0, 4.4, 4.6], at: [0, 1.0, 0.1], fov: 40 }; return { pos: a.pos.map((v, i) => v + (b.pos[i] - v) * z), at: a.at.map((v, i) => v + (b.at[i] - v) * z), fov: a.fov + (b.fov - a.fov) * z }; }
+  function zoomBy(d) { S.set.zoom = Math.max(-3, Math.min(4, (S.set.zoom || 0) + d)); save(); if (mode === 'game') setCam('game'); }
   function setCam(name) { const c = name === 'game' ? zoomedGameCam() : CAMS[name]; camTarget = { pos: c.pos.slice(), at: c.at.slice(), fov: c.fov * Math.PI / 180 }; }
 
   // ---------- tweens & animation ----------
