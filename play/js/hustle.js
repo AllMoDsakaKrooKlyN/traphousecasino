@@ -123,7 +123,7 @@
   // passive earnings tick (also catches up on the time you were away, capped)
   function tick() {
     if (!A || !hood()) return; const h = H(), dt = Math.min(12 * 3600e3, now() - (h.last || now())) / 3600e3; h.last = now();
-    const add = (k, v) => { v *= 0.4; if (v > 0) h.bank[k] = Math.round((h.bank[k] || 0) + v); }; // street money is slow: the casino is where you get rich
+    const add = (k, v) => { if (k !== 'loan') v *= 0.4; if (v > 0) h.bank[k] = Math.round((h.bank[k] || 0) + v); }; // street money is slow: the casino is where you get rich
     if (unlocked('pimp')) add('pimp', h.hoes * (iced('pimp') ? 600 : 300) * dt);
     if (unlocked('bodega')) add('bodega', (iced('bodega') ? 900 : 450) * dt);
     if (unlocked('rapper') && h.mix && now() < h.mix.until) add('rapper', (h.mix.hot ? 2400 : 600) * (iced('rapper') ? 2 : 1) * dt);
@@ -132,12 +132,18 @@
     h.loans = (h.loans || []).filter(l => { if (now() < l.due) return true; if (l.ok) add('loan', l.back); else A.toast('🦈 ' + esc(l.who) + ' ghosted on your ' + money(l.amt) + ' loan.', 4000); return false; });
     h.heat = Math.max(0, h.heat - dt * 30); // heat cools off over time (30 an hour)
     h.cheat.sus = Math.max(0, h.cheat.sus - dt * 40);
+    if (autoBank()) bankIt(h);
     A.save(); paint();
   }
+  // level 5 and up: hustle money goes straight in, no button. Your profile shows what got banked and where it came from
+  const autoBank = () => { try { return root.LVL && root.LVL.st().l >= 5; } catch (e) { return false; } };
+  function bankIt(h) { const S = A.state(), parts = Object.entries(h.bank).filter(([, v]) => v > 0); if (!parts.length) return; const mul = 1 + (root.LVL ? root.LVL.bonus('u') : 0); let tot = 0; S.hxBanked = S.hxBanked || {};
+    for (const [k, v] of parts) { const n = Math.round(v * mul); tot += n; S.hxBanked[k] = (S.hxBanked[k] || 0) + n; } S.hxBankedAt = Date.now(); h.bank = {}; A.addCoins(tot); }
+  function banked() { const S = A ? A.state() : {}, B = S.hxBanked || {}; return { on: autoBank(), total: Object.values(B).reduce((a, v) => a + v, 0), parts: Object.entries(B).sort((a, b) => b[1] - a[1]).map(([k, v]) => [HUSTLES[k] ? HUSTLES[k][0] : k, v]), at: S.hxBankedAt || 0 }; }
   // ---------- the Collect button (pops up anywhere) ----------
   function paint() {
     let b = $('hxCollect'); const h = A ? H() : null, tot = h ? Object.values(h.bank).reduce((a, v) => a + v, 0) : 0;
-    if (!A || !hood() || tot < 50) { if (b) b.remove(); paintHub(); return; }
+    if (!A || !hood() || tot < 50 || autoBank()) { if (b) b.remove(); paintHub(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'hxCollect'; b.className = 'btn green'; b.style.cssText = 'position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 58px);margin-left:-90px;z-index:40;padding:10px 16px;font-weight:900;box-shadow:0 0 18px rgba(34,197,94,.7);animation:hxPulse 1.2s infinite'; b.onclick = collect; document.body.appendChild(b);
       const st = document.createElement('style'); st.textContent = '@keyframes hxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}'; document.head.appendChild(st); }
     b.textContent = '💰 Collect ' + money(tot); paintHub();
@@ -406,7 +412,7 @@
   }
   // ---------- hooks the game calls ----------
   setInterval(() => { try { if (A) { tick(); gameTick(); bootlegMaybe(); paintCheat(); paintQuick(); if (hood() && heat() > 30 && Math.random() < heat() / 900) copsRoll(); } } catch (e) { console.log('hustle', e); } }, 5000);
-  root.HUSTLE = {
+  root.HUSTLE = { banked,
     _walkUp: k => walkUp(k), _bootleg: () => showBootleg(), // for testing (and the trailer)
     attach(a) { A = a; setTimeout(() => { tick(); paint(); }, 800); }, heat, paint, hub, info, slots, shop, onMsg, onCashOut, suspicious,
     onGameEnd(hostingLive) { if (!A || !hood()) return; const h = H(); if (unlocked('bookie')) { h.bank.bookie = (h.bank.bookie || 0) + Math.round((500 + hostingLive * 700) * (iced('bookie') ? 2 : 1)); } if (unlocked('promo') && hostingLive > 0) h.bank.promo = (h.bank.promo || 0) + hostingLive * 2000 * (iced('promo') ? 2 : 1); A.save(); paint(); },
