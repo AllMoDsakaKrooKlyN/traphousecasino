@@ -16,7 +16,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <h1>TRAP HOUSE CASINO · TV</h1>
   <div class="sub">Put the game on this TV</div>
   <div style="display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap"><div id="code">······</div><div id="qr" style="background:#fff;padding:1.2vh;border-radius:2vh;line-height:0"></div></div>
-  <ol><li>Scan the square with your phone camera, <b>or</b></li><li>Open Trap House Casino, tap <b>📺</b> at the top and type the code</li></ol>
+  <button id="tvName" onclick="nameIt()" style="font:800 3vh system-ui;background:#2a1a40;color:#fff;border:.3vh solid #ffce3a;border-radius:2vh;padding:1vh 2.4vh;margin-top:1vh">📺 TV</button>
+  <ol><li>Open Trap House Casino on your phone, tap <b>📺 Cast</b> and pick <b>this TV</b> from the list, <b>or</b></li><li>Scan the square with your phone camera, or type the code</li></ol>
+  <div class="sub">Leave this page open and this TV shows up on every phone on your Wi-Fi.</div>
   <div class="sub">Phone and TV on the same Wi-Fi works best.</div>
   <div id="st">Getting a code…</div>
 </div>
@@ -25,6 +27,12 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <script src="../play/js/qr.js"></script><script>
 // The game's own cast: this page shows a code, your phone sends its picture and sound straight here (no phone casting needed).
 var SRV = ['https://traphouse-server.ianztime.workers.dev/'], A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '', pc = null, timer = null;
+// this TV keeps the same code and name, so it shows up in the phone's list of TVs every time
+function keepCode() { var c = ''; try { c = localStorage.getItem('thcTvCode') || ''; } catch (e) {} if (!/^[A-Z2-9]{6}$/.test(c)) { c = mk(); try { localStorage.setItem('thcTvCode', c); } catch (e) {} } return c; }
+function guessName() { var u = navigator.userAgent; return /AFT|Fire ?TV|Silk/i.test(u) ? 'Fire TV' : /Roku/i.test(u) ? 'Roku TV' : /Tizen|Samsung/i.test(u) ? 'Samsung TV' : /Web0S|webOS|LG/i.test(u) ? 'LG TV' : /BRAVIA|Sony/i.test(u) ? 'Sony TV' : /Vizio|SmartCast/i.test(u) ? 'Vizio TV' : /CrKey|Chromecast|GoogleTV|Android TV|AndroidTV/i.test(u) ? 'Google TV' : /Xbox/i.test(u) ? 'Xbox' : /PlayStation/i.test(u) ? 'PlayStation' : /Windows|Macintosh|Linux|CrOS/i.test(u) ? 'Computer' : 'TV'; }
+function tvName() { var n = ''; try { n = localStorage.getItem('thcTvName') || ''; } catch (e) {} return n || guessName(); }
+function nameIt() { var n = prompt('Name this TV (like Living Room or Bedroom):', tvName()); if (n == null) return; n = String(n).replace(/[<>]/g, '').trim().slice(0, 30); try { localStorage.setItem('thcTvName', n); } catch (e) {} document.getElementById('tvName').textContent = '📺 ' + tvName(); here(); }
+var hereAt = 0; async function here() { hereAt = Date.now(); for (var u of SRV) { try { await fetch(u, { method: 'POST', body: JSON.stringify({ op: 'tvHere', code: code, name: tvName(), busy: !!(pc && pc.connectionState === 'connected') }) }); return; } catch (e) {} } }
 function mk() { var c = ''; var r = new Uint32Array(6); crypto.getRandomValues(r); for (var i = 0; i < 6; i++) c += A[r[i] % A.length]; return c; }
 // the whole game: the phone's screens, menus and pop-ups are rebuilt here and laid over its picture, at the phone's own size, scaled to fill the TV
 var BIG = {}, CSS = '', LAST = null;
@@ -37,7 +45,7 @@ addEventListener('resize', fit);
 function st(t) { document.getElementById('st').textContent = t; }
 async function call(body) { for (var u of SRV) { try { var r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ op: 'castSig', side: 'tv', code: code }, body)) }); var j = await r.json(); if (j) return j; } catch (e) {} } return { ok: false }; }
 function gathered(p) { return new Promise(function (res) { if (p.iceGatheringState === 'complete') return res(); var t = setTimeout(res, 4000); p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); }
-function reset(msg) { try { if (pc) pc.close(); } catch (e) {} pc = null; var v = document.getElementById('v'); if (v.parentNode.id === 'stage') { document.body.insertBefore(v, document.getElementById('stage')); v.removeAttribute('style'); } document.getElementById('stage').style.display = 'none'; LAST = null; CSS = ''; v.srcObject = null; v.style.display = 'none'; document.getElementById('tap').style.display = 'none'; document.getElementById('wait').style.display = 'flex'; code = mk(); document.getElementById('code').textContent = code; try { var q = document.getElementById('qr'); q.innerHTML = ''; var cv = QR.toCanvas('https://allmodsakakrooklyn.github.io/traphousecasino/play/?cast=' + code, 400); cv.style.width = cv.style.height = '26vh'; q.appendChild(cv); } catch (e) {} st(msg || 'Waiting for a phone…'); call({ hello: 1 }); }
+function reset(msg) { try { if (pc) pc.close(); } catch (e) {} pc = null; var v = document.getElementById('v'); if (v.parentNode.id === 'stage') { document.body.insertBefore(v, document.getElementById('stage')); v.removeAttribute('style'); } document.getElementById('stage').style.display = 'none'; LAST = null; CSS = ''; v.srcObject = null; v.style.display = 'none'; document.getElementById('tap').style.display = 'none'; document.getElementById('wait').style.display = 'flex'; code = keepCode(); document.getElementById('code').textContent = code; try { var q = document.getElementById('qr'); q.innerHTML = ''; var cv = QR.toCanvas('https://allmodsakakrooklyn.github.io/traphousecasino/play/?cast=' + code, 400); cv.style.width = cv.style.height = '26vh'; q.appendChild(cv); } catch (e) {} st(msg || 'Waiting for a phone…'); call({ hello: 1 }); }
 async function take(m) {
   if (m.t === 'offer') {
     if (pc) try { pc.close(); } catch (e) {}
@@ -54,8 +62,8 @@ async function take(m) {
   }
   if (m.t === 'bye') { var f0 = document.getElementById('yt'); f0.style.display = 'none'; f0.removeAttribute('src'); } if (m.t === 'bye') reset('The phone stopped casting. Ready for the next one.');
 }
-async function loop() { var j = await call({ hello: 1 }); if (j && j.ok) for (var d of j.msgs || []) { try { await take(JSON.parse(d)); } catch (e) {} } timer = setTimeout(loop, pc && pc.connectionState === 'connected' ? 5000 : 1500); }
+async function loop() { if (Date.now() - hereAt > 10000) here(); var j = await call({ hello: 1 }); if (j && j.ok) for (var d of j.msgs || []) { try { await take(JSON.parse(d)); } catch (e) {} } timer = setTimeout(loop, pc && pc.connectionState === 'connected' ? 5000 : 1500); }
 document.getElementById('tap').onclick = function () { var v = document.getElementById('v'); v.muted = false; v.play(); this.style.display = 'none'; };
 document.body.ondblclick = function () { try { document.documentElement.requestFullscreen(); } catch (e) {} };
-reset(); loop();
+reset(); document.getElementById('tvName').textContent = '📺 ' + tvName(); loop();
 </script></body></html>
