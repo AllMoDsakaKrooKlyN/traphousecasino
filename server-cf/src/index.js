@@ -13,7 +13,7 @@ const sha = async s => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const aes = async (tok, pep) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', te.encode('key:' + (pep || '') + ':' + tok)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (o, tok, pep) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { v: 1, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(tok, pep), te.encode(JSON.stringify(o)))) }; };
 const unseal = async (r, tok, pep) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(r.iv) }, await aes(tok, pep), unb64(r.ct))));
-const MINE = new Set(['ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'lbPut', 'lbGet', 'islSet', 'islGet', 'islMine', 'tourGet', 'tourJoin', 'tourLeave', 'tourSet', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'hoodHome', 'crewHood', 'crewBlock', 'crewRoll', 'crewRollGet', 'crewTerr', 'crewCo', 'crewEnter', 'crewAlerts', 'crewStore', 'crewSell', 'crewBuy', 'crewUnsell', 'crewStorePub', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
+const MINE = new Set(['tvHere', 'tvList', 'ping', 'hi', 'fstat', 'finv', 'fgift', 'fsend', 'lbPut', 'lbGet', 'islSet', 'islGet', 'islMine', 'tourGet', 'tourJoin', 'tourLeave', 'tourSet', 'srvClaim', 'srvStat', 'pload', 'psave', 'devPub', 'devSign', 'modSign', 'bcPost', 'bcGet', 'bcClaim', 'lobSet', 'thCount', 'here', 'rpt', 'rptGet', 'bug', 'bugGet', 'bugDone', 'crewMine', 'hoodHome', 'crewHood', 'crewBlock', 'crewRoll', 'crewRollGet', 'crewTerr', 'crewCo', 'crewEnter', 'crewAlerts', 'crewStore', 'crewSell', 'crewBuy', 'crewUnsell', 'crewStorePub', 'crewList', 'crewMake', 'crewJoin', 'crewReq', 'crewLeave', 'crewKick', 'crewSet', 'crewAct', 'crewGet', 'crewTag', 'crewSay', 'wchat', 'pfPut', 'pfGet', 'jailCall', 'jailReqs', 'jailBail', 'jailCheck', 'srvWho', 'dvPost']);
 const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1', 'cv1', 'cb2', 'cb3', 'ar1', 'ph1', 'ph2', 'ph3', 'st1', 'in3', 'bw1', 'es1', 'es2', 'hg1', 'mr1', 'ring1', 'arena1', 'lt1'], TH_CAP = { lt1: 24, pl1: 40, cv1: 30, st1: 60, cb1: 60, cb2: 60, cb3: 60, mr1: 200, ring1: 60, arena1: 100 };
 
 export default {
@@ -36,6 +36,7 @@ export default {
       try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + new URLSearchParams(p).toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
       catch (e) { return json({ ok: false, error: 'The main server didn’t answer.' }); }
     }
+    if (op === 'tvHere' || op === 'tvList') { const ip = String(req.headers.get('cf-connecting-ip') || ''); p.net = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; } // TVs on the same Wi-Fi share one internet address
     const hub = env.HUB.get(env.HUB.idFromName('main'));
     return hub.fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
   }
@@ -209,6 +210,12 @@ export class Hub {
     if (d !== this.day) { this.day = d; this.hits = 0; } this.hits++;
     if (this.hits > (+this.env.DAILY_LIMIT || 1e12) && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
     if (MOVED.has(op)) return moved(this, op, p, now);
+    // the cast list: TV pages that are open say they're here every few seconds; a phone on the same Wi-Fi (or one that cast to that TV before) sees them
+    if (op === 'tvHere' || op === 'tvList') { this.tvs = this.tvs || new Map(); for (const [k, v] of this.tvs) if (now - v.at > 45000) this.tvs.delete(k);
+      const cd = c => { c = String(c || '').toUpperCase(); return /^[A-Z2-9]{6}$/.test(c) ? c : ''; };
+      if (op === 'tvHere') { const c = cd(p.code); if (!c) return json({ ok: false }); if (this.tvs.size > 5000 && !this.tvs.has(c)) return json({ ok: false }); this.tvs.set(c, { net: String(p.net || ''), name: String(p.name || 'TV').replace(/[<>]/g, '').slice(0, 30), busy: !!p.busy, at: now }); return json({ ok: true }); }
+      const mine = new Set((Array.isArray(p.codes) ? p.codes : []).slice(0, 20).map(cd).filter(Boolean)), out = [];
+      for (const [c, v] of this.tvs) if ((p.net && v.net === p.net) || mine.has(c)) out.push({ code: c, name: v.name, busy: v.busy, here: v.net === p.net }); return json({ ok: true, tvs: out.slice(0, 30) }); }
     const pid = v => { v = String(v || '').toLowerCase(); return /^[a-z0-9]{12,32}$/.test(v) ? v : ''; }, clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (op.startsWith('crew')) return this.crew(op, p, now, pid, clean);
     // jail phone calls: a locked-up player calls a friend, the friend sees the collect call and can post their bail

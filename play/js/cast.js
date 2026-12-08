@@ -49,8 +49,26 @@
     try { await p2.setLocalDescription(await p2.createOffer()); await gathered(p2); const j = await call2({ data: JSON.stringify({ t: 'offer', sdp: p2.localDescription.sdp }) }); if (!j.ok) throw new Error(j.error || 'No TV with that code.'); } catch (e) { A.toast(esc(e.message)); try { p2.close(); } catch (x2) {} return; }
     extra.push(x); const t0 = Date.now(); const poll = async () => { try { const j = await call2({}); for (const d of j.msgs || []) { const m = JSON.parse(d); if (m.t === 'answer' && p2.signalingState === 'have-local-offer') await p2.setRemoteDescription({ type: 'answer', sdp: m.sdp }); } } catch (e) {} if (p2.connectionState !== 'connected' && Date.now() - t0 < 40000) setTimeout(poll, 1200); else if (p2.connectionState === 'connected') A.toast('📺 You’re on that TV too.'); }; poll(); }
   function open() { if (pc) { A.dialog('<h3>📺 Casting to your TV' + (extra.length ? 's (' + (extra.length + 1) + ')' : '') + '</h3><p>Your game is on the TV right now. Want it on another TV too? Type that TV’s code:</p><input id="castCode2" maxlength="6" autocapitalize="characters" autocomplete="off" style="width:100%;box-sizing:border-box;font:900 24px ui-monospace,monospace;letter-spacing:6px;text-align:center;text-transform:uppercase;padding:8px;border-radius:12px;border:2px solid #ffce3a;background:#111;color:#fff">', [['Stop casting', 'btn red', () => stop()], ['➕ Add this TV', 'btn green', () => addTv((document.getElementById('castCode2') || {}).value)]]); return; }
+    pickTv(); }
+  // TVs you've cast to before stay on your list (the TV keeps its code)
+  const mem = () => { try { return JSON.parse(localStorage.getItem('bwTvs') || '[]'); } catch (e) { return []; } };
+  function remember(c, n) { try { const L = mem().filter(x => x.code !== c); L.unshift({ code: c, name: n || 'TV' }); localStorage.setItem('bwTvs', JSON.stringify(L.slice(0, 12))); } catch (e) {} }
+  // 📺 Cast: every TV on your Wi-Fi that has the game's TV page open shows up here. Tap one and it's on.
+  function pickTv() {
+    A.dialog('<h3>📺 Put the game on a TV</h3><div id="tvList" style="display:flex;flex-direction:column;gap:8px;margin:8px 0"><p class="sub" style="text-align:center">🔎 Looking for TVs on your Wi-Fi…</p></div><p class="sub">Don’t see your TV? On the TV’s web browser go to <b style="color:#ffce3a;word-break:break-all">' + TV_URL + '</b> and leave it open. It shows up here by itself from then on.</p>',
+      [['⌨️ Type a code', 'btn', typeCode], ['Cancel', 'btn ghost']]);
+    let n = 0; const look = async () => { const box = document.getElementById('tvList'); if (!box || !document.getElementById('dlg').classList.contains('on')) return;
+      let tvs = []; try { const j = await (await fetch(A.fast(), { method: 'POST', body: JSON.stringify({ op: 'tvList', codes: mem().map(x => x.code) }) })).json(); tvs = (j && j.tvs) || []; } catch (e) {}
+      if (!document.getElementById('tvList')) return; tvs.sort((a, b) => (b.here - a.here) || a.name.localeCompare(b.name));
+      box.innerHTML = tvs.length ? tvs.map(t => '<button class="btn' + (t.busy ? '' : ' green') + '" data-tv="' + esc(t.code) + '" data-nm="' + esc(t.name) + '" style="width:100%;text-align:left;font-size:16px">📺 ' + esc(t.name) + (t.busy ? ' <span style="opacity:.75;font-size:12px">· somebody’s on it</span>' : '') + (t.here ? '' : ' <span style="opacity:.75;font-size:12px">· not on your Wi-Fi</span>') + '</button>').join('')
+        : '<p class="sub" style="text-align:center">' + (n < 2 ? '🔎 Looking for TVs on your Wi-Fi…' : 'No TVs found yet. Open the TV page on your TV (below) and it pops up here.') + '</p>';
+      for (const b of box.querySelectorAll('[data-tv]')) b.onclick = () => { document.getElementById('dlg').classList.remove('on'); remember(b.dataset.tv, b.dataset.nm); A.toast('📺 Putting it on ' + b.dataset.nm + '…', 2500); start(b.dataset.tv); };
+      n++; setTimeout(look, 3000); };
+    look();
+  }
+  function typeCode() {
     A.dialog('<h3>📺 Put the game on your TV</h3><p>On your TV’s web browser (or a laptop hooked to the TV), go to:<br><b style="color:#ffce3a;font-size:17px;word-break:break-all">' + TV_URL + '</b></p><p>Type the 6-letter code it shows:</p><input id="castCode" maxlength="6" autocapitalize="characters" autocomplete="off" style="width:100%;box-sizing:border-box;font:900 28px ui-monospace,monospace;letter-spacing:8px;text-align:center;text-transform:uppercase;padding:10px;border-radius:12px;border:2px solid #ffce3a;background:#111;color:#fff"><p class="sub">Phone and TV on the same Wi-Fi works best. Your phone stays the controller.</p>',
-      [['Cancel', 'btn ghost'], ['📺 Cast', 'btn green', () => start((document.getElementById('castCode') || {}).value)]]); setTimeout(() => { const i = document.getElementById('castCode'); if (i) i.focus(); }, 80); }
+      [['Cancel', 'btn ghost'], ['📺 Cast', 'btn green', () => { const c = String((document.getElementById('castCode') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 6) remember(c, 'TV'); start(c); }]]); setTimeout(() => { const i = document.getElementById('castCode'); if (i) i.focus(); }, 80); }
   // scanned the QR on the TV: the web game opens with ?cast=CODE and starts casting right away
   setTimeout(() => { try { const c = new URLSearchParams(location.search).get('cast'); if (c && A) { start(c); history.replaceState(null, '', location.pathname); } } catch (e) {} }, 4500);
   root.CAST = { attach(a) { A = a; }, open, stop, start, on: () => !!pc };
