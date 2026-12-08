@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [246, 'Share with your own picture', ['📷 When you share the game, a table invite or your friend link, you can put your own picture or video with it.', '🔧 Bug fixes and maintenance.']],
     [245, 'Video chat fix', ['📹 Video chat connects faster, and a stuck video connection starts itself over instead of staying blank.', '🔧 Bug fixes and maintenance.']],
     [244, 'Fixes', ['🔧 Bug fixes and maintenance.']],
     [243, 'Your level stays put', ['⭐ Your level can’t drop anymore when the game picks up your progress from another phone or the browser.', '🔧 Bug fixes and maintenance.']],

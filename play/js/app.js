@@ -451,11 +451,21 @@
   if ($('hAcct')) $('hAcct').onclick = () => { sfx('click'); acctMenu(); };
   $('hFriends').onclick = () => { sfx('click'); NEED(friendsMenu); };
   $('hLobby').onclick = () => { sfx('click'); NEED(publicLobby); };
+  // sharing a link: just the link, or the link with a picture or video the player picks from their phone
+  function shareOut(text, copied) {
+    const plain = () => { try { if (window.BWApp && BWApp.share) { BWApp.share(text); return; } } catch (e) {} if (navigator.share) { navigator.share({ text }).catch(() => {}); return; } try { navigator.clipboard.writeText(text); toast(copied || 'Link copied. Paste it anywhere.'); } catch (e) { dialog('<h3>Share</h3><p style="word-break:break-all">' + esc(text) + '</p>', [['OK', 'btn']]); } };
+    const app = !!(window.BWApp && BWApp.sharePick), web = !app && !!(navigator.canShare && window.File && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } })());
+    if (!app && !web) return plain();
+    dialog('<h3>Share</h3><p class="sub">Send just the link, or put your own picture or video with it.</p>', [['🔗 Just the link', 'btn', plain], ['📷 Add my picture or video', 'btn green', () => {
+      if (app) { try { BWApp.sharePick(text); } catch (e) { plain(); } return; }
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const d = { files: [f], text }; try { if (navigator.canShare(d)) navigator.share(d).catch(() => {}); else { toast('Your phone can’t share that file here. Sending just the link.'); plain(); } } catch (e) { plain(); } };
+      inp.click(); }], ['Cancel', 'btn ghost']]);
+  }
+  window.__bwShareOut = shareOut;
   // share the game anywhere: the link opens the app if they have it, or downloads it on Android
   if ($('hShare')) $('hShare').onclick = () => { sfx('click'); const link = 'https://allmodsakakrooklyn.github.io/traphousecasino/', text = 'Come play Trap House Casino with me 🃏🎲 Spades, Bid Whist, Tunk, poker, Cee-lo & more. Tap to get it: ' + link;
-    if (window.BWApp && BWApp.share) { BWApp.share(text); return; }
-    if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
-    try { navigator.clipboard.writeText(text); toast('Link copied. Paste it anywhere.'); } catch (e) { dialog('<h3>Share the game</h3><p class="sub">Copy this link:</p><p style="word-break:break-all">' + esc(link) + '</p>', [['OK', 'btn']]); } };
+    shareOut(text); };
   $('hCloset').onclick = () => { sfx('click'); openEditor('closet'); };
   $('hTable').onclick = () => { sfx('click'); edTab = 'item1'; TABPICK = false; openEditor('table'); };
   $('hDecks').onclick = () => { sfx('click'); openEditor('decks'); };
@@ -1100,9 +1110,7 @@
   }
   function shareInvite() {
     const text = 'Come play with me on Trap House Casino! Tap this to join my table (Android gets the app, iPhone plays right in the browser): https://allmodsakakrooklyn.github.io/traphousecasino/?join=' + NET.code + '  · Table code: ' + NET.code;
-    try { if (window.BWApp && BWApp.share) { BWApp.share(text); return; } } catch (e) {}
-    if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
-    try { navigator.clipboard.writeText(text); toast('Invite copied. Paste it in a text to your friends.'); } catch (e) { toast('Tell your friends the code: ' + NET.code); }
+    window.__bwShareOut(text, 'Invite copied. Paste it in a text to your friends.');
   }
   // A QR code friends scan with their phone camera: Android phones get the game (stored with the game's server),
   // and with a table code it opens straight to that table.
@@ -1684,7 +1692,7 @@
       const sc = $('afScan'); if (sc) sc.onclick = () => { closeDialog(); scanQr(); }; }, 30);
     const bs = document.querySelectorAll('#dlgBox .btns button, #dlgBox > button');
     const send = [...bs].find(b => /Send request/.test(b.textContent)), share = [...bs].find(b => /Give my code/.test(b.textContent));
-    if (share) share.onclick = () => { const text = 'Add me on Trap House Casino 🃏 Tap this: ' + link + ' (or open the game, tap ➕ Add by Friends, and put in my code: ' + code + ')'; try { if (window.BWApp && BWApp.share) { BWApp.share(text); return; } } catch (e) {} if (navigator.share) navigator.share({ text }).catch(() => {}); else { try { navigator.clipboard.writeText(code); toast('Your code is copied.'); } catch (e) {} } };
+    if (share) share.onclick = () => { const text = 'Add me on Trap House Casino 🃏 Tap this: ' + link + ' (or open the game, tap ➕ Add by Friends, and put in my code: ' + code + ')'; window.__bwShareOut(text, 'Your link is copied.'); };
     if (send) send.onclick = () => { const v = ($('afCode') && $('afCode').value) || ''; if (!v) { toast('Put in their friend code first.'); return; } closeDialog(); friendRequest(v); };
   }
   /* 📷 scan a QR code with the phone's camera, right in the game: a friend's QR adds them, a table's QR joins it, a TV's QR casts to it */
