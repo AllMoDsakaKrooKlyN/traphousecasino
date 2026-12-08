@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [247, 'Computer controls', ['💻 On a computer, laser tag plays like a PC shooter: click the screen and your mouse aims, left click shoots, right click zooms, W A S D moves (R reload, Q switch, G throw, C duck, E ladder).', '💻 On a computer you can walk around the hangouts with W A S D or the arrow keys, and turn the view with Q and E.', '🔧 Bug fixes and maintenance.']],
     [246, 'Share with your own picture', ['📷 When you share the game, a table invite or your friend link, you can put your own picture or video with it.', '🔧 Bug fixes and maintenance.']],
     [245, 'Video chat fix', ['📹 Video chat connects faster, and a stuck video connection starts itself over instead of staying blank.', '🔧 Bug fixes and maintenance.']],
     [244, 'Fixes', ['🔧 Bug fixes and maintenance.']],

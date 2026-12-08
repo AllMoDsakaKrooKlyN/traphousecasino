@@ -193,8 +193,8 @@
    "size": 256885
   },
   "play/js/lasertag.js": {
-   "sha256": "8b65c7bcbb13d2d6f307e8681fe6574b2ffc72c05c2ff947a332e4cca8ecb0fb",
-   "size": 41043
+   "sha256": "cf45aaff316552644b71e09d5449583d7a30c638355a6c476ec5f0e66eda0617",
+   "size": 44019
   },
   "play/js/leaderboard.js": {
    "sha256": "96cd6906b3f0926641988e858167628b1e9591b17534ddb57f3200b2c588b2fa",
@@ -329,8 +329,8 @@
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "6cb5b6d93725d2e14b8a1e14ab6acdef6017adfdc78fe043adb80db364c6319d",
-   "size": 54773
+   "sha256": "e02e3aec4b71e26141d1a65c5fe147ecea2db3140d79669ae3378343525fded2",
+   "size": 55158
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -345,8 +345,8 @@
    "size": 15019
   },
   "play/js/walk.js": {
-   "sha256": "93f16aa48fcdb0a71e307f21f787e13135d084d3d6c7fa0c570328e3192c4ba8",
-   "size": 67418
+   "sha256": "0e95f0be6f370d1077245587173687bf3e958c413a515bf8839fc28f5494a38b",
+   "size": 68614
   },
   "play/js/wardrobe.js": {
    "sha256": "1676a56a8fba8f328d59911bd60efe0179c9c34fa8a040090b6e926d8af3307a",
@@ -369,7 +369,7 @@
    "size": 265
   },
   "play/wv.txt": {
-   "sha256": "f174f743b00f3fcc707c98b05e3208bf5c74844705e71ea1c37c4105c7b5a703",
+   "sha256": "6bb15f83dc9bb907d06c4d36650d719ec498df13e8ec7eed221e558b19751abc",
    "size": 4
   },
   "privacy.html": {
@@ -384,14 +384,14 @@
    "sha256": "3030b9089fe5df6420150f16d3c8fb30b9287ca40a7eeb43a482df1a3dfb04e6",
    "size": 83421
   },
-  "www-246.zip": {
-   "sha256": "02e2218e36c60bf6258f8418fa9e91717c2f297bcda40b92178df9b368055c98",
-   "size": 2644675
+  "www-247.zip": {
+   "sha256": "e60e2522456a352d03525a63c5672ba4d917e7087d5d5b365eb302d54de554d1",
+   "size": 2646186
   },
   "www.json": {
-   "sha256": "08c5946e17f46c944ef41ba74664c0269bdef715ee9b0fac7fe333f910584748",
+   "sha256": "dab7c2563c8464603b6221b1fd7d123e3a0f6d63d300f1235005c54d8e42c2e7",
    "size": 118
   }
  },
- "made": "2026-12-08T21:39:48Z"
+ "made": "2026-12-08T23:46:59Z"
 }
