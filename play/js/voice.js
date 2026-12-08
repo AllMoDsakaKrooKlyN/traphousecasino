@@ -3,11 +3,14 @@
    Each person's video sits right next to their character's name, with a green frame while they're talking.
    Voice-only players get a little mic that pops up by their character while they talk. */
 (function (root) {
-  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
+  const ICE0 = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }]; let ICE = ICE0, iceAt = 0;
+  // relay servers so phones can always reach each other (work Wi-Fi, cell data, any network). Asked for once an hour; if they can't be had, the free meeting-point servers still work on easy networks
+  async function loadIce() { if (Date.now() - iceAt < 3600000) return; try { const u = root.__bwFast && root.__bwFast(); if (!u) return; const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'op=ice')).json(); const sv = (j.iceServers || []).map(x => Object.assign({}, x, { urls: [].concat(x.urls || []).filter(q => !/:53(\?|$)/.test(q)) })).filter(x => x.urls.length); if (sv.length) { ICE = ICE0.concat(sv); iceAt = Date.now(); } } catch (e) {} }
+  root.__bwIce = async () => { await loadIce(); return ICE; };
   let api = null, on = false, withVideo = false, muted = false, camOff = false, local = null, pollT = null, ui = null;
   const peers = {};          // global seat -> { pc, stream, video, level }
   const tiles = {};          // local seat (0..3) -> { box, video, mic }
-  let AC = null;
+  let AC = null, joinedAt = 0;
 
   // ---------- talking to the server ----------
   async function sig(to, data) {
@@ -20,8 +23,9 @@
   async function poll() {
     if (!on) return;
     try { const j = await sig(); for (const m of j.msgs || []) { try { await take(m.f, JSON.parse(m.d)); } catch (e) { console.log('voice', e); } } } catch (e) {}
-    const waiting = Object.values(peers).some(p => p.pc.connectionState !== 'connected');
-    pollT = setTimeout(poll, waiting ? 1200 : 3000);
+    const now = Date.now(), waiting = Object.values(peers).some(p => p.pc.connectionState !== 'connected');
+    for (const g of Object.keys(peers)) { const P = peers[g]; if (P.pc.connectionState !== 'connected' && now - P.at > 15000) { P.at = now; if (me() < +g) offer(+g).catch(() => {}); else sig(+g, { t: 'hi', again: 1 }).catch(() => {}); } } // stuck: start that connection over
+    pollT = setTimeout(poll, waiting || now - joinedAt < 20000 ? 700 : 2500);
   }
   const me = () => api.net().seat;
   const humans = () => { const n = api.net(); return (n.seats || []).map((s, g) => s && !s.ai && g !== n.seat ? g : -1).filter(g => g >= 0); };
@@ -29,7 +33,7 @@
   // ---------- connections ----------
   function makePc(g) {
     if (peers[g]) { try { peers[g].pc.close(); } catch (e) {} }
-    const pc = new RTCPeerConnection({ iceServers: ICE }), P = { pc, stream: new MediaStream() };
+    const pc = new RTCPeerConnection({ iceServers: ICE }), P = { pc, stream: new MediaStream(), at: Date.now() };
     peers[g] = P;
     if (local) for (const t of local.getTracks()) pc.addTrack(t, local);
     if (!local || !local.getAudioTracks().length) pc.addTransceiver('audio', { direction: 'recvonly' });
@@ -38,14 +42,14 @@
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { drop(g); if (me() < g && on) setTimeout(() => offer(g), 1500); } if (pc.connectionState === 'closed') drop(g); paint(); };
     return P;
   }
-  const gathered = pc => new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+  const gathered = pc => new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 1500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
   async function offer(g) {
     const P = makePc(g); await P.pc.setLocalDescription(await P.pc.createOffer()); await gathered(P.pc);
     await sig(g, { t: 'offer', sdp: P.pc.localDescription.sdp, v: withVideo });
   }
   async function take(g, m) {
     if (!on) return;
-    if (m.t === 'hi') { const p = peers[g]; if (p && !['failed', 'closed'].includes(p.pc.connectionState)) return; if (me() < g) await offer(g); else await sig(g, { t: 'hi', again: 1 }); }
+    if (m.t === 'hi') { const p = peers[g]; if (p && !['failed', 'closed'].includes(p.pc.connectionState) && !(m.again && p.pc.connectionState !== 'connected' && Date.now() - p.at > 14000)) return; if (me() < g) await offer(g); else await sig(g, { t: 'hi', again: 1 }); }
     else if (m.t === 'offer') { const P = makePc(g); await P.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await P.pc.setLocalDescription(await P.pc.createAnswer()); await gathered(P.pc); await sig(g, { t: 'answer', sdp: P.pc.localDescription.sdp }); }
     else if (m.t === 'answer') { const P = peers[g]; if (P && P.pc.signalingState === 'have-local-offer') await P.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }); }
     else if (m.t === 'bye') drop(g);
@@ -55,12 +59,12 @@
 
   // ---------- turning it on and off ----------
   async function join(video) {
-    if (on) leave(true);
+    if (on) leave(true); await loadIce();
     if (!api.net().on) { api.toast('Voice & video work at online tables. Start or join one with friends first.', 3500); return; }
     try {
       local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 15, max: 20 } } : false });
     } catch (e) { api.dialog('<h3>Can’t use the ' + (video ? 'camera or mic' : 'mic') + '</h3><p class="sub">Allow ' + (video ? 'Camera and Microphone' : 'Microphone') + ' for Trap House Casino in your phone’s settings, then try again.</p>'); return; }
-    on = true; withVideo = !!video; muted = false; camOff = false; document.body.classList.toggle('vidOn', withVideo); // video chat: everything but the cards, gadgets and zoom gets smaller so you can see faces
+    on = true; joinedAt = Date.now(); withVideo = !!video; muted = false; camOff = false; document.body.classList.toggle('vidOn', withVideo); // video chat: everything but the cards, gadgets and zoom gets smaller so you can see faces
     show(-1);
     for (const g of humans()) sig(g, { t: 'hi' }).catch(() => {});
     clearTimeout(pollT); poll(); paint();
@@ -138,7 +142,7 @@
   let lastHumans = '';
   setInterval(() => { if (!on || !api) return; const h = humans().join(','); if (h !== lastHumans) { const old = lastHumans.split(',').filter(String).map(Number); lastHumans = h; for (const g of humans()) if (old.indexOf(g) < 0 && !peers[g]) sig(g, { t: 'hi' }).catch(() => {}); } }, 4000);
 
-  root.VOICE = { attach(a) { api = a; }, menu, join, leave, paint, get on() { return on; }, place };
+  root.VOICE = { _peers: peers, attach(a) { api = a; }, menu, join, leave, paint, get on() { return on; }, place };
 })(window);
 // full screen for any live camera or video: a big copy of the picture with an Exit button (the small one keeps going underneath)
 (function (root) {

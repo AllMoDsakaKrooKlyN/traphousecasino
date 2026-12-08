@@ -23,6 +23,10 @@ export default {
     if (req.method === 'POST') { try { const t = await req.text(); if (t) p = Object.assign(p, JSON.parse(t)); } catch (e) {} }
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return env.HUB.get(env.HUB.idFromName('main')).fetch(req);
     const op = String(p.op || '');
+    // voice & video: relay servers (Cloudflare TURN) so phones can reach each other on any Wi-Fi or cell network. Needs the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets; without them it answers with nothing and phones use the free meeting-point servers only
+    if (op === 'ice') { const now = Date.now(); if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return json({ ok: true, iceServers: [] });
+      if (!globalThis.__ice || now - globalThis.__ice.at > 3600000) { try { const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', { method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) }); const j = await r.json(); if (j && j.iceServers) globalThis.__ice = { at: now, s: j.iceServers }; } catch (e) {} }
+      return json({ ok: true, iceServers: (globalThis.__ice && globalThis.__ice.s) || [] }); }
     if (req.method === 'GET' && p.get) return page(p, env);
     if (req.method === 'GET' && p.code && p.state && !p.op) { // coming back from Google's sign-in page
       const j = await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'gcb', code: p.code, state: p.state }) }).then(r => r.json()).catch(() => ({ ok: false }));

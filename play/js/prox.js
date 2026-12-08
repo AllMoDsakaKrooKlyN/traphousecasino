@@ -4,7 +4,7 @@
    shows who's in range and lets you mute or unmute anybody. Turn it on or off in Settings > Social. */
 (function (root) {
   'use strict';
-  const MAX = 12, RANGE = 16, ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const MAX = 12, RANGE = 16; let ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; setTimeout(async () => { try { if (root.__bwIce) ICE = await root.__bwIce(); } catch (e) {} }, 3000); setInterval(async () => { try { if (root.__bwIce) ICE = await root.__bwIce(); } catch (e) {} }, 1800000);
   const X = { on: false, local: null, peers: new Map(), mute: {}, forceOn: {}, open: false, t: 0, me: 0 };
   let A = null, T = null; const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const S = () => A.state().set || {}, enabled = () => !S().proxOff, auto = () => S().proxAuto !== false;
