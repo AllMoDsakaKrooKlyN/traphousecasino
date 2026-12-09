@@ -111,7 +111,7 @@ export async function moved(hub, op, p, now) {
   // for now the owner's dev account stays out of the block fights: any block its crew holds goes back to empty
   const blocks = async () => { if (!(await S.get('blkReset1'))) { await S.put('blocks', [null, null, null]); await S.put('blkReset1', Date.now()); } // one time: every city back to empty (the owner asked, Dec 6)
     const B = (await S.get('blocks')) || [null, null, null], op_ = await S.get('ownPid'); let n = 0;
-    if (op_) B.forEach((b, i) => { if (b && Array.isArray(b.mem) && b.mem.includes(op_)) { B[i] = null; n++; } }); if (n) await S.put('blocks', B); return B; };
+    if (op_) B.forEach((b, i) => { if (i !== 4 && b && Array.isArray(b.mem) && b.mem.includes(op_)) { B[i] = null; n++; } }); /* the owner's crew may hold the main block (4) only */ if (n) await S.put('blocks', B); return B; };
   if (op === 'blkGet') return json({ ok: true, blocks: blkPub(await blocks()) });
   const crewOf = async () => { const r = await hub.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'crewMine', tok: String(p.tok || ''), pid: String(p.pid || ''), name: String(p.name || '') }) })).then(x => x.json()).catch(() => null); return r && r.crew; };
   const pow = async (ids, side) => { let t = 0; for (const id of ids) { const s = await stOf(id); t += 10 + s.l * 0.5 + (side === 'a' ? s.a : s.d) * 3 + s.h * 1.5 + s.s; } return Math.round(t); };
