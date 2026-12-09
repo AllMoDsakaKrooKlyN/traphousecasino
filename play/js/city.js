@@ -13,7 +13,8 @@
   // what's in Uptown: a short video and a few lines (shows before you pay for the ride)
   const PREVIEW = c => '<h3>💎 ' + esc(c.name) + ' · BALLERS ONLY</h3><video src="js/media/uptown.mp4" autoplay muted loop playsinline style="width:100%;max-width:460px;border-radius:12px;border:2px solid #facc15;display:block;margin:4px auto 8px"></video>' +
     '<p style="text-align:left;font-size:14px;line-height:1.5">🃏 High stakes poker (🪙25,000 a hand)<br>🏇 Uptown Downs horse & greyhound racing<br>🔫 Glow Zone Laser Tag + the Crackhead Apocalypse<br>🌿 Higher Ground: 200 strains, roll your own blunts<br>💎 Jewelry, designer fits, rare kicks, exotic cars & pets: only sold here</p>';
-  const C = { page: 0, on: false, i: 0, blocks: [null, null, null], pics: {}, imgs: {}, at: 0, busy: false };
+  const MAIN = 4, MAIN_C = { name: 'Trap House', id: 'main' }; // the main area you load into is a block too (slot 4 on the server; 3 is Uptown, which nobody runs)
+  const C = { page: 0, on: false, i: 0, blocks: [null, null, null, null, null], pics: {}, imgs: {}, at: 0, busy: false };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hood = () => { try { return A.state().set.hood !== false; } catch (e) { return true; } };
 
@@ -27,7 +28,17 @@
 
   // ---------- the three windows on the main screen ----------
   function crestHtml(b, c) { const pic = b && C.pics[b.id]; return pic ? '<div style="width:100%;height:100%;background:url(' + pic + ') center/contain no-repeat,linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url(' + pic + ') center/cover"></div>' : b ? '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,' + (b.col || '#444') + ',#111)">' + esc(b.em || '👑') + '</div>' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#ffe08a;background:repeating-linear-gradient(45deg,#1a1a1a 0 8px,#262626 8px 16px)">OPEN</div>'; }
-  function paintHome() { const box = document.getElementById('hBlocks'); if (!box || !A) return; box.style.display = 'none'; return; // who runs which block is shown at the bus stop and in each city now, not on the home screen
+  // who runs the main area: same box as the other cities (top right), with its challenge button
+  function paintMain() { const home = document.getElementById('home'); if (!home || !A) return; let u = document.getElementById('hMainRun');
+    if (!hood()) { if (u) u.remove(); return; }
+    if (!u) { u = document.createElement('div'); u.id = 'hMainRun'; home.appendChild(u); }
+    const b = C.blocks[MAIN], S = A.state(), mine = b && S.crew && S.crew.id === b.id;
+    u.style.cssText = 'position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);right:max(10px,env(safe-area-inset-right));max-width:44vw;z-index:6;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border-radius:14px;padding:4px 6px 4px 12px;font-family:system-ui;color:#fff;pointer-events:auto' + (typeof HPG === 'number' && HPG !== 0 ? ';display:none' : '');
+    u.innerHTML = '<div style="text-align:right;line-height:1.15"><div style="font:900 14px system-ui;color:#ffcc33">' + esc(MAIN_C.name) + '</div><div style="font-size:11.5px;opacity:.9">' + (b ? 'Run by <b>' + esc(b.by || b.name) + ' [' + esc(b.tag) + ']</b>' : 'Nobody runs this block.') + '</div></div>' +
+      (mine ? '<div style="font:900 12px system-ui;color:#86efac;white-space:nowrap">👑 Yours</div>' : '<button id="hMainHit" style="background:linear-gradient(135deg,#ef4444,#991b1b);border:2px solid #fecaca;border-radius:30px;color:#fff;padding:5px 10px;font:900 12.5px system-ui;cursor:pointer;white-space:nowrap">⚔️ ' + (b ? 'Challenge [' + esc(b.tag) + ']' : 'Take it') + '</button>');
+    const h = document.getElementById('hMainHit'); if (h) h.onclick = () => { A.sfx('click'); challenge(MAIN); }; }
+  let HPG = 0; function homePage(n) { HPG = n; const u = document.getElementById('hMainRun'); if (u) u.style.display = n === 0 ? 'flex' : 'none'; }
+  function paintHome() { const box = document.getElementById('hBlocks'); if (!box || !A) return; box.style.display = 'none'; paintMain(); return; // who runs which block is shown at the bus stop and in each city now, not on the home screen
     if (!hood()) { box.style.display = 'none'; return; } box.style.display = '';
     box.innerHTML = '<div class="hbRow">' + CITIES.map((c, i) => { const b = C.blocks[i]; return '<button class="hbWin" data-city="' + i + '" title="' + esc(c.name) + '"><div class="hbCity">' + esc(c.name) + '</div><div class="hbPic">' + crestHtml(b, c) + '</div><div class="hbWho">' + (b ? esc(b.by || b.name) + ' <b style="color:' + esc(b.col || '#ffcc33') + '">[' + esc(b.tag) + ']</b>' : 'Nobody') + '</div><div class="hbGo">⚔️ Challenge</div></button>'; }).join('') + '</div><button class="hbBus" id="hbBus">🚌 Travel</button>';
     box.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { A.sfx('click'); open(+b.dataset.city); }); document.getElementById('hbBus').onclick = () => { A.sfx('click'); busStop(); }; }
@@ -73,12 +84,12 @@
     { const hb = u.querySelector('#ctHome'); if (hb) hb.onclick = () => { A.sfx('click'); C.inCity = null; close(); A.back(); }; } { const q = u.querySelector('#ctBus'); if (q) q.onclick = () => { A.sfx('click'); busStop(); }; const pn = u.querySelector('#ctPlane'); if (pn) pn.onclick = () => { A.sfx('click'); fly(); }; const pl = u.querySelector('#ctPlay'); if (pl) pl.onclick = () => { A.sfx('click'); if (A.playHigh) A.playHigh(); }; const ar = u.querySelector('#ctArr'); if (ar) ar.onclick = () => { A.sfx('click'); C.page = C.page === 0 ? -1 : 0; paintUI(); }; } u.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => { A.sfx('click'); const t = T[+b.dataset.tile]; if (t) setTimeout(t.go, 40); });
     const h = u.querySelector('#ctHit'); if (h) h.onclick = challenge; }
 
-  async function challenge() { if (C.busy) return; const S = A.state(), c = CITIES[C.i], b = C.blocks[C.i];
+  async function challenge(slot) { if (C.busy) return; const i = slot === MAIN ? MAIN : C.i, S = A.state(), c = i === MAIN ? MAIN_C : CITIES[i], b = C.blocks[i];
     if (!S.crew) { const k = await A.dialog('<h3>⚔️ You need a crew</h3><p>Blocks get taken by crews, not one person. Make a crew or join one, then come back.</p>', [['👥 Crew', 'btn green'], ['‹ Back', 'btn ghost']]); if (k === 0) { close(); A.crew(); } return; }
     const v = root.LVL ? root.LVL.st() : { l: 1 }, ok = await A.dialog('<h3>⚔️ ' + (b ? 'Run up on [' + esc(b.tag) + '] ' + esc(b.name) : 'Take ' + esc(c.name)) + '</h3><p>' + (b ? 'Your whole crew’s ⚔️ Attack, ❤️ Heart, 🧠 Street smarts and levels go up against their 🛡️ Defense, Heart, Street smarts and levels. They get a little home-block edge. Win, and ' + esc(c.name) + ' is yours.' : 'Nobody’s holding it. Plant your crew’s flag.') + '</p><p class="sub">You’re level ' + v.l + '. After a fight your crew has to wait 5 minutes before the next one.</p>', [['⚔️ Let’s go', 'btn', null], ['‹ Back', 'btn ghost']]);
     if (ok !== 0) return; C.busy = true; A.toast('⚔️ Rolling up…');
-    try { const j = await A.call('blkHit', { slot: C.i }); C.busy = false; if (!j.ok) return A.dialog('<h3>Hold up</h3><p>' + esc(j.error || 'That didn’t work.') + '</p>');
-      if (Array.isArray(j.blocks)) C.blocks = j.blocks; delete C.pics[S.crew.id]; await pics(); paintHome(); paintUI(); A.rebuild();
+    try { const j = await A.call('blkHit', { slot: i }); C.busy = false; if (!j.ok) return A.dialog('<h3>Hold up</h3><p>' + esc(j.error || 'That didn’t work.') + '</p>');
+      if (Array.isArray(j.blocks)) C.blocks = j.blocks; delete C.pics[S.crew.id]; await pics(); paintHome(); if (C.on) paintUI(); if (C.on) A.rebuild();
       if (j.won) { A.sfx('win'); try { if (root.LVL) root.LVL.xp(80); } catch (e) {} A.dialog('<h3>👑 ' + esc(c.name) + ' is yours</h3><p>' + (j.empty || !b ? 'Your crew planted its flag. Your banner is up and your names are on the walls.' : 'Your crew (' + j.att + ' power) ran [' + esc(b.tag) + '] off the block (' + j.def + ' power). Your banner is up and your names are on the walls.') + '</p>'); }
       else { A.sfx('lose'); try { if (root.LVL) root.LVL.xp(20); } catch (e) {} A.dialog('<h3>😤 They held it down</h3><p>Your crew brought ' + j.att + ' power. ' + esc(j.them) + ' had ' + j.def + '. Level up, put points in ⚔️ Attack, and get more of your crew in.</p>'); } }
     catch (e) { C.busy = false; A.toast(esc(e.message || 'No connection.')); } }
@@ -164,5 +175,5 @@
     return scene; }
   let t = 0; function frame(dt) { if (!C.on) return; if (C.sub) { if (C.sub.frame) C.sub.frame(dt); return; } t += dt; const R = A.R(); if (R) R.cam.far = 260; const s = Math.sin(t * 0.18), ox = CITIES[C.i] && CITIES[C.i].vip && C.page === -1 ? -36 : 0; A.camTo([ox - 3 + s * 2.2, 4.2, 19], [ox + s * 0.8, 4.6, -3], 52); }
 
-  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, active: () => C.on, sub, endSub, CITIES, _C: C, _A: () => A };
+  root.CITY = { attach(a) { A = a; setTimeout(refresh, 2500); setInterval(() => { if (!document.hidden && A && (C.on || document.getElementById('hBlocks'))) refresh(); }, 120000); }, open, close, build, frame, busStop, refresh, paintHome, homePage, active: () => C.on, sub, endSub, CITIES, _C: C, _A: () => A };
 })(window);

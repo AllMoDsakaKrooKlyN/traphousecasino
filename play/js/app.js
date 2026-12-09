@@ -477,7 +477,7 @@
   // the main menu has three sides: hang-out spots on the left, playing in the middle, your stuff on the right (the camera turns)
   // (HPAGE lives up top with the scene)
   function homePage(n) { HPAGE = n; const show2 = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
-    show2('hPageL', n === -1); show2('hPageLL', n === -1); show2('hPageR', n === 1); show2('hBlocks', false); const mid = document.querySelector('#home .menu:not(.hPage):not(#hPageLL)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
+    show2('hPageL', n === -1); show2('hPageLL', n === -1); show2('hPageR', n === 1); show2('hBlocks', false); try { if (window.CITY && CITY.homePage) CITY.homePage(n); } catch (e) {} const mid = document.querySelector('#home .menu:not(.hPage):not(#hPageLL)'); if (mid) mid.style.display = n === 0 ? '' : 'none';
     const L = $('hArrL'), Rr = $('hArrR'); if (L) { L.style.display = n === -1 ? 'none' : ''; L.querySelector('small').textContent = n === 1 ? 'Play' : 'Hang out'; }
     if (Rr) { Rr.style.display = n === 1 ? 'none' : ''; Rr.querySelector('small').textContent = n === -1 ? 'Play' : 'Your stuff'; }
     for (const sel of ['#home .lvl', '#home .logo', '#hFr']) { const e = document.querySelector(sel); if (e) e.style.display = n === 0 ? '' : 'none'; } // the friends box, the logo and the stats only live on the middle page

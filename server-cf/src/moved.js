@@ -118,7 +118,7 @@ export async function moved(hub, op, p, now) {
   if (op === 'blkSync') { const c = await crewOf(); if (!c) return json({ ok: false, error: 'Join a crew first.' }); const id = String(c.code || c.id).toUpperCase(), B = await blocks(); let n = 0;
     B.forEach(b => { if (b && b.id === id) { b.mem = (c.mem || []).map(m => m.pid).filter(String).slice(0, 100); b.names = (c.mem || []).map(m => String(m.name || '').slice(0, 14)).slice(0, 30); b.name = c.name; b.tag = c.tag; b.em = c.em; b.col = c.col; n++; } });
     if (n) await S.put('blocks', B); return json({ ok: true, blocks: blkPub(B) }); }
-  if (op === 'blkHit') { const i = Math.floor(+p.slot); if (!(i >= 0 && i < 3)) return json({ ok: false, error: 'No block there.' });
+  if (op === 'blkHit') { const i = Math.floor(+p.slot); if (!((i >= 0 && i < 3) || i === 4)) return json({ ok: false, error: 'No block there.' });
     if ((/^[a-f0-9]{32}$/.test(String(p.tok || '')) && hub.isOwner && await hub.isOwner(String(p.tok))) || (p.pid && p.pid === await S.get('ownPid'))) return json({ ok: false, error: 'The owner sits out the block fights for now.' });
     const c = await crewOf(); if (!c) return json({ ok: false, error: 'You need a crew to take a block. Make one or join one in 👥 Crew.' });
     const id = String(c.code || c.id).toUpperCase(), mine = (c.mem || []).map(m => m.pid).filter(String).slice(0, 100); hub.blkcd = hub.blkcd || new Map();

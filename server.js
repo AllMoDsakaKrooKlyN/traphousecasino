@@ -645,7 +645,7 @@ function stPut_(p) { const pid = String(p.pid || ''); if (!/^[a-z0-9]{6,24}$/.te
   PropertiesService.getScriptProperties().setProperty('ps_' + pid, [l].concat(k).join(',')); return { ok: true }; }
 // ---------- the three blocks on the main screen. A crew holds one until another crew beats them.
 // Attackers add up their members' attack, defenders their defense; heart, street smarts and level count for both.
-function blkLoad_() { const P = PropertiesService.getScriptProperties(), B = []; for (let i = 0; i < 3; i++) { let b = null; try { b = JSON.parse(P.getProperty('BLOCK_' + i) || 'null'); } catch (e) {} B.push(b); } return B; }
+function blkLoad_() { const P = PropertiesService.getScriptProperties(), B = []; for (let i = 0; i < 5; i++) { let b = null; try { b = JSON.parse(P.getProperty('BLOCK_' + i) || 'null'); } catch (e) {} B.push(b); } return B; }
 function blkSave_(B) { const P = PropertiesService.getScriptProperties(); B.forEach(function (b, i) { if (b) P.setProperty('BLOCK_' + i, JSON.stringify(b)); else P.deleteProperty('BLOCK_' + i); }); }
 function blkPub_(B) { return B.map(function (b) { return b ? { id: b.id, name: b.name, tag: b.tag, em: b.em, col: b.col, names: b.names || [], by: b.by || '', at: b.at, wins: b.wins || 0, safe: Math.max(0, (b.safe || 0) - Date.now()) } : null; }); }
 function blkGet_(p) { return { ok: true, blocks: blkPub_(blkLoad_()) }; }
@@ -655,7 +655,7 @@ function crewPow_(pids, side) { let t = 0; pids.forEach(function (pid) { const s
 function blkSync_(p) { const c = crewOf_(p); if (!c) return { ok: false, error: 'Join a crew first.' }; const id = String(c.code || c.id).toUpperCase();
   return lock_(function () { const B = blkLoad_(); let n = 0; B.forEach(function (b) { if (b && b.id === id) { b.mem = (c.mem || []).map(function (m) { return m.pid; }).filter(String).slice(0, 100); b.names = (c.mem || []).map(function (m) { return String(m.name || '').slice(0, 14); }).slice(0, 30); b.name = c.name; b.tag = c.tag; b.em = c.em; b.col = c.col; n++; } });
     if (n) blkSave_(B); return { ok: true, blocks: blkPub_(B) }; }); }
-function blkHit_(p) { const i = Math.floor(+p.slot); if (!(i >= 0 && i < 3)) return { ok: false, error: 'No block there.' };
+function blkHit_(p) { const i = Math.floor(+p.slot); if (!((i >= 0 && i < 3) || i === 4)) return { ok: false, error: 'No block there.' };
   const c = crewOf_(p); if (!c) return { ok: false, error: 'You need a crew to take a block. Make one or join one in 👥 Crew.' };
   const id = String(c.code || c.id).toUpperCase(), mine = (c.mem || []).map(function (m) { return m.pid; }).filter(String).slice(0, 100), C = CacheService.getScriptCache();
   if (C.get('blkcd_' + id)) return { ok: false, error: 'Your crew just fought. Catch your breath. Try again in a few minutes.' };
