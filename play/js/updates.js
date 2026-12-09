@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [249, 'Your carport has room', ['🏠 When your house gets big enough for a carport, the empty lot next door takes down its FOR SALE sign and the junk car, so nothing sits in your carport.']],
     [248, 'Pick your TV from a list', ['📺 Cast now shows a list of the TVs on your Wi-Fi. Tap one and the game is on it, no code to type.', '📺 Open the TV page on a TV once and leave it open: it shows up on every phone on your Wi-Fi. Tap the TV’s name on the TV page to rename it (Living Room, Bedroom…).']],
     [247, 'Computer controls', ['💻 On a computer, laser tag plays like a PC shooter: click the screen and your mouse aims, left click shoots, right click zooms, W A S D moves (R reload, Q switch, G throw, C duck, E ladder).', '💻 On a computer you can walk around the hangouts with W A S D or the arrow keys, and turn the view with Q and E.', '🔧 Bug fixes and maintenance.']],
     [246, 'Share with your own picture', ['📷 When you share the game, a table invite or your friend link, you can put your own picture or video with it.', '🔧 Bug fixes and maintenance.']],

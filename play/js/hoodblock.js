@@ -81,6 +81,8 @@
         cy(toon('#6b7280'), [sx * (HALF - 3), 1.8, -7.8], [0.1, 3.6, 0.1]); add(m('box', G.box(1, 1, 1)), W3.mat([1, 1, 1], { tex: nt, unlit: true }), [sx * (HALF - 3), 3.6, -7.8], [0, sx * Math.PI / 2, 0], [3.6, 1.15, 0.06]); } }
     // the houses
     const people = who(c), mine = A.pid();
+    // a Supplier house and up gets a carport on its side that reaches into the next lot: that empty lot loses its FOR SALE sign and junk car
+    const rungOf = mb => { const pl = mb && root.PLACES && root.PLACES.byId(mb.hs); return ((RUNGS[(pl && pl.home) || 'crack'] || RUNGS.crack)[0]); }, nextToBig = lt => LOT.some((o, j) => people[j] && o.z === lt.z && Math.abs(o.x - lt.x) < 14 && o !== lt && rungOf(people[j]) >= 3);
     LOT.forEach((lt, k) => { const mb = people[k] || null, g = W3.group([lt.x, 0, lt.z], [0, lt.ry, 0]), nd = (mesh, mt, p, sz, r) => { const n = W3.node(mesh, mt, p, r || [0, 0, 0], sz); g.kids.push(n); return n; }, B = (mt, p, sz, r) => nd(m('box', G.box(1, 1, 1)), mt, p, sz, r), r = seeded(cid + ':' + k);
       const front = lt.z < 0 ? 1 : -1; // world z of "in front of the house" is lt.z + front * n
       if (mb) { const pl = root.PLACES && root.PLACES.byId(mb.hs), rk = RUNGS[(pl && pl.home) || 'crack'] || RUNGS.crack, rich = rk[0] >= 4, lead = !!mb.lead, w2 = rk[2] * (lead ? 1.15 : 1), h2 = rk[3] * (lead ? 1.1 : 1), on = !!mb.on;
@@ -100,9 +102,10 @@
       } else { // nobody lives here: an abandoned crack house, a burnt-out shell, or an empty lot
         const kind = r() < 0.12 ? 'lot' : r() < 0.22 ? 'burnt' : r() < 0.55 ? 'two' : 'one', faded = ['#6b6358', '#7a6a55', '#5a5f66', '#6d5a4a', '#5e6b5a', '#7a5a5a'][Math.floor(r() * 6)], w2 = 7 + r() * 2.5, h2 = kind === 'two' ? 6.2 : 4.2, tilt = (r() - 0.5) * 0.04;
         const graf = W3.canvasTex('hdGraf' + (k % 4), 256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); const T2 = ['NO CREW', 'RIP BIG T', 'OPEN 24/7', 'KEEP OUT', 'WE HERE', '4 SALE']; for (let n = 0; n < 2; n++) { x.save(); x.translate(60 + n * 120, 50 + n * 40); x.rotate((n - 0.5) * 0.2); x.font = 'italic 900 30px Impact'; x.fillStyle = ['#ef4444', '#22d3ee', '#a3e635', '#f472b6'][(k + n) % 4]; x.fillText(T2[(k * 3 + n) % T2.length], -50, 0); x.restore(); } });
+        const crowd = nextToBig(lt);
         if (kind === 'lot') { for (let n = 0; n < 6; n++) B(toon(['#6b6358', '#4a4440', '#8a7a6a'][n % 3]), [(r() - 0.5) * 8, 0.25, (r() - 0.5) * 6], [0.6 + r() * 1.4, 0.3 + r() * 0.4, 0.6 + r() * 1.2], [0, r() * 3, 0]);
-          if (r() < 0.6) { B(toon('#2a2522'), [0, 0.8, 0], [4.4, 1.0, 1.9], [0, 0.4, 0]); B(toon('#1a1614'), [0, 1.55, 0], [2.4, 0.6, 1.7], [0, 0.4, 0]); solid([lt.x, 0.8, lt.z], [4.6, 1.6, 4.6]); } // a burnt-out car
-          B(toon('#6b4f2a'), [-4, 0.7, 2.6], [0.1, 1.4, 0.1]); const fs = W3.canvasTex('hdForSale', 128, 96, (x, w, h) => { x.fillStyle = '#f5f5f4'; x.fillRect(0, 0, w, h); x.fillStyle = '#b91c1c'; x.font = '900 30px Impact'; x.textAlign = 'center'; x.fillText('FOR', w / 2, 40); x.fillText('SALE', w / 2, 78); }); B(W3.mat([1, 1, 1], { tex: fs, unlit: true }), [-4, 1.5, 2.65], [1.1, 0.8, 0.05]); }
+          if (r() < 0.6 && !crowd) { B(toon('#2a2522'), [0, 0.8, 0], [4.4, 1.0, 1.9], [0, 0.4, 0]); B(toon('#1a1614'), [0, 1.55, 0], [2.4, 0.6, 1.7], [0, 0.4, 0]); solid([lt.x, 0.8, lt.z], [4.6, 1.6, 4.6]); } // a burnt-out car
+          if (!crowd) { B(toon('#6b4f2a'), [-4, 0.7, 2.6], [0.1, 1.4, 0.1]); const fs = W3.canvasTex('hdForSale', 128, 96, (x, w, h) => { x.fillStyle = '#f5f5f4'; x.fillRect(0, 0, w, h); x.fillStyle = '#b91c1c'; x.font = '900 30px Impact'; x.textAlign = 'center'; x.fillText('FOR', w / 2, 40); x.fillText('SALE', w / 2, 78); }); B(W3.mat([1, 1, 1], { tex: fs, unlit: true }), [-4, 1.5, 2.65], [1.1, 0.8, 0.05]); } }
         else { const burnt = kind === 'burnt', wc = toon(burnt ? '#1f1c1a' : faded, { spec: 0.15 }); B(wc, [0, h2 / 2, 0], [w2, h2, 6], [0, 0, tilt]);
           if (!burnt) { B(toon('#3b2f2a'), [0, h2 + 0.2, 0], [w2 + 0.6, 0.4, 6.6], [0, 0, tilt * 2 + (r() - 0.5) * 0.12]); if (r() < 0.5) B(toon('#2a2018'), [w2 * 0.25, h2 + 0.5, 0.5], [w2 * 0.35, 0.9, 3], [0.2, 0, 0.3]); } // a sagging roof, sometimes caved in
           else for (let n = 0; n < 4; n++) B(toon('#0d0b0a'), [(n - 1.5) * w2 / 4, h2 + 0.2, (r() - 0.5) * 3], [0.25, 0.8 + r(), 5.6], [0, 0, (r() - 0.5) * 0.5]); // burnt rafters
