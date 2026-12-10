@@ -17,8 +17,8 @@
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "5dfe4a5bfdce889f5f588f766b4ff75dec8e996c290bc74fa11fb3fce76050ad",
-   "size": 332384
+   "sha256": "79087a3f65a34c98a07fa3157c92a405a62fec04fe343128e9a65899d9d791c3",
+   "size": 333012
   },
   "play/js/arcade.js": {
    "sha256": "e40c0cf7c69b1a9bf68a555340ea9dc5d062671e1bb2033a57209217c497b5bd",
@@ -333,8 +333,8 @@
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "303c8d9f85de18e5feb1331cf04ac5ac74cfbba0df21411c0131f3cbff1e4056",
-   "size": 58133
+   "sha256": "237dcb3cb853d4eceb5ea07cf9cce35ebfb13735f9e82191547e47ac3fb648a1",
+   "size": 58304
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -372,8 +372,264 @@
    "sha256": "d2d4bb21077ba1b534570186438d2d9da67ece0705bfd471e856312d779159c4",
    "size": 265
   },
+  "play/previews/blackjack.jpg": {
+   "sha256": "594e1d5b89a69bb0a02d6e248e6dc5082a557beb7072ad7757d7a6dfff48cf63",
+   "size": 15935
+  },
+  "play/previews/blackjack.mp4": {
+   "sha256": "6fa2008e7b1f93798385539886199f629a9aab2a89cf7d2d196e24768069b6ca",
+   "size": 31872
+  },
+  "play/previews/ceelo.jpg": {
+   "sha256": "fbb5ac7a5fdda0f9bad6ad04d425cbe856afc516e3940377fb5d28c5a7643cdf",
+   "size": 22795
+  },
+  "play/previews/ceelo.mp4": {
+   "sha256": "c841364943db6a53155f2bcae2c26d7529d5dea48dfe14afa8356cc95f008696",
+   "size": 41440
+  },
+  "play/previews/checkers.jpg": {
+   "sha256": "0fdc6817ea69d463c4f74c83dd7d4d6a10431ba7e1f3ae1a4a28039195a9c5e0",
+   "size": 16345
+  },
+  "play/previews/checkers.mp4": {
+   "sha256": "6765577b424c0553936044abe1829986f4ba00a2491ebf42069bbf90f3c8ba37",
+   "size": 17063
+  },
+  "play/previews/chess.jpg": {
+   "sha256": "036ed7fb73b9538ede0af0f698c91eb78622b18519582b529207d2c5d05e780e",
+   "size": 19153
+  },
+  "play/previews/chess.mp4": {
+   "sha256": "b282ae42807b80674bb17d88b09691289c8196880513e59865935155393a7cb0",
+   "size": 19997
+  },
+  "play/previews/craps.jpg": {
+   "sha256": "757399393e9a4b0d21985c8fc382f9bc1cecd4071f231f4aa8acac5646e0410c",
+   "size": 20831
+  },
+  "play/previews/craps.mp4": {
+   "sha256": "63c3ba9f9d9d9969be81507750124ff4ab3c5f3c0a979f46b630b8c6cef6a3ea",
+   "size": 52794
+  },
+  "play/previews/dom21.jpg": {
+   "sha256": "8d7deeb4cf956772324e8af231d5db650a7b32d73bc043b793e904d3e29ac39f",
+   "size": 19584
+  },
+  "play/previews/dom21.mp4": {
+   "sha256": "d7ff5ba82a96c3c210152be3b364f98c85b97048168955a5d378a520409a853c",
+   "size": 31747
+  },
+  "play/previews/dominoes_block.jpg": {
+   "sha256": "602163ebf9d299a3d23a7d6ac34667e9e685633a966ae3e828fb4955cb90108e",
+   "size": 18136
+  },
+  "play/previews/dominoes_block.mp4": {
+   "sha256": "37b136f840987e8cbb7add21c7decdf5b60a3a079ff7e2a67ced6a4ac932c793",
+   "size": 23594
+  },
+  "play/previews/dominoes_draw.jpg": {
+   "sha256": "8983971a12b0da1e6c34b3fffae190c89296423a455f9e6cbb9666333015ced7",
+   "size": 18723
+  },
+  "play/previews/dominoes_draw.mp4": {
+   "sha256": "a1233bd67a3a3db2f54b57648d31a756aa77df0b024b908f8892155ac87c8286",
+   "size": 25195
+  },
+  "play/previews/dominoes_fivesthrees.jpg": {
+   "sha256": "02b665981968efc8a55dc7df4d55d3aca69a4777be1880528068f48a54dce80a",
+   "size": 18936
+  },
+  "play/previews/dominoes_fivesthrees.mp4": {
+   "sha256": "f87ccd66e8d14e3718fbab8398061fff9734fe275c4e8d478155cd96af840f68",
+   "size": 24162
+  },
+  "play/previews/dominoes_muggins.jpg": {
+   "sha256": "d25622565d89cd689b4a80c4f408564c3f9718cf485d8330bc8a91eeefb260eb",
+   "size": 18552
+  },
+  "play/previews/dominoes_muggins.mp4": {
+   "sha256": "a1918eb989f9aa4eed7b9dcb5cf49027e9940e1a619a7de284fcc52025c0fec5",
+   "size": 22623
+  },
+  "play/previews/dominoes_prison.jpg": {
+   "sha256": "369fa5dd3c919ddb74bb1b6a50ff8ad2ab3df781aed77f8a4b4af185e344c3ca",
+   "size": 18796
+  },
+  "play/previews/dominoes_prison.mp4": {
+   "sha256": "056a80cf187ec784096e4687d07de97294ab0cdbb42eeb680589f9fd2c6a0d9d",
+   "size": 23624
+  },
+  "play/previews/hoodopoly.jpg": {
+   "sha256": "d919a6d11614939d57552b0c7807c2d865b609604281712d89a95e1601024151",
+   "size": 24831
+  },
+  "play/previews/hoodopoly.mp4": {
+   "sha256": "ab8c1841962e1771d3d13e971fcfc07ec7c7f666165271a9dc01c4cb077bb2d5",
+   "size": 133583
+  },
+  "play/previews/hoops.jpg": {
+   "sha256": "1ee4f95ff3321f85a0e8ab07399a04315d18b06b22d890556dc43559707a5131",
+   "size": 12209
+  },
+  "play/previews/hoops.mp4": {
+   "sha256": "3fc03de6d6cd4d4f9aaeaa3592523c6b0ede5ba6beda2330b5fe706797bc4ecf",
+   "size": 27851
+  },
+  "play/previews/pitch.jpg": {
+   "sha256": "350ddb9afab150628da963aee6a67985efa378f76198369dc4c834a965101db9",
+   "size": 17425
+  },
+  "play/previews/pitch.mp4": {
+   "sha256": "602c6e2619aaeec015ac0626bceedb845102a8cf2740ea7596a042bad5537445",
+   "size": 21148
+  },
+  "play/previews/pittypat.jpg": {
+   "sha256": "155855c868c7490c35d492b8704eed888b9102be95af7150763d600fb3b3422f",
+   "size": 20644
+  },
+  "play/previews/pittypat.mp4": {
+   "sha256": "9a5a567084229c312896b1549ed68e6548713f84dab1800ca16971f1b67a64de",
+   "size": 40556
+  },
+  "play/previews/poker_badugi.jpg": {
+   "sha256": "90fe3083222112d2c2b0b421f8470559371a128aa01329e82fdfafd876155786",
+   "size": 23331
+  },
+  "play/previews/poker_badugi.mp4": {
+   "sha256": "9fe0bf7f4982c44ee6ebb60d3939f0c18cb039fd58ec19421fc1ae966ead75dd",
+   "size": 44125
+  },
+  "play/previews/poker_dookie.jpg": {
+   "sha256": "e9e49d10b78eb431498d4868544f2a6434c285b5bd364608d40b7d0152e313ad",
+   "size": 23789
+  },
+  "play/previews/poker_dookie.mp4": {
+   "sha256": "81aa117e295d812626bfe97c0c21334515f0acd67c36e0710b75645580e3f055",
+   "size": 39240
+  },
+  "play/previews/poker_draw.jpg": {
+   "sha256": "673ada1587f16ca91cd66410987f81b2dac5a89d43621af4296f0efd5938c0d6",
+   "size": 22734
+  },
+  "play/previews/poker_draw.mp4": {
+   "sha256": "7baa5d60feebc39cb11df78c6911e457875fffbe96f1076d370793c7a2ce5012",
+   "size": 33835
+  },
+  "play/previews/poker_holdem.jpg": {
+   "sha256": "4273d70a6c6ec5dfb4d912cd67cad1ba414f9762803a2d2f3d5bfe56be009fe6",
+   "size": 20747
+  },
+  "play/previews/poker_holdem.mp4": {
+   "sha256": "df0d54369a5d5581de07e0fb19964db27900f69546a1878f18a1b1dd43c31ccb",
+   "size": 44493
+  },
+  "play/previews/poker_omaha.jpg": {
+   "sha256": "fb222e64d186c17185156bba7c9ecb66faa9e67ad20ebc43b067fd6fb9261bd0",
+   "size": 22089
+  },
+  "play/previews/poker_omaha.mp4": {
+   "sha256": "f281f7f7cb2b123cf108eb01c7e17f83d30de998a61e4e7d07e2acf5a8f810ea",
+   "size": 42332
+  },
+  "play/previews/poker_stud5.jpg": {
+   "sha256": "ba67f9d9d9b2009cdf0f5f894bd01b632029b3ff6ba84d9942150afe7a184476",
+   "size": 24500
+  },
+  "play/previews/poker_stud5.mp4": {
+   "sha256": "6c399b8009305fa036bb1e939cbc30a8e8d3a22a1ed4cca7f51d0c4f352c25cf",
+   "size": 57662
+  },
+  "play/previews/poker_stud7.jpg": {
+   "sha256": "5f8447d943c3f662db8a8b3db4a730d8775def517b4e52980d66c09c1e9ecfbf",
+   "size": 22673
+  },
+  "play/previews/poker_stud7.mp4": {
+   "sha256": "59b0a79e716311757768d787c2f589f80da9cc8661ed7f12b67f0b065646ae77",
+   "size": 51654
+  },
+  "play/previews/poker_triple5.jpg": {
+   "sha256": "efa83e318e5315b5bee34d4d47e83bc884d1489aef6d9e9efc02a09ebeb8354f",
+   "size": 23347
+  },
+  "play/previews/poker_triple5.mp4": {
+   "sha256": "e7400ec9d7738f3e09aae6d3d0e86f48b70055d09c8ba5c706f7b0e4c02c6e87",
+   "size": 38174
+  },
+  "play/previews/poker_triple6.jpg": {
+   "sha256": "c47ad40145a102f325aec8547ebedcd3e626fbd82a531911bccdae2a80b2a35f",
+   "size": 23254
+  },
+  "play/previews/poker_triple6.mp4": {
+   "sha256": "40baa3daaa622202625c0ea617165a9edf0eb7c4ef2769c2436cd217c0a2b2f4",
+   "size": 55817
+  },
+  "play/previews/poker_triple6hi.jpg": {
+   "sha256": "ccb731bd0bdba95005354f64289dec87cd27c69607ef1edbeb32f4d064ccf581",
+   "size": 22661
+  },
+  "play/previews/poker_triple6hi.mp4": {
+   "sha256": "f412d8a56c37c30ce9c38eac7e883280ae1bc51000a128fc41dcbd1f1dbad7f8",
+   "size": 39884
+  },
+  "play/previews/scrabble.jpg": {
+   "sha256": "8a85be4396038a121b924f03202080652dae39c76f8f1413c3c34332ae5a081f",
+   "size": 22018
+  },
+  "play/previews/scrabble.mp4": {
+   "sha256": "09e3a04e5ddf6d57ec9bcaa2e07b3e4827f8d46c26da4a126078664ebb13f3e6",
+   "size": 22641
+  },
+  "play/previews/sicbo.jpg": {
+   "sha256": "e5e599337dfaf034093e97bcc8fa44f12f08a0b1b3360edf7175a39546b9cdce",
+   "size": 23596
+  },
+  "play/previews/sicbo.mp4": {
+   "sha256": "fe863749bff8525babe0ecd6fa7c2bc96e38b4f3127f25d2d66d1d6af989106a",
+   "size": 53179
+  },
+  "play/previews/spades.jpg": {
+   "sha256": "9b2b683d84de906005a380c068a326f268fc3817de18bf4eb23a9cb415e1de70",
+   "size": 23072
+  },
+  "play/previews/spades.mp4": {
+   "sha256": "52b65275c65bbbca583d850bff420fbb4692940c0876f17fd88b2cceedf12f21",
+   "size": 45222
+  },
+  "play/previews/spades_jokers.jpg": {
+   "sha256": "02b14734109d0f737b8354e25e0164f471d1eb86f7d9766e0edf57c7f2f3bb92",
+   "size": 22678
+  },
+  "play/previews/spades_jokers.mp4": {
+   "sha256": "2cc44cb69eb8cb813e6972c957a0f48f23ad06cfc018f376cad99154c9ced264",
+   "size": 45456
+  },
+  "play/previews/tunk.jpg": {
+   "sha256": "35ce04f66bf994a2aabd6b07368ccd00fc995db2183648eb6bb2217a2fdcb5e5",
+   "size": 23810
+  },
+  "play/previews/tunk.mp4": {
+   "sha256": "30f5c01602a44199d1578a663fc15d50a0db19151fbb5b4929aa9046488afad7",
+   "size": 34160
+  },
+  "play/previews/uno.jpg": {
+   "sha256": "26b8f71b51242e8e3339211254fa176a3f3ef2efbe6ca1d3c8c9b0815c739743",
+   "size": 13008
+  },
+  "play/previews/uno.mp4": {
+   "sha256": "1ea0a344f0e5f1da7414d5afbbebd0bc9582e980d491180a7f0d59a4a1d740e1",
+   "size": 65490
+  },
+  "play/previews/whist.jpg": {
+   "sha256": "d9060f40a34bde2ef5dfe2520a98846092d7e614f7f3246c68088b9ef43fb5be",
+   "size": 22527
+  },
+  "play/previews/whist.mp4": {
+   "sha256": "499e7eb95a798cb0af2c81e6c9fb99bdd9489bd6c11aa5f55d4f535ef646a990",
+   "size": 36485
+  },
   "play/wv.txt": {
-   "sha256": "ce8bafb38615aeb5d44ebbabe78ec14ac35a5de87bdc5ad5ea82a72656024ce4",
+   "sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
    "size": 4
   },
   "privacy.html": {
@@ -388,14 +644,14 @@
    "sha256": "6489d96772be13b9269d88ca41e30aa8bcf2c1e0e3eeb3e0e1f8376e2fab9872",
    "size": 83434
   },
-  "www-255.zip": {
-   "sha256": "f34dea486fc7116df39f66a75791c8da38cbb5a3440bbc0f0f192faa0115a37a",
-   "size": 2661977
+  "www-256.zip": {
+   "sha256": "e87f54d5fd99d2c7bdc93a89111fa072e11ddace87376ccd92050d73f91f106e",
+   "size": 4531047
   },
   "www.json": {
-   "sha256": "8026c04673424ead1391540bad26bb3a588884bbf75ba6d130760ff792e51e23",
+   "sha256": "ca565a1327a27118d6cbf5d6d78fd8a19a0ff57f49b8665a474cd9be17c9c10a",
    "size": 118
   }
  },
- "made": "2026-12-10T03:27:51Z"
+ "made": "2026-12-10T03:59:15Z"
 }
