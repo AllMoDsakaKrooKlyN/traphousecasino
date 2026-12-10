@@ -336,7 +336,7 @@ export class Hub {
     if (op === 'lbPut') { const me = pid(p.pid); if (!me) return json({ ok: false }); const St = this.state.storage, wk = Math.floor((now - 345600000) / 6048e5), name = clean(p.name, 14) || 'Player';
       let s = p.s, t = p.t; try { if (typeof s === 'string') s = JSON.parse(s); } catch (e) { s = {}; } try { if (typeof t === 'string') t = JSON.parse(t); } catch (e) { t = {}; } s = s && typeof s === 'object' ? s : {}; t = t && typeof t === 'object' ? t : {};
       const own = /^[a-f0-9]{32}$/.test(String(p.tok || '')) && await this.isOwner(String(p.tok));
-      if (own || p.pid === (await St.get('ownPid'))) { if (own) { await St.put('ownPid', me); const B = (await St.get('blocks')) || []; let n = 0; B.forEach((b, i) => { if (b && Array.isArray(b.mem) && b.mem.includes(me)) { B[i] = null; n++; } }); if (n) await St.put('blocks', B); } // the owner's dev account never shows on a board: take it off every one
+      if (own || p.pid === (await St.get('ownPid'))) { if (own) { await St.put('ownPid', me); const B = (await St.get('blocks')) || []; let n = 0; B.forEach((b, i) => { if (i !== 4 && b && Array.isArray(b.mem) && b.mem.includes(me)) { B[i] = null; n++; } }); if (n) await St.put('blocks', B); } // the owner's dev account never shows on a board: take it off every one
         for (const pre of ['lb_', 'lbw']) { const M = await St.list({ prefix: pre }); for (const [bk, L] of M) { if (Array.isArray(L) && L.some(x => x[0] === me)) await St.put(bk, L.filter(x => x[0] !== me)); } }
         return json({ ok: true, owner: 1 }); }
       this.lbAt = this.lbAt || new Map(); const news = [];

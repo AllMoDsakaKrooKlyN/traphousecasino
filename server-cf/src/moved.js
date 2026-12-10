@@ -23,7 +23,7 @@ const H = async (value, key) => new Uint8Array(await crypto.subtle.sign('HMAC', 
 const gzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 export const RELAY = 'https://script.google.com/macros/s/AKfycbxlyAqB-oaa_smm6arYZm3LGl31tfnIRVx_ujgwhjTfMV97Lniij5p-vQLf37UK6toH/exec';
-export const MOVED = new Set(['gtake', 'umake', 'ulogin', 'sess', 'acctN', 'mkcode', 'codes', 'redeem', 'stPut', 'blkGet', 'blkHit', 'blkSync', 'crewPicGet', 'crewPicPut', 'castSig',
+export const MOVED = new Set(['gtake', 'umake', 'ulogin', 'sess', 'acctN', 'mkcode', 'codes', 'redeem', 'stPut', 'blkGet', 'blkHit', 'blkSync', 'blkOwn', 'crewPicGet', 'crewPicPut', 'castSig',
   'gUrl', 'gcb', 'payCfg', 'payAdmin', 'paySave', 'payStart', 'payCheck', 'payManual', 'payInbox', 'payDecide', 'gImport', 'migStat']);
 
 // the same locks Google used (so copied accounts open the same way)
@@ -107,11 +107,18 @@ export async function moved(hub, op, p, now) {
     const l = Math.max(1, Math.min(999, Math.floor(+p.l || 1))), k = ['a', 'd', 'h', 'u', 's'].map(x => Math.max(0, Math.floor(+(st || {})[x] || 0)));
     if (k.reduce((t, x) => t + x, 0) > 3 * (l - 1)) return json({ ok: false, error: 'Too many points.' });
     await S.put('ps:' + id, [l].concat(k).join(',')); return json({ ok: true }); }
-  const blkPub = B => B.map(b => b ? { id: b.id, name: b.name, tag: b.tag, em: b.em, col: b.col, names: b.names || [], by: b.by || '', at: b.at, wins: b.wins || 0, safe: Math.max(0, (b.safe || 0) - now) } : null);
+  const blkPub = B => B.map(b => b ? { id: b.id, name: b.name, tag: b.tag, em: b.em, col: b.col, names: b.names || [], own: String(b.id || '').startsWith('OWN_'), by: b.by || '', at: b.at, wins: b.wins || 0, safe: Math.max(0, (b.safe || 0) - now) } : null);
   // for now the owner's dev account stays out of the block fights: any block its crew holds goes back to empty
   const blocks = async () => { if (!(await S.get('blkReset1'))) { await S.put('blocks', [null, null, null]); await S.put('blkReset1', Date.now()); } // one time: every city back to empty (the owner asked, Dec 6)
     const B = (await S.get('blocks')) || [null, null, null], op_ = await S.get('ownPid'); let n = 0;
     if (op_) B.forEach((b, i) => { if (i !== 4 && b && Array.isArray(b.mem) && b.mem.includes(op_)) { B[i] = null; n++; } }); /* the owner's crew may hold the main block (4) only */ if (n) await S.put('blocks', B); return B; };
+  // one time (the owner asked, Dec 10): the main Trap House block goes to the owner's character. Others can still challenge for it after.
+  if (op === 'blkOwn') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !hub.isOwner || !(await hub.isOwner(tok))) return json({ ok: false, error: 'Owner only.' });
+    if (await S.get('blkMainGiven')) return json({ ok: true, done: true, blocks: blkPub(await blocks()) });
+    const B = await blocks(), c = await crewOf(), nm = clean(p.name, 14) || 'Owner';
+    B[4] = c ? { id: String(c.code || c.id).toUpperCase(), by: nm, name: c.name, tag: c.tag, em: c.em, col: c.col, mem: (c.mem || []).map(m => m.pid).filter(String).slice(0, 100), names: (c.mem || []).map(m => String(m.name || '').slice(0, 14)).slice(0, 30), at: now, wins: 0, safe: 0 }
+      : { id: 'OWN_' + String(p.pid || '').slice(0, 40), by: nm, name: nm, tag: '👑', em: '👑', col: '#ffcc33', mem: [String(p.pid || '')], names: [nm], at: now, wins: 0, safe: 0 };
+    await S.put('blocks', B); await S.put('blkMainGiven', now); return json({ ok: true, given: true, blocks: blkPub(B) }); }
   if (op === 'blkGet') return json({ ok: true, blocks: blkPub(await blocks()) });
   const crewOf = async () => { const r = await hub.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'crewMine', tok: String(p.tok || ''), pid: String(p.pid || ''), name: String(p.name || '') }) })).then(x => x.json()).catch(() => null); return r && r.crew; };
   const pow = async (ids, side) => { let t = 0; for (const id of ids) { const s = await stOf(id); t += 10 + s.l * 0.5 + (side === 'a' ? s.a : s.d) * 3 + s.h * 1.5 + s.s; } return Math.round(t); };

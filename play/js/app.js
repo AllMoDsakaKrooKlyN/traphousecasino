@@ -1338,6 +1338,12 @@
         if (!free) { if (left > 0) S.nameLeft = left - 1; else S.nameCards = cards - 1; }
         S.set.name = v; names[0] = v; save(); closeDialog(); sfx('coin'); toast('Your name is ' + esc(v) + ' now.'); then && setTimeout(then, 50); }; }, 0);
   }
+  /* every signed-in player needs a real name (or friends see "You"): use the login username if they made one, otherwise ask them to pick it */
+  let NAMEASK = 0;
+  function nameFix() { if (!nameUnset() || !S.acct || !S.acct.tok) return; const u = /^@/.test(S.acct.email || '') ? S.acct.email.slice(1).replace(/[<>]/g, '').trim().slice(0, 14) : '';
+    if (u.length >= 2) { S.set.name = u; names[0] = u; save(); cloudSave(false); toast('Your name is ' + esc(u) + '. Change it in ⚙️ Settings.'); return; }
+    if (NAMEASK++ || $('dlg').classList.contains('on') || $('termsGate')) { NAMEASK = 0; return; } changeName(() => { if (!nameUnset()) cloudSave(false); }); }
+  setInterval(() => { if (!document.hidden && mode === 'home' && !NAMEASK) nameFix(); }, 6000);
   function friendsMenu() {
     const nm = esc(S.set.name || '');
     dialog('<h3>👥 Play with friends</h3><p>Play online with 1, 2 or 3 friends. Empty seats get a computer player.</p>' +
@@ -2105,7 +2111,7 @@
     freePart: () => { if (!window.CARS) return ''; const cats = CARS.ORDER.slice(1, 15), c = cats[Math.floor(Math.random() * cats.length)], L = CARS.G[c].list.filter(x => x[2] > 0 && x[2] < 5000 && !owned(c, x[0])); if (!L.length) return ''; const it = L[Math.floor(Math.random() * L.length)]; S.own[c + ':' + it[0]] = 1; save(); return it[1]; } });
   function gameNameOf(id) { if (id === 'whist') return '🂡 Bid Whist'; if (id === 'spades') return '♠ Spades'; const g = TG() && TG().GAMES.find(x => x.id === id); return g ? g.icon + ' ' + g.name : String(id); }
   if (window.TERMS) TERMS.attach({ state: () => S, save: () => save(), sfx, toast, dialog, pid: () => myPid(), google: () => googleStart(), call: async (op, p) => { const body = JSON.stringify(Object.assign({ op }, p || {})), f = (() => { try { return fastSrv(); } catch (e) { return ''; } })(); if (f) { try { const r = await fetch(f, { method: 'POST', body }); return await r.json(); } catch (e) {} } const r = await fetch(NET_URL, { method: 'POST', body }); return r.json(); }, // passwords go in the body, never in the address
-    signedIn: (acct, data) => { S.acct = acct; save(); paintAcct(); paintCoins(); if (data) { applyCloud(data); S.cloudAt = data.at || Date.now(); save(); paintCoins(); } else cloudSave(false); } });
+    signedIn: (acct, data) => { S.acct = acct; save(); paintAcct(); paintCoins(); if (data) { applyCloud(data); S.cloudAt = data.at || Date.now(); save(); paintCoins(); } else cloudSave(false); setTimeout(nameFix, 1500); } });
   if (window.LB) LB.attach({ state: () => S, save: () => save(), sfx, dialog, toast, pid: () => myPid(), name: () => S.set.name || 'Player', tok: () => (S.acct && S.acct.tok) || '', isOwner: () => isOwner(), friendRequest: (p, n) => friendRequest(p, n), call: (op, p) => callHome(myPid(), op, p) });
   if (window.PROFILE) PROFILE.attach({ report: o => reportAsk(o), muteSet, isMuted, isBlocked, state: () => S, save: () => save(), pid: () => myPid(), name: () => S.set.name || 'You', lookJson: () => myLookJson(), isFriend: pid => !!(S.friends || []).find(f => f.pid === pid && !f.pending), gameName: gameNameOf,
     friendRequest: (pid, name) => friendRequest(pid, name).then(() => { try { paintNetPlates(); } catch (e) {} }), dialog, toast, camTo: (pos, at, fov) => { camTarget = { pos, at, fov: fov * Math.PI / 180 }; }, inGame: () => mode === 'game',

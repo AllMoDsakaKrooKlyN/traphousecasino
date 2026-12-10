@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [259, 'Real names', ['✏️ Everybody gets asked to pick their name, so friends lists show real names instead of "You". If you made a login, your username is used.', '🔧 Bug fixes and maintenance.']],
     [258, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [257, 'Smoother live rooms', ['🔧 Bug fixes and maintenance.']],
     [256, 'Game previews', ['🎬 The game list has a real picture on every game, and tapping one plays a short clip of it, so you can see what it is before you play.']],
