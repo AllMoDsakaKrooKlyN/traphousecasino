@@ -225,5 +225,7 @@
     if (W.lit && !A.net() && W.holder === 0 && Date.now() - W.since > 25000 && !(W.called && W.called[0])) { W.called = { 0: 1 }; const who = 1 + Math.floor(Math.random() * 3); A.bubble(who, '💬 ' + esc(CALLOUT[Math.floor(Math.random() * CALLOUT.length)]), 3500); }
     if (W.lit && Date.now() - W.since > 120000) { W.lit = false; W.holder = -1; A.toast('🌿 The blunt’s done.'); if (A.net()) A.send('wd.out'); } }, 1000);
 
-  root.WEED = { fxHit: (thc, k) => fxHit(thc, k), st: () => S(), save: () => A && A.save(), FXD, fxSet, lit: () => !!W.lit, passTo: to => { if (W.holder === 0) give(to, true); }, high: highNow, say: t => A && A.say && A.say(t), budTex, pickBud, strainName: id => strainName(id), rollUp, roller, attach(a) { A = a; }, open, close, pickCigar, onMsg, STRAINS, light };
+  // leaving a game: the high and everything it did to the screen stop right away
+  function sober() { W.high = 0; W.highAt = 0; W.highUntil = 0; ['gl', 'game', 'hand'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.filter = ''; if (id === 'gl') e.style.transform = ''; } }); W.fxOn = null; const fz = document.getElementById('wdFuzz'); if (fz) fz.remove(); }
+  root.WEED = { sober, fxHit: (thc, k) => fxHit(thc, k), st: () => S(), save: () => A && A.save(), FXD, fxSet, lit: () => !!W.lit, passTo: to => { if (W.holder === 0) give(to, true); }, high: highNow, say: t => A && A.say && A.say(t), budTex, pickBud, strainName: id => strainName(id), rollUp, roller, attach(a) { A = a; }, open, close, pickCigar, onMsg, STRAINS, light };
 })(window);
