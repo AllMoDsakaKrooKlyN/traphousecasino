@@ -42,7 +42,8 @@
   }
   const $ = id => document.getElementById(id);
   function info(t) { $('tgInfo').innerHTML = t; }
-  function center(h) { $('tgCenter').innerHTML = h; }
+  // the middle of the table uses the "Cards on the table" size, your hand uses "Cards in your hand" (📐 Sizes)
+  function center(h) { const ce = $('tgCenter'); ce.innerHTML = h; const k = (root.ZCARD || 1) / zHand(); if (Math.abs(k - 1) > 0.01) ce.querySelectorAll('img[data-c]').forEach(im => { const hh = parseFloat(im.style.height); if (hh) im.style.height = (hh * k) + 'px'; }); }
   function plate(l, t) { A.plateText(l, t); }
   const zHand = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zHand')) || 1; // the card size setting
   const cardH = () => Math.min(innerHeight * 0.24, 130) * zHand();
@@ -53,8 +54,8 @@
   // what you've got right now, shown just to the right of your cards
   const handLabel = t => { let m = document.getElementById('tgHandName'); if (!m) { const tg = document.getElementById('tg'); if (!tg) return; m = document.createElement('div'); m.id = 'tgHandName'; m.style.cssText = 'position:absolute;bottom:14px;background:rgba(0,0,0,.72);border:2px solid #facc15;color:#fde68a;border-radius:14px;padding:5px 12px;font:900 15px system-ui;pointer-events:none;white-space:nowrap'; tg.appendChild(m); }
     m.style.display = t ? '' : 'none'; if (!t) return; m.textContent = '🃏 ' + t; requestAnimationFrame(() => { const its = document.querySelectorAll('#tgHand .it'), r = its.length && its[its.length - 1].getBoundingClientRect(); if (r && r.width) m.style.left = Math.min(innerWidth - m.offsetWidth - 8, r.right + 14) + 'px'; }); };
-  const cardImg = (c, h) => '<img class="tgCard" src="' + DECKS.cardURL(A.deck(), c) + '" style="height:' + (h || cardH()) + 'px">';
-  const backImg = h => '<img class="tgCard" src="' + DECKS.cardURL(A.deck(), null) + '" style="height:' + (h || cardH() * 0.7) + 'px">';
+  const cardImg = (c, h) => '<img class="tgCard" data-c="1" src="' + DECKS.cardURL(A.deck(), c) + '" style="height:' + (h || cardH()) + 'px">';
+  const backImg = h => '<img class="tgCard" data-c="1" src="' + DECKS.cardURL(A.deck(), null) + '" style="height:' + (h || cardH() * 0.7) + 'px">';
   // shows my hand; resolves with {i} (a hand item) or {b} (a dock button)
   function ask(items, render, opts) {
     opts = opts || {}; const legal = opts.legal || (() => true), multi = !!opts.multi, sel = new Set(opts.sel || []);
@@ -98,7 +99,7 @@
     x.fillStyle = '#fff'; x.font = '900 22px system-ui'; x.fillText(lab || 'W', 20, 24); x.save(); x.translate(W - 20, H - 24); x.rotate(Math.PI); x.fillText(lab || 'W', 0, 0); x.restore();
     return (unoCache[k] = cv.toDataURL());
   }
-  const unoImg = (c, h) => '<img class="tgCard" src="' + unoURL(c) + '" style="height:' + (h || cardH()) + 'px">';
+  const unoImg = (c, h) => '<img class="tgCard" data-c="1" src="' + unoURL(c) + '" style="height:' + (h || cardH()) + 'px">';
   const unoPts = c => /\d/.test(c.v) ? +c.v : c.c === 'W' ? 50 : 20;
   async function uno(run, mode) {
     const hood = mode !== 'regular'; let stack = 0;
