@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [261, 'Friends on phones', ['👥 The new Friends buttons show on phone screens too.']],
     [260, 'New friends list', ['👥 Friends opens like the chat now: everybody in a bubble, whoever is on shows first, and you can search.', '🎨 The game switch button on the main screen is easier to see.', '🔧 Bug fixes and maintenance.']],
     [259, 'Real names', ['✏️ Everybody gets asked to pick their name, so friends lists show real names instead of "You". If you made a login, your username is used.', '🔧 Bug fixes and maintenance.']],
     [258, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
