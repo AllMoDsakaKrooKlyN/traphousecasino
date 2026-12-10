@@ -297,7 +297,7 @@ export class Hub {
     // a light 'still here' ping every 3 minutes from every open game: that's what "playing right now" counts
     if (op === 'acctAll') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
       const L = []; for (const [k, v] of await this.state.storage.list({ prefix: 'seen_', limit: 3000 })) { const id = k.slice(5), o = this.on.get(id), on = !!(o && now - o.at < 4 * 60000); L.push({ pid: id, name: (o && o.name) || (v && v.name) || '', at: typeof v === 'number' ? v : (v && v.at) || 0, last: on ? now : (v && v.last) || (typeof v === 'number' ? v : 0), on, code: on && o.open ? o.code || '' : '' }); }
-      return json({ ok: true, list: L }); }
+      return json({ ok: true, list: L, total: (await this.state.storage.get('acctN')) || 0 }); }
     if (op === 'srvWho') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' });
       const L = new Map(); for (const [k, v] of this.on.entries()) if (now - v.at < 10 * 60000) L.set(k, { pid: k, name: v.name, at: v.at, where: v.code ? 'table ' + v.code : '' }); for (const r of TH_ROOMS) for (const w of this.state.getWebSockets(r)) { const x = w.deserializeAttachment(); if (x && x.pid) L.set(x.pid, Object.assign(L.get(x.pid) || { pid: x.pid, name: x.name, at: now }, { where: r })); }
       return json({ ok: true, list: [...L.values()].sort((a, b) => b.at - a.at).slice(0, 500) }); }

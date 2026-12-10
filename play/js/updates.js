@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [263, 'Friends list times', ['👥 Friends lists show exactly how long ago someone was on (minutes, hours or days).']],
     [262, 'Friends buttons everywhere', ['👥 The Friends button sits next to 💬 Chat on every screen, phone or PC, and opens the same friends list for everybody.']],
     [261, 'Friends on phones', ['👥 The new Friends buttons show on phone screens too.']],
     [260, 'New friends list', ['👥 Friends opens like the chat now: everybody in a bubble, whoever is on shows first, and you can search.', '🎨 The game switch button on the main screen is easier to see.', '🔧 Bug fixes and maintenance.']],
