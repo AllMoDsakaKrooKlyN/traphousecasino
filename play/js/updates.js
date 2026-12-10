@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [258, 'Maintenance', ['🔧 Bug fixes and maintenance.']],
     [257, 'Smoother live rooms', ['🔧 Bug fixes and maintenance.']],
     [256, 'Game previews', ['🎬 The game list has a real picture on every game, and tapping one plays a short clip of it, so you can see what it is before you play.']],
     [255, 'New game list + Hood Spades', ['🎮 New game list: pick from the 🏚️ Hood side or the 📘 Standard side and the game starts with those rules (no more asking which version). Games are grouped (Cards, Poker, Casino, Dice, Dominoes, Board games, Street) and tapping one shows what it is before you play.', '🃏 Hood Spades (Jokers & kitty) on the Hood side: Big Joker, Little Joker, Deuce of spades, then Ace. 54 cards with a 2-card kitty, and whoever has the 2 of clubs swaps 2 cards with it. Regular Spades is still there too.']],

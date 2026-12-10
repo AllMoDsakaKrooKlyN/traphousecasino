@@ -18,27 +18,30 @@ const TH_ROOMS = ['in1', 'in2', 'dr1', 'dr2', 'bb1', 'lm1', 'ck1', 'pl1', 'cb1',
 
 export default {
   async fetch(req, env) {
+    // spending cap: count this request; while the monthly cap is hit, answer "full" here without waking the hub (phones then use the free Google server)
+    const G = globalThis.__cap || (globalThis.__cap = { n: 0, off: false, chk: 0 }); G.n++;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url); let p = Object.fromEntries(url.searchParams);
     if (req.method === 'POST') { try { const t = await req.text(); if (t) p = Object.assign(p, JSON.parse(t)); } catch (e) {} }
-    if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return env.HUB.get(env.HUB.idFromName('main')).fetch(req);
+    if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') { if (G.off && Date.now() - G.chk < 300000) return new Response('capped', { status: 503 }); return env.HUB.get(env.HUB.idFromName('main')).fetch(req); }
     const op = String(p.op || '');
+    if (G.off && Date.now() - G.chk < 300000 && op !== 'srvStat') return json({ ok: false, error: 'full', full: true });
+    const hubFetch = async body => { body._wn = G.n; G.n = 0; const r = await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(body) }); G.off = r.headers.get('x-cap') === '1'; G.chk = Date.now(); return r; };
     // voice & video: relay servers (Cloudflare TURN) so phones can reach each other on any Wi-Fi or cell network. Needs the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets; without them it answers with nothing and phones use the free meeting-point servers only
     if (op === 'ice') { const now = Date.now(); if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return json({ ok: true, iceServers: [] });
       if (!globalThis.__ice || now - globalThis.__ice.at > 3600000) { try { const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', { method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) }); const j = await r.json(); if (j && j.iceServers) globalThis.__ice = { at: now, s: j.iceServers }; } catch (e) {} }
       return json({ ok: true, iceServers: (globalThis.__ice && globalThis.__ice.s) || [] }); }
     if (req.method === 'GET' && p.get) return page(p, env);
     if (req.method === 'GET' && p.code && p.state && !p.op) { // coming back from Google's sign-in page
-      const j = await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify({ op: 'gcb', code: p.code, state: p.state }) }).then(r => r.json()).catch(() => ({ ok: false }));
+      const j = await hubFetch({ op: 'gcb', code: p.code, state: p.state }).then(r => r.json()).catch(() => ({ ok: false }));
       return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trap House Casino</title><div style="font-family:system-ui;text-align:center;padding:40px;background:#140d22;color:#f4efff;min-height:100vh"><h2>' + (j.ok ? '✅ You’re signed in' : '⚠️ ' + String(j.error || 'Sign-in didn’t finish.').replace(/[<>&]/g, '')) + '</h2><p>' + (j.ok ? 'Go back to Trap House Casino. It finishes by itself.' : 'Go back to the game and try again.') + '</p></div>', { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
-    if (MOVED.has(op)) return env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
+    if (MOVED.has(op)) return hubFetch(p);
     if (!MINE.has(op)) { if (p.via === 'g') return json({ ok: false, error: 'Unknown request.' }); p.via = 'c'; // pass it through to Google (accounts, saves, payments, codes, old tables)
       try { const r = req.method === 'POST' ? await fetch(env.GOOGLE_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' }) : await fetch(env.GOOGLE_URL + '?' + new URLSearchParams(p).toString(), { redirect: 'follow' }); return new Response(await r.text(), { headers: CORS }); }
       catch (e) { return json({ ok: false, error: 'The main server didn’t answer.' }); }
     }
     if (op === 'tvHere' || op === 'tvList') { const ip = String(req.headers.get('cf-connecting-ip') || ''); p.net = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; } // TVs on the same Wi-Fi share one internet address
-    const hub = env.HUB.get(env.HUB.idFromName('main'));
-    return hub.fetch('https://hub/', { method: 'POST', body: JSON.stringify(p) });
+    return hubFetch(p);
   }
 };
 
@@ -76,6 +79,7 @@ export class Hub {
   thBroadcast(room, obj, skip) { const msg = JSON.stringify(obj); for (const w of this.state.getWebSockets(room)) if (w !== skip) { try { w.send(msg); } catch (e) {} } }
   thRoster(room) { return this.state.getWebSockets(room).map(w => w.deserializeAttachment()).filter(x => x && x.pid).map(x => { const q = this.thPos && this.thPos[room] && this.thPos[room].get(x.i); return { i: x.i, pid: x.pid, name: x.name, car: x.car, look: x.look, p: q || null }; }); }
   async webSocketMessage(ws, raw) {
+    if (this.env.ROLE !== 'rooms') await this.capTick(Date.now(), 0.05, 0);
     let m; try { m = JSON.parse(String(raw).slice(0, 14000)); } catch (e) { return; } const me = ws.deserializeAttachment() || {}, room = me.room, now = Date.now(), clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     if (!room) return;
     if (m.t === 'join' && !me.pid) { const pid = String(m.pid || '').toLowerCase(); if (!/^[a-z0-9]{12,32}$/.test(pid)) { ws.close(1008, 'bad id'); return; }
@@ -202,7 +206,25 @@ export class Hub {
       if (p.lead2 !== undefined) { const m = c.mem.find(x => x.pid === pid(p.lead2)); if (m) c.lead = m.kh; }
       await save(c); return json({ ok: true, crew: pub(c, kh) }); }
     return json({ ok: false, error: 'Unknown crew op.' }); }
+  // ---------- spending cap: keep Cloudflare inside what the $5 plan includes each month (stops at 90%) ----------
+  // included: 10M worker requests, 1M hub requests (20 room messages = 1), 400k GB-s hub time. Counted from when this went in.
+  async capGet() { if (!this.cap) { this.cap = (await this.state.storage.get('cap')) || { m: '', w: 0, d: 0, a: 0 }; this.capSaved = Date.now(); } return this.cap; }
+  async capTick(now, dreq, wreq) { const c = await this.capGet(), m = new Date(now).toISOString().slice(0, 7);
+    if (c.m !== m) { c.m = m; c.w = 0; c.d = 0; c.a = 0; c.off = false; }
+    c.a += Math.min(Math.max(0, now - (this.capLast || now)), 10000) / 1000; this.capLast = now; c.d += dreq; c.w += wreq;
+    c.off = c.w >= 9e6 || c.d >= 9e5 || c.a * 0.125 >= 360000;
+    if (now - this.capSaved > 60000) { this.capSaved = now; await this.state.storage.put('cap', c); } return c; }
+  capPub(c) { return { m: c.m, off: !!c.off, w: Math.round(c.w), d: Math.round(c.d), gbs: Math.round(c.a * 0.125), pw: c.w / 1e7, pd: c.d / 1e6, pg: c.a * 0.125 / 4e5 }; }
   async fetch(req) {
+    if (this.env.ROLE === 'rooms') return this.fetch0(req); // the free helper servers don't cost anything
+    const now = Date.now(), ws = (req.headers.get('Upgrade') || '').toLowerCase() === 'websocket';
+    let p = {}; if (!ws) p = await req.clone().json().catch(() => ({}));
+    const c = await this.capTick(now, 1, ws ? 1 : (+p._wn || 0));
+    if (c.off && ws) return new Response('capped', { status: 503 });
+    if (c.off && p.op !== 'srvStat') return new Response(JSON.stringify({ ok: false, error: 'full', full: true }), { headers: Object.assign({ 'x-cap': '1' }, CORS) });
+    const r = await this.fetch0(req); if (ws || !c.off) return r;
+    const r2 = new Response(r.body, r); r2.headers.set('x-cap', '1'); return r2; }
+  async fetch0(req) {
     if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') { const room = new URL(req.url).searchParams.get('room') || '';
       const hood = /^hd_[A-Z0-9]{4,8}$/.test(room) || /^is_[a-z0-9]{12,32}$/.test(room); if (!TH_ROOMS.includes(room) && !hood) return new Response('no such room', { status: 400 }); if (this.state.getWebSockets(room).length >= (hood ? 60 : TH_CAP[room] || 100)) { const pair = new WebSocketPair(); pair[1].accept(); pair[1].close(1013, 'full'); return new Response(null, { status: 101, webSocket: pair[0] }); }
       const pair = new WebSocketPair(); this.state.acceptWebSocket(pair[1], [room]); pair[1].serializeAttachment({ room }); return new Response(null, { status: 101, webSocket: pair[0] }); }
@@ -293,7 +315,7 @@ export class Hub {
     if (op === 'rptGet') { const tok = String(p.tok || ''); if (!/^[a-f0-9]{32}$/.test(tok) || !(await this.isOwner(tok))) return json({ ok: false, error: 'Only the owner.' }); return json({ ok: true, list: ((await this.state.storage.get('rpt')) || []).slice(-100).reverse() }); }
     if (op === 'srvStat') { const live = new Set([...this.on.entries()].filter(([k, v]) => now - v.at < 4 * 60000).map(([k]) => k)); for (const r of TH_ROOMS) for (const w of this.state.getWebSockets(r)) { const x = w.deserializeAttachment(); if (x && x.pid) live.add(x.pid); }
       { const day = new Date(now - 5 * 3600e3).toISOString().slice(0, 10); if (this.cday !== day) { this.cday = day; this.today = new Set((await this.state.storage.get('today_' + day)) || []); } } // read today's list from disk, even right after a restart
-      return json({ ok: true, hits: this.hits, online: live.size, today: this.today ? this.today.size : 0, ever: (await this.state.storage.get('seenN')) || 0 }); }
+      return json({ ok: true, cap: this.env.ROLE === 'rooms' ? null : this.capPub(await this.capGet()), hits: this.hits, online: live.size, today: this.today ? this.today.size : 0, ever: (await this.state.storage.get('seenN')) || 0 }); }
     if (op === 'srvClaim') { const key = String(p.key || ''); if (key.length < 32) return json({ ok: false, error: 'Bad key.' }); const have = await this.state.storage.get('key'); if (!have) { await this.state.storage.put('key', 'h:' + await sha('owner:' + key)); return json({ ok: true, claimed: true }); } return json(await this.keyOk(key) ? { ok: true } : { ok: false, error: 'This server was already set up for a different game.' }); }
     if (op === 'hi') { const me = pid(p.pid); if (!me) return json({ ok: false, error: 'Bad player id.' }); try { await seenMark(this, me, String(p.o) === '1', now); } catch (e) {}
       this.on.set(me, { name: clean(p.name, 14) || 'Player', at: now, code: String(p.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), open: String(p.open) === '1', hw: /^[hg]$/.test(p.hw) ? p.hw : '', hn: Math.max(0, Math.min(99, +p.hn || 0)) });
