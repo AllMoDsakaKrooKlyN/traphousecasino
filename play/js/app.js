@@ -338,8 +338,46 @@
   }
   // every game at the table: Bid Whist and Spades, plus the ones in tablegames.js (Poker opens its own list)
   const TG = () => window.TABLEGAMES;
-  function gameLabel() { if (S.game === 'whist') return ['🂡 Bid Whist', 'BID<br>WHIST']; if (S.game === 'spades') return ['♠ Spades', 'SPADES']; const g = TG() && TG().GAMES.find(x => x.id === S.game); if (!g) return ['🂡 Bid Whist', 'BID<br>WHIST']; const nm = g.id === 'poker' ? (TG().POKERS[S.gameSub] || 'Poker') : g.id === 'dominoes' ? ((TG().DOMS || {})[S.gameSub] || TG().DOMS.prison).split(' (')[0] + ' Dominoes' : g.name; return [g.icon + ' ' + nm, esc(nm).toUpperCase().replace(' ', '<br>')]; }
-  function chooseGame(then) {
+  function gameLabel() { if (S.game === 'whist') return ['🂡 Bid Whist', 'BID<br>WHIST']; if (S.game === 'spades') return [S.gameSub === 'jokers' ? '🃏 Spades · Jokers' : '♠ Spades', 'SPADES']; const g = TG() && TG().GAMES.find(x => x.id === S.game); if (!g) return ['🂡 Bid Whist', 'BID<br>WHIST']; const nm = g.id === 'poker' ? (TG().POKERS[S.gameSub] || 'Poker') : g.id === 'dominoes' ? ((TG().DOMS || {})[S.gameSub] || TG().DOMS.prison).split(' (')[0] + ' Dominoes' : g.name; return [g.icon + ' ' + nm, esc(nm).toUpperCase().replace(' ', '<br>')]; }
+  // the game list: a Hood side and a Standard side (the side you pick from decides the rules, so nobody gets asked again),
+  // every game once in its group, a colored panel behind it, and a preview box for whatever game you tap
+  const GP_GROUPS = [['🃏 Cards', ['whist', 'spades', 'tunk', 'pittypat', 'uno']], ['♠️ Poker', ['poker']], ['🎰 Casino', ['blackjack', 'dom21', 'sicbo']], ['🎲 Dice', ['ceelo', 'craps']], ['🁫 Dominoes', ['dominoes']], ['♟️ Board games', ['chess', 'checkers', 'hoodopoly', 'scrabble']], ['🏀 Street', ['hoops', 'pitch']]];
+  function chooseGame(then) { const T = TG() ? TG().GAMES : [], old = $('gPick'); if (old) old.remove();
+    let side = S.gameMode === 'regular' ? 'regular' : 'hood', sel = null;
+    const entries = () => { const out = []; for (const [gname, ids] of GP_GROUPS) { const L = []; for (const id of ids) {
+        if (id === 'whist') L.push({ id, sub: '', icon: '🂡', name: 'Bid Whist', how: 'Partners, books and bids: bid how many books your team takes, call trump (Uptown, Downtown or No Trump), and run the table to 7.' });
+        else if (id === 'spades') { L.push({ id, sub: '', icon: '♠', name: 'Spades', how: 'Partners bid how many books they’ll take; spades are always trump. Make your bid, don’t get set, first to the target wins.' }); if (side === 'hood' && side === 'hood') L.push({ id, sub: 'jokers', icon: '🃏', name: 'Spades · Jokers & kitty', how: 'Hood spades: both jokers are in and they’re spades. Big Joker, Little Joker, Deuce of spades, then Ace, King, Queen. 54 cards: 13 each and a 2-card kitty. Whoever has the 2 of clubs swaps 2 cards with the kitty.' }); }
+        else { const g = T.find(x => x.id === id); if (!g) continue; const nm = side === 'regular' ? String(g.name).replace(/^Hood /, '') : g.name;
+          if (g.sub && id === 'poker') for (const k of Object.keys(g.sub)) L.push({ id, sub: k, icon: g.icon, name: g.sub[k], how: (g.hows && g.hows[k]) || g.how || '' });
+          else if (id === 'dominoes') for (const k of Object.keys(TG().DOMS)) L.push({ id, sub: k, icon: g.icon, name: TG().DOMS[k], how: (g.hows && g.hows[k]) || '' });
+          else L.push({ id, sub: '', icon: g.icon, name: nm, how: (g.rules ? (side === 'hood' ? g.rules.hood : g.rules.regular) + ' ' : '') + (g.how || '') }); } }
+        if (L.length) out.push([gname, L]); } return out; };
+    const el = document.createElement('div'); el.id = 'gPick'; document.body.appendChild(el);
+    el.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))';
+    const close = () => el.remove();
+    const paint = () => { const E = entries(), cur = sel || (() => { for (const [, L] of E) for (const e of L) if (e.id === S.game && (!e.sub || e.sub === (S.gameSub || (e.id === 'dominoes' ? 'prison' : '')))) return e; return E[0][1][0]; })(); sel = cur;
+      el.innerHTML = '<div style="width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(160deg,#3b1d6e,#16324f 60%,#0f3d33);border:3px solid #ffcc33;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-family:system-ui;color:#fff">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px 6px"><button id="gpBack" class="btn ghost" style="width:auto;padding:6px 12px">‹ Back</button><b style="font:900 19px system-ui;color:#ffcc33;flex:1">Pick a game</b>' +
+        ['hood', 'regular'].map(k => '<button data-side="' + k + '" style="border:2px solid #ffcc33;border-radius:20px;padding:7px 14px;font:900 14px system-ui;cursor:pointer;' + (side === k ? 'background:#ffcc33;color:#1a1033' : 'background:rgba(0,0,0,.35);color:#ffcc33') + '">' + (k === 'hood' ? '🏚️ Hood' : '📘 Standard') + '</button>').join('') + '</div>' +
+        '<div style="display:flex;gap:10px;padding:0 12px 12px;min-height:0;flex:1">' +
+        '<div style="flex:1.4;overflow-y:auto;min-width:0;padding-right:4px">' + E.map(([gname, L]) => '<div style="font:900 14px system-ui;color:#ffe08a;margin:8px 0 5px">' + gname + '</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px">' +
+          L.map(e => { const on = e === cur; return '<button data-g="' + e.id + '" data-s="' + e.sub + '" style="text-align:left;border-radius:12px;padding:8px 9px;cursor:pointer;font:800 13.5px system-ui;color:#fff;border:2px solid ' + (on ? '#ffcc33' : 'rgba(255,255,255,.18)') + ';background:' + (on ? 'rgba(255,204,51,.28)' : 'rgba(0,0,0,.35)') + '"><span style="font-size:20px;display:block">' + e.icon + '</span>' + esc(e.name) + '</button>'; }).join('') + '</div>').join('') + '</div>' +
+        '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.35);border-radius:14px;padding:10px">' +
+          '<div id="gpPrev" style="position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0b0b14;display:flex;align-items:center;justify-content:center;font-size:64px">' + cur.icon + '</div>' +
+          '<b style="font:900 17px system-ui;color:#ffcc33">' + cur.icon + ' ' + esc(cur.name) + ' <small style="font:800 11px system-ui;opacity:.85;color:#fff;background:rgba(255,255,255,.12);border-radius:8px;padding:2px 6px;vertical-align:middle">' + (side === 'hood' ? '🏚️ Hood rules' : '📘 Standard rules') + '</small></b>' +
+          '<div style="font-size:13px;line-height:1.35;opacity:.92;overflow-y:auto;flex:1">' + esc(cur.how || '') + '</div>' +
+          '<button id="gpPlay" class="btn green" style="font-size:17px">▶ Play ' + esc(cur.name) + '</button></div></div></div>';
+      el.querySelector('#gpBack').onclick = () => { sfx('click'); close(); };
+      el.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { sfx('click'); side = b.dataset.side; sel = null; paint(); });
+      el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { sfx('click'); const E2 = entries(); for (const [, L] of E2) for (const e of L) if (e.id === b.dataset.g && e.sub === b.dataset.s) sel = e; const sc = b.closest('div[style*="overflow-y:auto"]'), y = sc ? sc.scrollTop : 0; paint(); const sc2 = el.querySelector('div[style*="flex:1.4"]'); if (sc2) sc2.scrollTop = y; });
+      el.querySelector('#gpPlay').onclick = () => { sfx('click'); S.game = cur.id; if (cur.sub || cur.id === 'spades') S.gameSub = cur.sub; S.gameMode = side; save(); paintHomeGame(); close(); then && then(); };
+      previewClip(el.querySelector('#gpPrev'), cur); };
+    paint(); }
+  // a short clip of the game in the preview box (if there is one for it yet)
+  function previewClip(box, e) { if (!box) return; const key = e.id + (e.sub ? '_' + e.sub : ''), u = 'https://allmodsakakrooklyn.github.io/traphousecasino/previews/' + key + '.mp4';
+    const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s';
+    v.onloadeddata = () => { v.style.opacity = '1'; try { v.play(); } catch (er) {} }; v.onerror = () => v.remove(); v.src = u; box.appendChild(v); }
+  function chooseGameOld(then) {
     const pick = (g, sub) => { S.game = g; if (sub) S.gameSub = sub; save(); paintHomeGame(); then && then(); };
     const T = TG() ? TG().GAMES : [], G0 = id => id === 'whist' ? ['🂡 Bid Whist', 'whist'] : id === 'spades' ? ['♠ Spades', 'spades'] : (g => g ? [g.icon + ' ' + g.name, g.id] : null)(T.find(x => x.id === id));
     const on = id => 'btn' + (S.game === id ? '' : ' ghost');
@@ -358,7 +396,7 @@
   }
   // the computer players talk trash now and then
   setInterval(() => { if (mode !== 'game' || NET.on || document.hidden || Math.random() > 0.35) return; const who = 1 + Math.floor(Math.random() * 3); bubble(who, '💬 ' + esc(trashLine()), 3200); }, 9000);
-  function paintHomeGame() { const [lab] = gameLabel(); const g = $('hGame'); if (g) g.textContent = lab + ' · switch'; }
+  function paintHomeGame() { let [lab] = gameLabel(); if (S.gameMode === 'regular') lab = lab.replace(/Hood /, ''); const g = $('hGame'); if (g) g.textContent = lab + (S.gameMode === 'regular' ? ' · standard' : '') + ' · switch'; }
   // the other games: same table, same people, drawn over the 3D scene
   // Every game shows in the public lobby: who's playing what. (Bid Whist and Spades are full online tables people can join;
   // the other games list as live, with watching and joining added game by game.)
@@ -415,6 +453,7 @@
     spades: { hood: 'Run a Boston (all 13 books) and you win the whole game right there. Nil is on. 10 bags costs you 100.', regular: 'Standard Spades: no Boston win, just points. Nil is on. 10 bags costs you 100.', set: { hood: { spBoston: true }, regular: { spBoston: false } } } };
   async function pickCardRules() {
     const R = CARD_RULES[S.game]; if (!R) return; const last = S.set['rules_' + S.game] || 'hood';
+    if (S.gameMode === 'hood' || S.gameMode === 'regular') { S.set['rules_' + S.game] = S.gameMode; Object.assign(S.set, R.set[S.gameMode]); save(); return true; } // picked from the Hood or Standard side: no asking
     const i = await dialog('<h3>' + (S.game === 'spades' ? '♠ Spades' : '🂡 Bid Whist') + '</h3><p class="sub" style="margin-bottom:6px">Pick the rules for this game.</p><div style="text-align:left;font-size:14px;line-height:1.4"><p><b>🏚️ Hood rules</b><br>' + R.hood + '</p><p><b>📘 Regular rules</b><br>' + R.regular + '</p></div>',
       (last === 'regular' ? [['📘 Regular rules', 'btn'], ['🏚️ Hood rules', 'btn green']] : [['🏚️ Hood rules', 'btn green'], ['📘 Regular rules', 'btn']]).concat([['‹ Back', 'btn ghost']]));
     if (i !== 0 && i !== 1) return false; // Back: picked the wrong game, don't start it
@@ -864,7 +903,7 @@
       for (let l = 1; l < 4; l++) { const s = t.seats[gl(l)]; names[l] = s.name; const lk = ANIME.randomLook(lr); looks[l] = s.look && !s.ai && s.look.anime ? Object.assign({}, lk, s.look) : lk; }
       G = t.rules && t.rules.game === 'spades' ? new SPADES.Spades(t.rules, rnd) : new Game(t.rules, rnd); G.dealer = lc(G.dealer);
     } else
-    G = S.game === 'spades' ? new SPADES.Spades({ target: S.set.spTarget, boston: !!S.set.spBoston }) : new Game({ minBid: S.set.minBid, dealerStuck: S.set.dealerStuck, ntDouble: S.set.ntDouble, boston: S.set.boston, setRule: S.set.setRule, target: S.set.target });
+    G = S.game === 'spades' ? new SPADES.Spades({ target: S.set.spTarget, boston: !!S.set.spBoston, jokers: S.gameSub === 'jokers' }) : new Game({ minBid: S.set.minBid, dealerStuck: S.set.dealerStuck, ntDouble: S.set.ntDouble, boston: S.set.boston, setRule: S.set.setRule, target: S.set.target });
     if ($('gTalk')) $('gTalk').style.display = '';
     mode = 'game'; rebuildScene(); setCam('game'); show('game'); turnSeat = -1;
     $('plates').innerHTML = [1, 2, 3].map(i => '<div class="plate" id="pl' + i + '"><span class="nm">' + esc(names[i]) + '</span><span class="tm">' + (i === 2 ? 'Partner' : 'Opponent') + '</span></div>').join('');
@@ -1435,6 +1474,11 @@
       await banner('<div class="sub">Spades · hand ' + G.handNo + '</div><div class="big">' + esc(G.dealer === 0 ? 'You deal' : names[G.dealer] + ' deals') + '</div>', 900 * SPEED());
       for (let k = 1; k <= 13; k += 3) { tk(run); for (let i = 1; i < 4; i++) if (players[i].P) W3.fanCards(players[i].P, Math.min(13, k + 2), cardTex(null)); sfx('deal'); await sleep(120 * SPEED()); }
       paintHand(); tk(run);
+      if (G.kitty && G.kittyP >= 0) { const kp = G.kittyP; // hood spades: the 2 of clubs swaps 2 cards with the kitty
+        if (kp === 0 && !NET.on) { G.hands[0].push(...G.kitty); G.kitty = []; G.sortHand(G.hands[0]); paintHand(); const out = [];
+          for (let k = 0; k < 2; k++) { const h = G.hands[0]; const i = await dialog('<h3>🃏 You got the 2 of clubs</h3><p class="sub">The 2 kitty cards are in your hand. Put back ' + (k ? 'one more' : '2 cards') + ' (' + (k + 1) + ' of 2).</p>', h.map(c => ['<img src="' + DECKS.cardURL(S.deck, c) + '" style="height:52px;border-radius:4px">', 'btn ghost'])); tk(run); const c = h[i] || h[h.length - 1]; out.push(c.id); h.splice(h.indexOf(c), 1); G.kitty.push(c); }
+          G.sortHand(G.hands[0]); paintHand(); toast('Kitty swapped.'); }
+        else { G.takeKitty(kp, G.aiKitty(kp)); bubble(kp, '🃏 2 of clubs: swapped the kitty', 1600 * SPEED()); await sleep(500 * SPEED()); } }
       stage = 'bid';
       while (G.phase === 'bid') {
         tk(run); const p = G.turn; turnSeat = p;

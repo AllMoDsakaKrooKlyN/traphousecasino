@@ -8,21 +8,25 @@
   const teamOf = p => p % 2;
   const DEF = { target: 500, nilOn: true, bagLimit: 10 };
   function shuffle(a, rnd) { rnd = rnd || Math.random; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  function deck() { const d = []; for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push({ s, r, id: (RN[r] || r) + s }); return d; }
+  function deck(jk) { const d = []; for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push({ s, r, id: (RN[r] || r) + s }); if (jk) d.push({ s: 'S', r: 18, j: 'B', id: 'BJ' }, { s: 'S', r: 17, j: 'L', id: 'LJ' }); return d; } // hood: 54 cards, the jokers are spades
   class Spades {
     constructor(rules, rnd) { this.kind = 'spades'; this.rules = Object.assign({}, DEF, rules || {}); this.rnd = rnd || Math.random; this.scores = [0, 0]; this.bags = [0, 0]; this.dealer = Math.floor(this.rnd() * 4); this.handNo = 0; this.winner = null; this.trump = 'S'; this.dir = 'up'; }
     newHand() {
       this.handNo++; this.dealer = (this.dealer + 1) % 4;
-      const d = shuffle(deck(), this.rnd); this.hands = [[], [], [], []];
+      const jk = !!this.rules.jokers, d = shuffle(deck(jk), this.rnd); this.hands = [[], [], [], []];
       for (let i = 0; i < 52; i++) this.hands[(this.dealer + 1 + i) % 4].push(d[i]);
+      this.kitty = jk ? d.slice(52) : null; this.kittyP = jk ? this.hands.findIndex(h => h.some(c => c.id === '2C')) : -1; // whoever has the 2 of clubs swaps 2 cards with the kitty
       this.hands.forEach(h => this.sortHand(h));
       this.phase = 'bid'; this.bids = [undefined, undefined, undefined, undefined]; this.turn = (this.dealer + 1) % 4; this.bidCount = 0;
       this.taken = [0, 0, 0, 0]; this.books = [0, 0]; this.tricks = []; this.trick = []; this.played = []; this.broken = false; this.lastTrick = null; this.handResult = null; this.contract = null; this.voids = [{}, {}, {}, {}];
       return this;
     }
-    sortHand(h) { const o = { S: 0, H: 1, C: 2, D: 3 }; h.sort((a, b) => o[a.s] !== o[b.s] ? o[a.s] - o[b.s] : b.r - a.r); return h; }
+    sortHand(h) { const o = { S: 0, H: 1, C: 2, D: 3 }; h.sort((a, b) => o[a.s] !== o[b.s] ? o[a.s] - o[b.s] : this.pw(b) - this.pw(a)); return h; }
     effSuit(c) { return c.s; }
-    power(c) { return c.r; }
+    power(c) { return this.pw(c); }
+    pw(c) { if (this.rules && this.rules.jokers) { if (c.id === 'BJ') return 18; if (c.id === 'LJ') return 17; if (c.id === '2S') return 16; } return c.r; } // hood: big joker, little joker, deuce of spades, then ace
+    takeKitty(p, out) { if (!this.kitty || p !== this.kittyP) return; const h = this.hands[p]; h.push(...this.kitty); this.kitty = []; for (const id of out) { const i = h.findIndex(c => c.id === id); if (i >= 0) this.kitty.push(h.splice(i, 1)[0]); } while (h.length > 13) this.kitty.push(h.pop()); this.sortHand(h); }
+    aiKitty(p) { const h = this.hands[p].concat(this.kitty || []); return h.filter(c => c.s !== 'S').sort((a, b) => this.pw(a) - this.pw(b)).slice(0, 2).map(c => c.id); }
     ledSuit() { return this.trick.length ? this.trick[0].c.s : null; }
     placeBid(p, n) {
       if (this.phase !== 'bid' || p !== this.turn) throw new Error('Not your turn to bid.');
@@ -36,7 +40,7 @@
       if (!this.trick.length) { if (this.broken) return h.slice(); const non = h.filter(c => c.s !== 'S'); return non.length ? non : h.slice(); }
       const led = this.ledSuit(), f = h.filter(c => c.s === led); return f.length ? f : h.slice();
     }
-    beats(a, b, led) { if (a.s === b.s) return a.r > b.r; if (a.s === 'S') return true; return false; }
+    beats(a, b, led) { if (a.s === b.s) return this.pw(a) > this.pw(b); if (a.s === 'S') return true; return false; }
     trickWinner(trick) { trick = trick || this.trick; const led = trick[0].c.s; let w = trick[0]; for (const t of trick.slice(1)) if (this.beats(t.c, w.c, led)) w = t; return w; }
     playCard(p, id) {
       if (this.phase !== 'play' || p !== this.turn) throw new Error('Not your turn.');
@@ -75,21 +79,21 @@
     // ---------- computer players ----------
     aiBid(p) {
       const h = this.hands[p]; let est = 0;
-      for (const c of h) { if (c.s === 'S') { if (c.r >= 12) est += 1; else if (c.r >= 9) est += 0.5; } else { const len = h.filter(x => x.s === c.s).length; if (c.r === 14) est += len <= 5 ? 1 : 0.6; else if (c.r === 13) est += len <= 4 ? 0.7 : 0.3; } }
+      for (const c of h) { if (c.s === 'S') { if (this.pw(c) >= 12) est += 1; else if (this.pw(c) >= 9) est += 0.5; } else { const len = h.filter(x => x.s === c.s).length; if (this.pw(c) === 14) est += len <= 5 ? 1 : 0.6; else if (this.pw(c) === 13) est += len <= 4 ? 0.7 : 0.3; } }
       const sp = h.filter(c => c.s === 'S').length; if (sp >= 4) est += (sp - 3) * 0.6;
       for (const s of ['H', 'D', 'C']) { const n = h.filter(c => c.s === s).length; if (n === 0 && sp >= 2) est += 0.8; else if (n === 1 && sp >= 2) est += 0.4; }
       let n = Math.round(est);
-      if (n === 0 && this.rules.nilOn && !h.some(c => c.s === 'S' && c.r >= 11) && !h.some(c => c.r === 14)) return 0;
+      if (n === 0 && this.rules.nilOn && !h.some(c => c.s === 'S' && this.pw(c) >= 11) && !h.some(c => this.pw(c) === 14)) return 0;
       return Math.max(1, Math.min(13, n));
     }
     aiPlay(p) {
       const L = this.legalPlays(p), nil = this.bids[p] === 0, partner = (p + 2) % 4, partnerNil = this.bids[partner] === 0;
-      const low = a => a.slice().sort((a, b) => (a.s === 'S') - (b.s === 'S') || a.r - b.r)[0], high = a => a.slice().sort((a, b) => b.r - a.r)[0];
-      if (!this.trick.length) { if (nil) return low(L); const aces = L.filter(c => c.r === 14 && c.s !== 'S'); if (aces.length) return aces[0]; return partnerNil ? high(L) : low(L); }
+      const low = a => a.slice().sort((a, b) => (a.s === 'S') - (b.s === 'S') || this.pw(a) - this.pw(b))[0], high = a => a.slice().sort((a, b) => this.pw(b) - this.pw(a))[0];
+      if (!this.trick.length) { if (nil) return low(L); const aces = L.filter(c => this.pw(c) === 14 && c.s !== 'S'); if (aces.length) return aces[0]; return partnerNil ? high(L) : low(L); }
       const w = this.trickWinner(), led = this.ledSuit(), win = L.filter(c => this.beats(c, w.c, led));
       if (nil) { const under = L.filter(c => !this.beats(c, w.c, led)); return under.length ? high(under) : low(L); }
       if (w.p === partner && !partnerNil) { const nonWin = L.filter(c => !this.beats(c, w.c, led)); return low(nonWin.length ? nonWin : L); }
-      if (win.length) { const team = teamOf(p), need = (this.bids[p] || 0) + (this.bids[partner] || 0); if (this.books[team] >= need && !partnerNil && this.trick.length < 3) return low(L); return win.sort((a, b) => (a.s === 'S') - (b.s === 'S') || a.r - b.r)[0]; }
+      if (win.length) { const team = teamOf(p), need = (this.bids[p] || 0) + (this.bids[partner] || 0); if (this.books[team] >= need && !partnerNil && this.trick.length < 3) return low(L); return win.sort((a, b) => (a.s === 'S') - (b.s === 'S') || this.pw(a) - this.pw(b))[0]; }
       return low(L);
     }
   }

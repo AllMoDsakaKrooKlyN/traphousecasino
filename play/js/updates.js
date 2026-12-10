@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [255, 'New game list + Hood Spades', ['🎮 New game list: pick from the 🏚️ Hood side or the 📘 Standard side and the game starts with those rules (no more asking which version). Games are grouped (Cards, Poker, Casino, Dice, Dominoes, Board games, Street) and tapping one shows what it is before you play.', '🃏 Hood Spades (Jokers & kitty) on the Hood side: Big Joker, Little Joker, Deuce of spades, then Ace. 54 cards with a 2-card kitty, and whoever has the 2 of clubs swaps 2 cards with it. Regular Spades is still there too.']],
     [254, 'Last Card: bigger deck', ['🃏 Last Card has its own deck now: five colors (purple is new), numbers go up to 13, and the Wild and Wild +4 cards pick from all five colors. New card design too.']],
     [253, 'Name fix', ['🔧 Bug fixes and maintenance.']],
     [252, 'Card sizes and closet pictures', ['🃏 The 📐 Sizes sliders work in every card game now: “Cards in your hand” sizes your hand and “Cards on the table” sizes the cards in the middle, in Bid Whist, Spades, Poker, Last Card, Tunk, Blackjack and Pitty Pat.', '🖼️ Closet pictures are drawn the same way as the weed pictures now: flat little paintings of each piece (tops, hats, chains, earrings, watches, grillz, shades, piercings, sneakers), so they show up right away.']],

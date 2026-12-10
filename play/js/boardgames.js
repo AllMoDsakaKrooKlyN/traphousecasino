@@ -48,6 +48,7 @@
 
   /* Hood rules or Regular rules: picked before each game, remembered per game */
   async function rulesPick(g) {
+    { const st = A() && A().state && A().state(); if (st && (st.gameMode === 'hood' || st.gameMode === 'regular')) return st.gameMode; } // picked from the Hood or Standard side of the game list: no asking again
     const key = 'rules_' + g.id; let last = 'hood'; try { last = localStorage.getItem(key) || 'hood'; } catch (e) {}
     const i = await A().dialog('<h3>' + g.icon + ' ' + esc(g.name) + '</h3><p class="sub" style="margin-bottom:6px">Pick the rules for this game.</p>' +
       '<div style="text-align:left;font-size:14px;line-height:1.4"><p><b>🏚️ Hood rules</b><br>' + g.rules.hood + '</p><p><b>📘 Regular rules</b><br>' + g.rules.regular + '</p></div>',
