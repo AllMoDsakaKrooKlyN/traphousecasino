@@ -91,7 +91,7 @@
   }
   function connect() {
     if (!T.on) return; const u = (A.fast() || T.testFast).replace(/^http/, 'ws') + '?room=' + T.room[0];
-    let ws; try { ws = new WebSocket(u); } catch (e) { A.toast('Couldn’t get in.'); return; } T.ws = ws;
+    let ws; try { ws = (window.__bwWS && !T.testFast) ? window.__bwWS(T.room[0]) : new WebSocket(u); } catch (e) { A.toast('Couldn’t get in.'); return; } T.ws = ws;
     ws.onopen = () => { T.retry = 0; ws.send(JSON.stringify({ t: 'join', pid: A.pid(), name: A.name(), car: JSON.stringify(A.carPack()), look: A.lookJson() })); };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onMsg(m); };
     ws.onclose = () => { if (T.ws !== ws || !T.on) return; T.ws = null; if (++T.retry > 6) { A.toast('Lost the connection to the theater.'); return; } setTimeout(connect, 1500 * T.retry); };

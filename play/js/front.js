@@ -86,7 +86,7 @@
   function bx3(W3, scene, m, mat, p, s2) { scene.kids.push(W3.node(m('box', box(1, 1, 1)), mat, p, [0, 0, 0], s2)); }
   // ---------- the live lot: join while you're looking at it ----------
   function lotOn(on) { F.want = on; if (on && !F.ws && A.fast() && A.signedIn()) connect(); if (!on && F.ws) { const w = F.ws; F.ws = null; try { w.close(); } catch (e) {} F.roster = new Map(); } }
-  function connect() { let ws; try { ws = new WebSocket(A.fast().replace(/^http/, 'ws') + '?room=pl1'); } catch (e) { return; } F.ws = ws;
+  function connect() { let ws; try { ws = window.__bwWS ? window.__bwWS('pl1') : new WebSocket(A.fast().replace(/^http/, 'ws') + '?room=pl1'); } catch (e) { return; } F.ws = ws;
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', pid: A.pid(), name: A.name(), car: JSON.stringify(A.carPack()), look: A.lookJson() }));
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'hi') { F.me = m.you; F.roster = new Map((m.roster || []).map(p => [p.i, p])); F.full = false; if (m.lob && m.lob.cop) cop(m.lob.cop); A.rebuild(); }

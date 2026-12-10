@@ -28,7 +28,7 @@
   function close() { B.on = false; B.shop = null; B.prev = {}; const u = document.getElementById('stUI'); if (u) u.remove(); clearInterval(B.ping); try { if (B.ws) B.ws.close(); } catch (e) {} B.ws = null; }
 
   // ---------- everybody else on the Strip (live) ----------
-  function connect() { if (!B.on) return; const f = A.fast(); if (!f) return; let ws; try { ws = new WebSocket(f.replace(/^http/, 'ws') + '?room=st1'); } catch (e) { return; } B.ws = ws;
+  function connect() { if (!B.on) return; const f = A.fast(); if (!f) return; let ws; try { ws = window.__bwWS ? window.__bwWS('st1') : new WebSocket(f.replace(/^http/, 'ws') + '?room=st1'); } catch (e) { return; } B.ws = ws;
     ws.onopen = () => { B.retry = 0; ws.send(JSON.stringify({ t: 'join', pid: A.pid(), name: A.name(), car: JSON.stringify(A.carPack()), look: A.lookJson() })); B.sent = 0; };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'hi') { B.me_i = m.you; B.roster = new Map((m.roster || []).filter(p => p.i !== m.you).map(p => [p.i, p])); A.rebuild(); paintWho(); }
