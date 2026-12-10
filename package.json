@@ -1,0 +1,7 @@
+{
+  "name": "traphousecasino-rooms",
+  "private": true,
+  "description": "Only used by the free room servers (Railway, Render): builds and starts server-node. The game website itself doesn't use this.",
+  "scripts": { "build": "cd server-node && npm install --omit=dev", "start": "node server-node/server.js" },
+  "engines": { "node": ">=22" }
+}
