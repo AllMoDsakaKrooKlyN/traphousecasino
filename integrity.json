@@ -9,16 +9,16 @@
    "size": 166850
   },
   "play/index.html": {
-   "sha256": "cdf91e35735198356688940af43003c95735ae6c93a75fad12b5ad1a7afc64d0",
-   "size": 37594
+   "sha256": "18c7daef5f50a89d6e819574b5dadc17ca64f2e6683d9669732497fad02c982d",
+   "size": 37735
   },
   "play/js/anime.js": {
    "sha256": "2a613dc5367a41e5066c86d2560f685ca1d1b972b1871a88296428f35f94dd04",
    "size": 36150
   },
   "play/js/app.js": {
-   "sha256": "9b5b00054be370fd0cbcd970379dfdc42e0d326456965df77aef77228b865041",
-   "size": 336309
+   "sha256": "daed778254f395032dafb1c457d069bfb79eebaa29cac37ee5433d92c18dde5f",
+   "size": 342716
   },
   "play/js/arcade.js": {
    "sha256": "e40c0cf7c69b1a9bf68a555340ea9dc5d062671e1bb2033a57209217c497b5bd",
@@ -333,8 +333,8 @@
    "size": 6971
   },
   "play/js/updates.js": {
-   "sha256": "0cae46979cee904ebba85a293af55c8138308a5cdb52816afc879d42a84cddb5",
-   "size": 58646
+   "sha256": "63c961a5101a00c6297ea78f24126c8d8a34c49510d251e127f16d5694b6943a",
+   "size": 58893
   },
   "play/js/uprooms.js": {
    "sha256": "55131b78bbbb194676f45db2b8d0ca2f587bf68f98a5cc7c51e99de34cf5e13e",
@@ -629,7 +629,7 @@
    "size": 36485
   },
   "play/wv.txt": {
-   "sha256": "cc8153d5ad2763d9c094089908671d86d0dba25b58441ddb3f89c5a6596a8aa2",
+   "sha256": "a4a144adfc7753e93682285733402c2cc2afa2af9cd933aa06ea5f39d33fa6b8",
    "size": 4
   },
   "privacy.html": {
@@ -637,21 +637,21 @@
    "size": 1077
   },
   "server-cf/src/index.js": {
-   "sha256": "58fe978b0e18d9ffc34cd1ce3153b333d22487884835a25482cb32440169f045",
-   "size": 79058
+   "sha256": "30f9385be9e9493fd8827c1f64afefb563c692ca0605bc372b4958a1808bc3d1",
+   "size": 80229
   },
   "server.js": {
    "sha256": "6489d96772be13b9269d88ca41e30aa8bcf2c1e0e3eeb3e0e1f8376e2fab9872",
    "size": 83434
   },
-  "www-259.zip": {
-   "sha256": "a61372e7016dd6c0e51fe0905b7db7bab937c78e9b0a97fab0d56f03b2bac078",
-   "size": 4532504
+  "www-260.zip": {
+   "sha256": "d3ad4e9ce0d52e32c61871a5f3b59556c3f7672a71e81081efbd139c2fe4eeb8",
+   "size": 4534341
   },
   "www.json": {
-   "sha256": "d3f8dce5b93429aa6b1cd165b9c22002b977d8e000d7d7e9c8538142cec6a1aa",
+   "sha256": "cf4a7ce3536a2c6d325aaf813c64d63e13548f90295bee01df9b457ca546eca3",
    "size": 118
   }
  },
- "made": "2026-12-10T08:36:29Z"
+ "made": "2026-12-10T09:18:48Z"
 }
