@@ -22,21 +22,32 @@
     const d = { P: arr(Float32Array, g.P, g.nv * 3), N: arr(Float32Array, g.N, g.nv * 3), U: arr(Float32Array, g.U, g.nv * 2), J: arr(Float32Array, g.J, g.nv * 4), W: arr(Float32Array, g.W, g.nv * 4), I: arr(Uint16Array, g.I, g.ni) };
     for (const k of ['M1', 'M2', 'M3']) if (g[k] !== undefined) d[k] = arr(Float32Array, g[k], g.nv * 3);
     if (boy && g.mesh === 'Body') {
-      const B = g.B !== undefined ? arr(Float32Array, g.B, g.nv) : null, P = d.P;
+      const P = d.P, O = P.slice(), band = (v, a, b, c, e) => v <= a || v >= e ? 0 : v < b ? (v - a) / (b - a) : v > c ? (e - v) / (e - c) : 1;
       for (let i = 0; i < g.nv; i++) {
-        const x = P[i * 3], y = P[i * 3 + 1];
-        { const z = P[i * 3 + 2], ax = Math.abs(x); if (z > 0 && y > 0.82 && y < 1.0 && ax < 0.14) { const zp = 0.086 - (y - 0.82) * 0.2, w = Math.min(1, (y - 0.82) / 0.03, (1.0 - y) / 0.03) * Math.min(1, (0.14 - ax) / 0.03); if (z > zp) P[i * 3 + 2] = z - (z - zp) * w; } }
-        if (y > 0.93 && y < 1.15) P[i * 3] = x * (1 + 0.1 * Math.min(1, (y - 0.93) / 0.1));   // broader chest and shoulders
-        if (y > 0.55 && y < 0.85) P[i * 3] = P[i * 3] * (1 - 0.07 * Math.sin((y - 0.55) / 0.3 * Math.PI)); // straighter hips
+        let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const ax = Math.abs(x), sx = x < 0 ? -1 : 1;
+        // a man's build: straight waist, flat chest, slim hips, thicker arms, neck and calves (the girl body stays as it was)
+        if (ax < 0.13 && y > 0.5 && y < 0.98) {
+          const w = band(y, 0.70, 0.78, 0.86, 0.93); x *= 1 + 0.28 * w; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.12 * w);        // no pinched waist
+          const c = band(y, 0.80, 0.87, 0.95, 0.99); x *= 1 + 0.16 * c; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.1 * c);                                                   // wider chest
+          const h = band(y, 0.52, 0.60, 0.68, 0.76); x *= 1 - 0.1 * h; if (z < -0.03) z = -0.03 + (z + 0.03) * (1 - 0.35 * h); // slimmer hips, smaller seat
+          if (z > 0.02 && y > 0.8 && y < 1.0 && ax < 0.13) { const zp = 0.088 - Math.max(0, y - 0.84) * 0.07, t = zp * (1 - (ax / 0.13) * (ax / 0.13) * 0.3), f = band(y, 0.8, 0.84, 0.95, 1.0) * Math.min(1, (0.13 - ax) / 0.03); z += (t - z) * f; } // a flat, even chest: no bust and no crease under it
+        }
+        if (ax > 0.10 && ax < 0.40 && y > 0.93 && y < 1.05) { const f = Math.min(1, (ax - 0.10) / 0.03) * (ax < 0.26 ? 1 : (0.40 - ax) / 0.14), k = 1 + 0.45 * f; y = 0.99 + (y - 0.99) * k; z = z * k; } // bigger arms
+        if (ax < 0.07 && y > 1.02 && y < 1.10) { const f = band(y, 1.02, 1.04, 1.07, 1.10); x *= 1 + 0.28 * f; z = -0.006 + (z + 0.006) * (1 + 0.18 * f); } // thicker neck
+        if (y > 0.08 && y < 0.56 && ax < 0.12) { const f = band(y, 0.08, 0.15, 0.27, 0.34) * 0.14 + band(y, 0.34, 0.40, 0.50, 0.56) * 0.12, cx = sx * 0.047; x = cx + (x - cx) * (1 + f); z = -0.02 + (z + 0.02) * (1 + f); } // stronger legs: calves and thighs
+        if (y > 0.93 && y < 1.15) x *= 1 + 0.1 * Math.min(1, (y - 0.93) / 0.1); // broader shoulders
+        P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
       }
-      // boys get a flat chest: the bust lighting comes from the normals too, so work them out again over the flattened part
+      // light it right: work the normals out again where the body changed (same spot = same normal, so no seams)
       { const N = d.N, I = d.I, acc = new Float32Array(g.nv * 3);
         for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
           for (const k of [a, b, c]) { acc[k] += nx; acc[k + 1] += ny; acc[k + 2] += nz; } }
-        for (let i = 0; i < g.nv; i++) { const k = i * 3, yy = P[k + 1]; if (!(P[k + 2] > 0 && yy > 0.8 && yy < 1.02 && Math.abs(P[k]) < 0.15)) continue; const l = Math.hypot(acc[k], acc[k + 1], acc[k + 2]) || 1, f = 1;
-          let nx = acc[k] / l, ny = acc[k + 1] / l, nz = acc[k + 2] / l; if (nx * N[k] + ny * N[k + 1] + nz * N[k + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
-          const mx = N[k] + (nx - N[k]) * f, my = N[k + 1] + (ny - N[k + 1]) * f, mz = N[k + 2] + (nz - N[k + 2]) * f, ml = Math.hypot(mx, my, mz) || 1; N[k] = mx / ml; N[k + 1] = my / ml; N[k + 2] = mz / ml; } }
+        const key = k => Math.round(O[k] * 2e4) + ',' + Math.round(O[k + 1] * 2e4) + ',' + Math.round(O[k + 2] * 2e4), sum = {};
+        for (let k = 0; k < g.nv * 3; k += 3) { const q = key(k), s2 = sum[q] || (sum[q] = [0, 0, 0]); s2[0] += acc[k]; s2[1] += acc[k + 1]; s2[2] += acc[k + 2]; }
+        for (let k = 0; k < g.nv * 3; k += 3) { const near = O[k + 1] > 0.74 && O[k + 1] < 1.03 && Math.abs(O[k]) < 0.18; if (!near && Math.abs(P[k] - O[k]) + Math.abs(P[k + 1] - O[k + 1]) + Math.abs(P[k + 2] - O[k + 2]) < 1e-5) continue; if (O[k + 1] > 1.1) continue; // the face keeps its own shading
+          const s2 = sum[key(k)]; let nx = s2[0], ny = s2[1], nz = s2[2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nx * N[k] + ny * N[k + 1] + nz * N[k + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; } N[k] = nx; N[k + 1] = ny; N[k + 2] = nz; } }
     }
+
     // boys: smaller, narrower eyes (the eye parts shrink toward each eye's middle)
     if (boy && EYE_RX.test(g.mat)) {
       const c = eyeCenters(), P = d.P, sx = 0.88, sy = 0.74;
@@ -78,6 +89,13 @@
     const WHITE = [0.96, 0.96, 0.97], PANTS = hex(girl ? '#24283a' : '#2b3550'), SHOE = hex('#1d1d24'), TIE = hex('#b91c3c');
     const sleeve = o === 'tee' ? 0.25 : o === 'armor' ? 0.4 : 0.47;
     const LG = WR && WR.legsOf ? WR.legsOf(L.outfit) : null, FULL = !!(LG && LG.full);
+    if (!girl) { // boys: the body picture has a bra drawn on the chest. Paint that whole band plain skin (the color of the belly just under it)
+      const at = (xx, yy) => { const mi = ((yy * MW / H | 0) * MW + (xx * MW / W | 0)) * 4; if (md[mi + 3] < 128) return null; return [lo[0] + md[mi] / 255 * (hi[0] - lo[0]), lo[1] + md[mi + 1] / 255 * (hi[1] - lo[1]), lo[2] + md[mi + 2] / 255 * (hi[2] - lo[2])]; };
+      let r = 0, gg = 0, b = 0, n = 0;
+      for (let yy = 0; yy < H; yy += 2) for (let xx = 0; xx < W; xx += 2) { const q = at(xx, yy); if (!q || Math.abs(q[0]) > 0.06 || q[1] < 0.74 || q[1] > 0.79) continue; const i = (yy * W + xx) * 4; r += p[i]; gg += p[i + 1]; b += p[i + 2]; n++; }
+      if (n) { r /= n; gg /= n; b /= n;
+        for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const q = at(xx, yy); if (!q) continue; const ax = Math.abs(q[0]); if (ax > 0.17 || (ax > 0.13 && q[1] > 0.96) || q[1] < 0.8 || q[1] > 1.06) continue;
+          const i = (yy * W + xx) * 4, e = Math.min(1, (q[1] - 0.8) / 0.03, (1.06 - q[1]) / 0.03); p[i] += (r - p[i]) * e; p[i + 1] += (gg - p[i + 1]) * e; p[i + 2] += (b - p[i + 2]) * e; } } }
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
       const mi = ((yy * MW / H | 0) * MW + (xx * MW / W | 0)) * 4; if (md[mi + 3] < 128) continue;
       const X = lo[0] + md[mi] / 255 * (hi[0] - lo[0]), Y = lo[1] + md[mi + 1] / 255 * (hi[1] - lo[1]), Z = lo[2] + md[mi + 2] / 255 * (hi[2] - lo[2]);
