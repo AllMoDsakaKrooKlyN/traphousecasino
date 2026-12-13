@@ -1,6 +1,7 @@
 /* Update notes: what came in each build (newest first). The version shows on the main menu; tap it to read these. */
 (function (root) {
   root.UPDATES = [
+    [265, 'Flat chests for boys', ['💪 Boys’ chests are fully flat now, with a V-shaped build: wider at the shoulders, narrower at the waist.', '🔧 Bug fixes and maintenance.']],
     [264, 'Boys look like men', ['💪 Boys have a man’s build now: flat chest, straight waist, slimmer hips, bigger arms, a thicker neck and stronger legs. Girls stay the same.']],
     [263, 'Friends list times', ['👥 Friends lists show exactly how long ago someone was on (minutes, hours or days).']],
     [262, 'Friends buttons everywhere', ['👥 The Friends button sits next to 💬 Chat on every screen, phone or PC, and opens the same friends list for everybody.']],

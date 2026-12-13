@@ -32,7 +32,7 @@
     const rows = (cnt, spread, mat, r) => { for (let j = 0; j < cnt; j++) { const x0 = (j / (cnt - 1) - 0.5) * spread; for (let t = -1.15; t <= 1.65; t += 0.11) ball(atDir(x0, Math.cos(t), -Math.sin(t), 1.13), [r, r, r], mat); } };
     const ball = (p, s, mat) => n(m('sph', sphere(16)), mat || Mf, p, [0, 0, 0], s);
     // a strand (lock, braid or twist) from the scalp point hanging down by len, swinging out a little
-    const strand = (th, phi, len, r, mat, out) => { const p = at(th, phi, 1.0), o = out || 0.05; n(m('caps' + r, capsule(r, len, 8)), mat || Mf, [p[0] * (1 + o), p[1] - len, p[2] * (1 + o)], [-(p[2]) * 0.4, 0, (p[0]) * 0.4]); };
+    const strand = (th, phi, len, r, mat, out) => { if (!girl && Math.cos(th) > 0.3 && len > 0.5) len *= 0.55; /* boys: braids in front stop at the collarbone, so they don't poke through the flat chest */ const p = at(th, phi, 1.0), o = out || 0.05; n(m('caps' + r, capsule(r, len, 8)), mat || Mf, [p[0] * (1 + o), p[1] - len, p[2] * (1 + o)], [-(p[2]) * 0.4, 0, (p[0]) * 0.4]); };
     const ring = (th0, th1, phi, cnt, len, r, mat, out) => { for (let i = 0; i < cnt; i++) strand(th0 + (th1 - th0) * i / Math.max(1, cnt - 1), phi, len, r, mat, out); };
     switch (H) {
       case 'fade': cap([0.55, 1.35, 1.85], Mf); break;

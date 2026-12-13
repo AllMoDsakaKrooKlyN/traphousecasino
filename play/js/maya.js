@@ -26,11 +26,16 @@
       for (let i = 0; i < g.nv; i++) {
         let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const ax = Math.abs(x), sx = x < 0 ? -1 : 1;
         // a man's build: straight waist, flat chest, slim hips, thicker arms, neck and calves (the girl body stays as it was)
+        // a man's chest: the front of the torso is rebuilt as one smooth rounded shape, so there is no bust and no fold at the sides
+        if (y > 0.8 && y < 1.0 && z > 0.02 && !(y > 0.93 && ax > 0.105) && ax < 0.13) {
+          const t = Math.min(1, Math.max(0, (y - 0.84) / 0.12)), A2 = 0.074 + 0.026 * Math.sqrt(t), B2 = 0.068 - 0.01 * t * t, u = x / A2, v = (z - 0.02) / B2, r = Math.hypot(u, v) || 1;
+          const f = band(y, 0.8, 0.845, 0.95, 1.0) * (ax > 0.1 ? Math.max(0, (0.13 - ax) / 0.03) : 1);
+          x += (A2 * u / r - x) * f; z += (0.02 + B2 * v / r - z) * f; }
         if (ax < 0.13 && y > 0.5 && y < 0.98) {
-          const w = band(y, 0.70, 0.78, 0.86, 0.93); x *= 1 + 0.28 * w; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.12 * w);        // no pinched waist
-          const c = band(y, 0.80, 0.87, 0.95, 0.99); x *= 1 + 0.16 * c; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.1 * c);                                                   // wider chest
+          const w = band(y, 0.66, 0.74, 0.80, 0.88); x *= 1 + 0.14 * w; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.12 * w);        // no pinched waist
+          const c = band(y, 0.86, 0.92, 0.96, 0.99); x *= 1 + 0.12 * c; if (z < 0.02) z = 0.02 + (z - 0.02) * (1 + 0.1 * c);                                                   // wider chest
           const h = band(y, 0.52, 0.60, 0.68, 0.76); x *= 1 - 0.1 * h; if (z < -0.03) z = -0.03 + (z + 0.03) * (1 - 0.35 * h); // slimmer hips, smaller seat
-          if (z > 0.02 && y > 0.8 && y < 1.0 && ax < 0.13) { const zp = 0.088 - Math.max(0, y - 0.84) * 0.07, t = zp * (1 - (ax / 0.13) * (ax / 0.13) * 0.3), f = band(y, 0.8, 0.84, 0.95, 1.0) * Math.min(1, (0.13 - ax) / 0.03); z += (t - z) * f; } // a flat, even chest: no bust and no crease under it
+          // (chest shaping happens first, below)
         }
         if (ax > 0.10 && ax < 0.40 && y > 0.93 && y < 1.05) { const f = Math.min(1, (ax - 0.10) / 0.03) * (ax < 0.26 ? 1 : (0.40 - ax) / 0.14), k = 1 + 0.45 * f; y = 0.99 + (y - 0.99) * k; z = z * k; } // bigger arms
         if (ax < 0.07 && y > 1.02 && y < 1.10) { const f = band(y, 1.02, 1.04, 1.07, 1.10); x *= 1 + 0.28 * f; z = -0.006 + (z + 0.006) * (1 + 0.18 * f); } // thicker neck
